@@ -20,6 +20,12 @@
       "description": "TCP und Angriffe darauf."
     },
     {
+      "id": "cybersecurity-einfuehrung",
+      "category": "IT Security",
+      "file": "practice/it_security/cybersecurity-einfuehrung-quiz.de.json",
+      "description": "Einführung in Cybersicherheit (Selbstlernquiz - Prof. Dr. Michael Eichberg)"
+    },
+    {
       "id": "analysis",
       "category": "Mathematics",
       "file": "practice/mathematics/analysis-quiz.de.json",

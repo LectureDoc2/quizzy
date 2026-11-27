@@ -1,0 +1,1039 @@
+{
+  "title": "Einführung in Cybersicherheit",
+  "showCorrectAnswers": true,
+  "questions": [
+    {
+      "type": "multiple-choice",
+      "text": "Ein Studierender verschafft sich unbefugt Zugriff auf das Prüfungsverwaltungssystem und ändert dort seine Noten. Welches Schutzziel wird dadurch <em>in erster Linie</em> verletzt?",
+      "options": [
+        "Integrität (Integrity)",
+        "Vertraulichkeit (Confidentiality)",
+        "Authentizität (Authenticity)",
+        "Verfügbarkeit (Availability)"
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Ein einfacher Denial-of-Service-Angriff (DoS) hat normalerweise das Ziel, einen Ausfall herbeizuführen. Gegen welches Schutzziel richtet er sich damit in erster Linie?",
+      "options": [
+        "Integrität",
+        "Verfügbarkeit",
+        "Authentizität",
+        "Vertraulichkeit"
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Die CIA-Triade lässt sich auf Saltzer und Schroeder (1975) zurückführen, die drei Kategorien von <em>Security Violations</em> unterscheiden. Welche Zuordnungen einer Kategorie zum entsprechenden Schutzziel sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Nicht autorisierte Unterbindung der Nutzung von Informationen → Verfügbarkeit",
+        "Nicht autorisierte Modifikation von Informationen → Verfügbarkeit",
+        "Nicht autorisierte Offenlegung von Informationen → Vertraulichkeit",
+        "Nicht autorisierte Modifikation von Informationen → Vertraulichkeit"
+      ],
+      "correctIndices": [
+        0,
+        2
+      ],
+      "timeLimit": 120
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu den Bedrohungen, vor denen IT-Sicherheit Systeme schützen soll, sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Die gezielte Manipulation von Menschen durch das Streuen von Falschinformationen ist kein Thema der IT-Sicherheit, da dabei keine IT-Systeme angegriffen werden.",
+        "Ein Bankangestellter, der Kundendaten nutzt, um sich selbst zu bereichern, ist ein Beispiel für Missbrauch.",
+        "Spionage umfasst das unbefugte Auslesen von Informationen, z. B. über kompromittierte Kameras und Mikrofone oder durch das Mitschneiden unverschlüsselter Netzwerkverbindungen.",
+        "Sabotage kann auf die physische Beschädigung von Anlagen abzielen, z. B. von Industrieanlagen über deren Steuerungssysteme."
+      ],
+      "correctIndices": [
+        1,
+        2,
+        3
+      ],
+      "timeLimit": 150
+    },
+    {
+      "type": "short-answer",
+      "text": "Wie heißt das (erweiterte) Schutzziel, das sicherstellt, dass ein Akteur seine Handlungen nicht abstreiten kann? (deutscher oder englischer Begriff)",
+      "acceptedAnswers": [
+        "Verbindlichkeit",
+        "Nichtabstreitbarkeit",
+        "Non-repudiation",
+        "Accountability"
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was unterscheidet einen <em>Distributed</em> Denial-of-Service-Angriff (DDoS) von einem einfachen DoS-Angriff?",
+      "options": [
+        "Der Angriff richtet sich gleichzeitig gegen die Vertraulichkeit und die Integrität der Daten statt gegen die Verfügbarkeit.",
+        "Der Angriff wird über einen sehr langen Zeitraum verteilt, damit er in den Log-Dateien nicht auffällt.",
+        "Der Angriff verteilt Malware auf die Systeme des Opfers, die diese anschließend vollständig verschlüsselt.",
+        "Der Angriff geht gleichzeitig von vielen verteilten Systemen aus (z. B. einem Botnetz) statt von einer einzelnen Quelle."
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Zuordnungen von Begriff und Beschreibung sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Direct-Access-Angriff: Ein Angriff, der ausschließlich über das Internet und ohne physischen Zugang zum System erfolgt.",
+        "Person-in-the-Middle: Der Angreifer schaltet sich unbemerkt zwischen zwei Kommunikationspartner und kann die Kommunikation mitlesen oder verändern.",
+        "Backdoor (Hintertür): Ein – oft verdeckt eingebauter – Zugang, der die reguläre Authentifizierung umgeht.",
+        "Spoofing: Vortäuschen einer falschen Identität, z. B. durch eine gefälschte Absender-IP-Adresse.",
+        "Eavesdropping: Das gezielte Überlasten eines Dienstes, bis dieser nicht mehr erreichbar ist."
+      ],
+      "correctIndices": [
+        1,
+        2,
+        3
+      ],
+      "timeLimit": 150
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was charakterisiert einen <em>Advanced Persistent Threat</em> (APT)?",
+      "options": [
+        "Eine öffentlich bekannte Schwachstelle, für die der Hersteller dauerhaft keinen Patch bereitstellt, sodass sie über Jahre fortbesteht.",
+        "Ein breit gestreuter, vollautomatisierter Massenangriff krimineller Gruppen, der in kurzer Zeit möglichst viele Systeme weltweit verschlüsselt, um Lösegeld zu erpressen.",
+        "Ein gezielter, langfristiger Angriff professioneller, oft staatlich unterstützter Gruppen, die unentdeckt dauerhaft Zugriff behalten wollen.",
+        "Eine Malware, die sich nach jedem Neustart selbst neu installiert und deshalb mit keinem Werkzeug entfernt werden kann."
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was ist ein Seitenkanalangriff?",
+      "options": [
+        "Ein Angriff, bei dem sich der Angreifer zwischen zwei Kommunikationspartner schaltet und deren Verbindung als „Seitenkanal“ mitliest.",
+        "Ein Angriff über einen zweiten, parallel betriebenen Netzwerkanschluss des Opfers, der nicht durch die Firewall geschützt ist.",
+        "Ein Angriff, der ausschließlich durch physischen Zugang zum System (Direct Access) erfolgen kann, z. B. über einen USB-Port.",
+        "Ein Angriff, der Informationen über nicht vorgesehene, indirekte Kanäle gewinnt oder überträgt, z. B. über Abstrahlung, Geräusche oder Laufzeiten."
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Forschende zeigen immer wieder, wie Daten aus air-gapped Rechnern ausgeleitet werden können – z. B. über die elektromagnetische Abstrahlung des Arbeitsspeichers. Welche Aussagen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Zum Empfang wird ein geeigneter Empfänger (z. B. ein Software-Defined Radio mit Antenne) in relativer Nähe benötigt.",
+        "Voraussetzung ist, dass zuvor bereits Malware auf dem air-gapped Rechner platziert wurde, die die Daten sammelt und aussendet.",
+        "Die erreichbaren Datenraten sind sehr gering; für kleine Datenmengen wie Schlüssel oder Passwörter kann dies dennoch ausreichen.",
+        "„Air-gapped“ bedeutet, dass der Rechner physisch von unsicheren Netzen – insbesondere dem Internet – getrennt ist."
+      ],
+      "correctIndices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "timeLimit": 150
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Ein Angreifer zeichnet mit einem Software-Defined Radio die Funksignale einer kabellosen Fahrradschaltung auf und sendet sie später erneut aus, um beim Opfer einen ungewollten Gangwechsel auszulösen. Wie bezeichnet man diese Angriffsart?",
+      "options": [
+        "Seitenkanalangriff",
+        "Replay-Angriff",
+        "Watering Hole Attack",
+        "Jamming (Störsender)"
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was beschreibt ein „Store-now, Decrypt-later“-Angriff?",
+      "options": [
+        "Angreifer zeichnen heute verschlüsselte Kommunikation auf, um sie später – z. B. mit einem leistungsfähigen Quantencomputer – zu entschlüsseln.",
+        "Ransomware speichert die Daten des Opfers zunächst verschlüsselt auf einem Server der Angreifer und gibt den Schlüssel zur Entschlüsselung erst nach Zahlung des Lösegelds heraus.",
+        "Ein Angreifer speichert erbeutete Passwort-Hashes und knackt sie erst, nachdem der Nutzer sein Passwort geändert hat.",
+        "Backups werden zunächst unverschlüsselt gespeichert und erst bei der nächsten planmäßigen Wartung verschlüsselt, um die Backup-Zeitfenster möglichst kurz zu halten."
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Auflösungen der Abkürzungen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "CVSS – Common Vulnerability Scoring System",
+        "CVE – Common Vulnerabilities and Exposures",
+        "KEV – Known Exploited Vulnerabilities",
+        "CISA – Cyber Intelligence and Surveillance Agency"
+      ],
+      "correctIndices": [
+        0,
+        1,
+        2
+      ],
+      "timeLimit": 90
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu CVE und CVSS sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "CVE und CVSS bezeichnen dieselbe, vom NIST betriebene Schwachstellendatenbank.",
+        "CVSS bewertet den Schweregrad einer Schwachstelle auf einer Skala von 0.0 bis 10.0.",
+        "Eine CVE-Kennung identifiziert eine konkrete, öffentlich bekannte Schwachstelle eindeutig.",
+        "Ein CVSS Base Score von 10.0 belegt, dass die Schwachstelle bereits aktiv ausgenutzt wird."
+      ],
+      "correctIndices": [
+        1,
+        2
+      ],
+      "timeLimit": 120
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Eine Schwachstelle wird in den <em>Known Exploited Vulnerabilities</em> (KEV)-Katalog der CISA aufgenommen. Was sagt das in erster Linie aus?",
+      "options": [
+        "Es gibt belastbare Hinweise darauf, dass die Schwachstelle bereits tatsächlich ausgenutzt wird.",
+        "Die Schwachstelle hat einen CVSS Base Score von mindestens 9.0 und gilt damit als kritisch.",
+        "Für die Schwachstelle steht noch kein Patch des Herstellers zur Verfügung.",
+        "Die Schwachstelle betrifft ausschließlich IT-Systeme von US-Behörden."
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Für eine Schwachstelle wird ein voll funktionsfähiger Proof-of-Concept-Exploit (PoC) öffentlich verfügbar. Warum steigt dadurch das Risiko einer breiten Ausnutzung deutlich?",
+      "options": [
+        "Weil Hersteller nach der Veröffentlichung eines PoC keine Patches mehr bereitstellen dürfen.",
+        "Weil der CVSS Base Score mit der Veröffentlichung eines funktionsfähigen PoC laut Spezifikation automatisch auf den Höchstwert 10.0 angehoben wird.",
+        "Weil ein PoC die Schwachstelle selbstständig auf allen erreichbaren Systemen im Internet ausnutzt.",
+        "Weil nun auch Angreifer ohne tiefgehende Expertise die Lücke ausnutzen können – ein Wettlauf zwischen Patchen und Ausnutzen beginnt."
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Angreifer nutzen eine Sicherheitslücke aus, die seit über einem Jahr öffentlich bekannt ist und für die längst ein Patch existiert – die angegriffenen Systeme wurden aber nie aktualisiert. Wie bezeichnet man eine solche Lücke?",
+      "options": [
+        "Backdoor",
+        "Zero-Day",
+        "Dangling DNS",
+        "n-Day"
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu Zero-Day-Schwachstellen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Bug-Bounty-Programme belohnen u. a. das Finden und Melden solcher bisher unbekannter Lücken.",
+        "Das zeitnahe Einspielen aller verfügbaren Patches schützt zuverlässig vor Zero-Day-Exploits.",
+        "Zero-Day-Exploits werden u. a. im Rahmen staatlicher offensiver Cyberoperationen eingesetzt.",
+        "Der Hersteller hatte noch keine Gelegenheit, die Lücke zu schließen – zum Zeitpunkt der Ausnutzung gibt es keinen Patch."
+      ],
+      "correctIndices": [
+        0,
+        2,
+        3
+      ],
+      "timeLimit": 120
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was bedeutet eine <em>Local Privilege Escalation</em> (LPE) bis auf root bzw. SYSTEM?",
+      "options": [
+        "Ein Angreifer, der bereits mit geringen Rechten Code auf dem System ausführen kann, erlangt höchste Rechte – praktisch eine vollständige Kompromittierung.",
+        "Ein Angreifer erhält Zugriff auf das Konto eines anderen Benutzers, der dieselben Rechte besitzt wie er selbst, und kann fortan in dessen Namen Daten lesen und verändern.",
+        "Ein lokal angemeldeter Benutzer kann den Rechner neu starten, darüber hinaus aber keine weiteren Aktionen ausführen.",
+        "Ein Angreifer kann ohne jeglichen vorherigen Zugang direkt über das Netzwerk beliebigen Code mit den Rechten eines lokal laufenden Dienstes auf dem System ausführen."
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Ein Angreifer hat das Konto der Mitarbeiterin A übernommen und verschafft sich darüber Zugriff auf das Konto ihres Kollegen B, der dieselben Berechtigungen hat. Wie bezeichnet man dies?",
+      "options": [
+        "Local Privilege Escalation auf root",
+        "Horizontale Privilege Escalation",
+        "Keine Privilege Escalation, da sich die Berechtigungen nicht erhöhen",
+        "Vertikale Privilege Escalation"
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was bezeichnet der Begriff <em>Initial-Access-Vektor</em>?",
+      "options": [
+        "Die erste Phase eines Penetrationstests, in der der Prüfumfang vertraglich festgelegt wird.",
+        "Die Schwachstelle mit dem höchsten CVSS-Score, die bei einem Scan auf einem System gefunden wurde.",
+        "Die Richtung, in die sich eine Malware nach der Infektion im internen Netzwerk ausbreitet.",
+        "Den Weg, über den sich Angreifer den ersten Zugang zu einem System verschafft haben – z. B. erbeutete Zugangsdaten."
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche der folgenden Aussagen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Eine Schwachstelle mit dem Attack Vector „Local“ ist ungefährlich, da sie keinen Netzwerkzugriff ermöglicht.",
+        "Eine CVE-Kennung enthält den CVSS-Score der Schwachstelle.",
+        "Eine n-Day-Schwachstelle ist dem Hersteller noch nicht bekannt.",
+        "Bei einer Remote Code Execution (RCE) muss der Angreifer physisch am Zielsystem anwesend sein."
+      ],
+      "correctIndices": [],
+      "timeLimit": 120
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu Malware-Arten sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Ein Virus hängt sich an bestehende Dateien bzw. Programme an und wird aktiv, wenn die infizierte Datei ausgeführt wird.",
+        "Ein Trojaner verbreitet sich – wie ein Wurm – selbstständig über das Netzwerk.",
+        "Spyware sammelt heimlich Informationen wie Tastatureingaben oder Anmeldedaten und sendet sie an den Angreifer.",
+        "Ein Wiper verschlüsselt Daten so, dass sie nach Zahlung eines Lösegelds wiederhergestellt werden können.",
+        "Ein Rootkit versteckt sich tief im System (oft auf Kernel-Ebene), um unentdeckt dauerhaften Zugriff zu ermöglichen."
+      ],
+      "correctIndices": [
+        0,
+        2,
+        4
+      ],
+      "timeLimit": 150
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche der folgenden Aussagen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Ein Virus verbreitet sich ohne jede Benutzeraktion selbstständig über Netzwerke.",
+        "Adware wird als Malware im engeren Sinne klassifiziert, weil sie in der Regel unerwünscht ist.",
+        "Ein Trojaner gelangt typischerweise ohne jedes Zutun des Nutzers auf das System.",
+        "Ein Wurm benötigt ein Wirtsprogramm, an das er sich anhängt."
+      ],
+      "correctIndices": [],
+      "timeLimit": 120
+    },
+    {
+      "type": "short-answer",
+      "text": "Wie nennt man Schadsoftware, die als nützliches oder harmloses Programm getarnt ist, vom Nutzer selbst installiert wird und häufig eine Hintertür (Backdoor) öffnet?",
+      "acceptedAnswers": [
+        "Trojaner",
+        "Trojanisches Pferd",
+        "Trojan",
+        "Trojan Horse"
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Ein sogenannter Loader wird auf einem Opfersystem ausgeführt, etabliert dort Persistenz und lädt anschließend einen Infostealer nach. Welche Aussagen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Persistenz bedeutet, dass die Malware ihre Spuren nach getaner Arbeit vollständig vom System löscht.",
+        "Ein Infostealer hat das Ziel, Daten wie Zugangsdaten, Browser-Cookies oder Wallet-Informationen zu stehlen.",
+        "Ein Loader ist für sich genommen harmlos, da er keinen eigenen Schadcode enthält, sondern nur Dateien herunterlädt.",
+        "Persistenz bedeutet, dass die Malware auch nach einem Neustart bzw. einer erneuten Anmeldung weiter aktiv ist."
+      ],
+      "correctIndices": [
+        1,
+        3
+      ],
+      "timeLimit": 120
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche der folgenden Szenarien sind Beispiele für Supply-Chain-Angriffe? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Ein Hersteller liefert Geräte ab Werk bzw. per Firmwareupdate mit einer versteckten DDoS-Funktion aus.",
+        "Schadcode wird in eine Erweiterung (Extension) eines Code-Editors eingeschleust, die über einen offiziellen Marketplace verteilt wird.",
+        "Eine weit verbreitete Open-Source-Bibliothek wird von einem ihrer Maintainer so manipuliert, dass sie eine Hintertür in ein anderes Programm einbaut.",
+        "In die Dateien eines über eine Vertriebsplattform angebotenen Spiels wird Malware eingeschleust."
+      ],
+      "correctIndices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "timeLimit": 150
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Wie lässt sich bösartiger Code in Quelltext (z. B. in einer Editor-Extension) so verstecken, dass er bei einem manuellen Code-Review in den meisten Editoren nicht zu sehen ist?",
+      "options": [
+        "Der Schadcode wird ausschließlich aus Leerzeichen und Tabulatoren am Zeilenende gebildet, die der Interpreter als Befehle direkt ausführt.",
+        "Der Schadcode wird in Kommentaren abgelegt, da Editoren Kommentare standardmäßig ausblenden, Interpreter sie aber dennoch ausführen.",
+        "Der Schadcode wird mit Unicode-Zeichen kodiert, die praktisch nicht dargestellt werden (z. B. Variation Selectors), und zur Laufzeit von einem kleinen Lader dekodiert und ausgeführt.",
+        "Der Schadcode wird in einer exotischen Programmiersprache geschrieben, für die der Editor keine Syntaxhervorhebung anbietet, sodass er im Review zwischen dem übrigen Code nicht auffällt."
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 75
+    },
+    {
+      "type": "multiple-choice",
+      "text": "In eine Kompressionsbibliothek wurde eine Hintertür eingeschleust. Der eigentliche Schadcode war in Testdaten (<em>Test Fixtures</em>) versteckt und nur in den veröffentlichten Release-Archiven (Tarballs) enthalten, nicht im Git-Repository. Welche Aussagen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Ist der Code einmal kompiliert, lässt sich eine solche Hintertür mit gängigen Analysewerkzeugen stets zuverlässig erkennen.",
+        "Eine Prüfung ausschließlich des Quellcodes im Git-Repository garantiert nicht, dass die ausgelieferten Artefakte frei von Schadcode sind.",
+        "Da die Schwachstelle mit CVSS 10.0 bewertet wurde, muss zwangsläufig ein großer Schaden entstanden sein.",
+        "Hintertüren in Open-Source-Bibliotheken sind praktisch ausgeschlossen, da jeder den Quellcode einsehen kann."
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 150
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Gefälschte Recruiter bitten Entwickler, im Rahmen einer „Coding Challenge“ ein Projekt auszuführen, zu debuggen und zu verbessern. Beim Ausführen wird ein Remote Access Trojan (RAT) installiert. Welche Aussagen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Ein RAT ermöglicht dem Angreifer den Fernzugriff auf bzw. die Fernsteuerung des Rechners des Opfers.",
+        "Der Angriff gelingt nur, wenn auf dem Rechner des Opfers eine ungepatchte Schwachstelle vorhanden ist.",
+        "Es handelt sich um einen Social-Engineering-Angriff.",
+        "Das Risiko besteht nur bei kompilierten Programmen, nicht bei Python- oder JavaScript-Projekten."
+      ],
+      "correctIndices": [
+        0,
+        2
+      ],
+      "timeLimit": 120
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Bei welcher Art von Ransomware-Angriff werden die Daten des Opfers verschlüsselt <em>und</em> zusätzlich gestohlen, verbunden mit der Drohung, sie zu veröffentlichen?",
+      "options": [
+        "Doxware bzw. Leakware",
+        "Doppelte Erpressung (Double Extortion)",
+        "Locker-Ransomware (Screen Locker)",
+        "Krypto-Ransomware mit Lösegeldforderung"
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu Ransomware-Arten sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Doxware bzw. Leakware verschlüsselt die Daten, droht aber nicht mit deren Veröffentlichung.",
+        "Bei dreifacher Erpressung (Triple Extortion) werden zusätzlich z. B. DDoS-Angriffe durchgeführt oder Mitarbeitende bzw. Geschäftspartner bedroht.",
+        "Scareware zeigt z. B. gefälschte Virenwarnungen, um Nutzer zu einer Zahlung zu bewegen.",
+        "Ransomware as a Service (RaaS) bezeichnet Dienstleister, die Opfern gegen Gebühr bei der Entschlüsselung ihrer Daten helfen.",
+        "Bei Locker-Ransomware werden die Nutzer aus dem System ausgesperrt."
+      ],
+      "correctIndices": [
+        1,
+        2,
+        4
+      ],
+      "timeLimit": 150
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was besagt die 3-2-1(+1)-Regel für Backups?",
+      "options": [
+        "3 Kopien auf demselben Medium, an 2 Standorten, mit 1 gemeinsamen Schlüssel, plus 1 zusätzliches Notfallhandbuch.",
+        "3 Backups pro Tag, 2 Wiederherstellungstests pro Woche, 1 Offsite-Kopie, plus 1 zusätzliche Kopie in der Cloud.",
+        "3 Administratoren, 2-Faktor-Authentisierung, 1 dedizierter Backup-Server, plus 1 zusätzlicher Ersatzserver.",
+        "Mindestens 3 Kopien, auf 2 unterschiedlichen Medien, davon 1 Offsite-Kopie, plus 1 zusätzliche Offline- bzw. unveränderliche Kopie."
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Maßnahmen sind sinnvoll, damit Backups nach einem Ransomware-Angriff tatsächlich zur Wiederherstellung genutzt werden können? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Mindestens eine Offline- bzw. unveränderliche (immutable) Kopie vorhalten, z. B. auf Band oder in einem Objektspeicher mit WORM/Object Lock.",
+        "Das Backup-Ziel auf allen Produktivsystemen als beschreibbares Netzlaufwerk einbinden, damit Backups einfach angelegt werden können.",
+        "Für die Backup-Infrastruktur eigene, gehärtete Konten mit Least Privilege und MFA verwenden – nicht die Domain-Admin-Konten.",
+        "Regelmäßig vollständige Wiederherstellungstests durchführen (inkl. kompletter System- und Datenbank-Restores).",
+        "Die Schlüssel verschlüsselter Backups zusammen mit den Backups ablegen, damit sie im Ernstfall sofort verfügbar sind."
+      ],
+      "correctIndices": [
+        0,
+        2,
+        3
+      ],
+      "timeLimit": 150
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Warum sollten die Aufbewahrungszeiten von Backups im Hinblick auf Ransomware nicht zu kurz gewählt werden?",
+      "options": [
+        "Weil die 3-2-1-Regel eine Mindestaufbewahrungsdauer von zehn Jahren für alle Backups vorschreibt.",
+        "Weil Ransomware ggf. erst mit Zeitverzögerung aktiv wird – die jüngsten Backups können daher bereits betroffen sein.",
+        "Weil verschlüsselte Backups nach Ablauf der Aufbewahrungszeit nicht mehr entschlüsselt werden können.",
+        "Weil sich ältere Backups grundsätzlich schneller wiederherstellen lassen als neuere Backups."
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Für ein System wurde ein <em>Recovery Point Objective</em> (RPO) von 4 Stunden festgelegt. Was folgt daraus?",
+      "options": [
+        "Nach einem Ausfall muss das System spätestens 4 Stunden später wieder produktiv laufen, damit der Geschäftsbetrieb weitergehen kann.",
+        "Es wird ein Datenverlust von maximal 4 Stunden toleriert; Backups bzw. Snapshots sind also mindestens alle 4 Stunden nötig.",
+        "Backups müssen mindestens 4 Stunden lang aufbewahrt werden, bevor sie gelöscht werden dürfen.",
+        "Ein vollständiger Wiederherstellungstest des Systems darf höchstens 4 Stunden dauern."
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 75
+    },
+    {
+      "type": "short-answer",
+      "text": "Wie heißt die Kennzahl, die die maximal tolerierte Ausfallzeit eines Systems bzw. Services beschreibt? (Abkürzung oder ausgeschrieben)",
+      "acceptedAnswers": [
+        "RTO",
+        "Recovery Time Objective"
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "ordering",
+      "text": "Bringen Sie die Kennzahlen in die Reihenfolge, in der die von ihnen gemessenen Phasen bei der Bewältigung eines Cyberangriffs abgeschlossen werden (früheste zuerst).",
+      "options": [
+        "MTTD – Mean Time to Detection",
+        "MTTI – Mean Time to Identify",
+        "MTTR – Mean Time to Respond",
+        "MTTN – Mean Time to Normal"
+      ],
+      "timeLimit": 90
+    },
+    {
+      "type": "estimation",
+      "text": "Ein Angriff wird 10 Tage nach seinem Beginn entdeckt. Nach 2 weiteren Tagen ist die Art des Angriffs identifiziert, und nach einem weiteren Tag sind Gegenmaßnahmen wirksam, sodass kein weiterer Schaden entsteht. Wie groß ist die MTTC in Tagen (gemäß der Definition aus der Vorlesung), wenn man nur diesen einen Vorfall betrachtet?",
+      "correctAnswer": 13,
+      "timeLimit": 90
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Bei einem Unternehmen häufen sich gesperrte Accounts wegen zu vieler fehlgeschlagener Anmeldeversuche. Die Analyse ergibt, dass alle Anfragen aus einem bestimmten externen IP-Adressbereich stammen. Daraufhin werden die Anfragen durch neue Firewallregeln blockiert; zuletzt wird untersucht, welche Zugangsdaten ggf. erbeutet wurden. Mit welchem Ereignis endet der Zeitraum, den die MTTR (<em>Mean Time to Respond</em>) erfasst?",
+      "options": [
+        "Mit dem Sperren der ersten Accounts.",
+        "Mit der Feststellung des IP-Adressbereichs.",
+        "Mit dem wirksamen Blockieren der Anfragen durch die Firewallregeln.",
+        "Mit dem Abschluss der Untersuchung, welche Zugangsdaten erbeutet wurden."
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 90
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu den Kennzahlen für Cybersicherheitsvorfälle sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Bei APTs ist die MTTD typischerweise besonders kurz, da diese Angriffe von Beginn an sehr auffällig vorgehen.",
+        "Die MTTD wird ab dem Zeitpunkt gemessen, zu dem die Art des Angriffs identifiziert wurde.",
+        "Die MTTC misst, wie lange es dauert, bis alle Auswirkungen eines Angriffs beseitigt sind und der Normalbetrieb wiederhergestellt ist.",
+        "Die Abkürzung MTTR ist mehrdeutig (z. B. Mean Time to Respond oder Mean Time to Recover/Restore/Resolve); es sollte geklärt werden, welcher Zeitraum gemeint ist."
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 120
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Rolle spielt OSINT (<em>Open Source Intelligence</em>) bei Social-Engineering-Angriffen?",
+      "options": [
+        "Mit OSINT werden öffentlich verfügbare Informationen gesammelt und ausgewertet, was die Vorbereitung gezielter Angriffe erleichtert.",
+        "OSINT ist ein Verfahren, mit dem Unternehmen ihre gesamte E-Mail-Kommunikation Ende-zu-Ende verschlüsseln.",
+        "OSINT bezeichnet die Auswertung von Daten, die zuvor durch einen Einbruch in fremde Systeme erbeutet und anschließend in Untergrundforen angeboten wurden.",
+        "OSINT bezeichnet Open-Source-Software, mit der Phishing-E-Mails anhand typischer Merkmale automatisch erkannt und noch vor der Zustellung aussortiert werden."
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Eine sorgfältig personalisierte Phishing-E-Mail richtet sich gezielt an die Finanzvorständin (CFO) eines Unternehmens. Welcher Begriff beschreibt diesen Angriff <em>am präzisesten</em>?",
+      "options": [
+        "Pharming",
+        "Spear Phishing",
+        "Whaling",
+        "Spam"
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "short-answer",
+      "text": "Wie nennt man Phishing mit Hilfe von Telefonanrufen?",
+      "acceptedAnswers": [
+        "Vishing",
+        "Voice Phishing"
+      ],
+      "timeLimit": 45
+    },
+    {
+      "type": "short-answer",
+      "text": "Wie nennt man Phishing mit Hilfe von QR-Codes?",
+      "acceptedAnswers": [
+        "Quishing",
+        "QR-Phishing",
+        "QR-Code-Phishing"
+      ],
+      "timeLimit": 45
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Ein Angreifer manipuliert einen DNS-Server so, dass Nutzer beim Aufruf der korrekten Domain ihrer Bank auf eine gefälschte Webseite geleitet werden. Wie heißt dieser Angriff?",
+      "options": [
+        "Watering Hole Attack",
+        "Smishing",
+        "Typo Squatting",
+        "Pharming"
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Zuordnungen von Begriff und Beschreibung sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Juice Jacking: Über manipulierte Ladegeräte bzw. Ladestationen wird versucht, Malware auf Smartphones zu spielen.",
+        "Baiting: Der Angreifer beobachtet Personen bei der Passworteingabe, um das Passwort zu erfahren.",
+        "Watering Hole Attack: Der Angreifer infiziert eine Webseite, die von der Zielgruppe häufig besucht wird, um deren Besucher anzugreifen.",
+        "Typo Squatting: Registrieren einer Domain, die der Domain eines Zielunternehmens ähnelt (z. B. <code>gooogle.com</code>), um Tippfehler auszunutzen.",
+        "Smishing: Phishing mit Hilfe von QR-Codes, die z. B. an Fahrkartenautomaten angebracht werden."
+      ],
+      "correctIndices": [
+        0,
+        2,
+        3
+      ],
+      "timeLimit": 150
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Ein Unternehmen hatte eine Subdomain per DNS-Eintrag auf eine Ressource bei einem Cloud-Anbieter verwiesen. Die Ressource wurde inzwischen gelöscht, der DNS-Eintrag existiert aber weiterhin. Ein Angreifer registriert die frei gewordene Ressource beim Cloud-Anbieter. Wie nennt man diesen Angriff?",
+      "options": [
+        "Watering Hole Attack",
+        "Pharming (Manipulation des DNS-Servers)",
+        "Typo Squatting",
+        "Subdomain Takeover (Dangling DNS)"
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 75
+    },
+    {
+      "type": "short-answer",
+      "text": "Angreifer veröffentlichen Softwarepakete unter Namen, die es bisher nicht gab, die aber von bestimmten LLMs beim Generieren von Code systematisch „halluziniert“ und importiert werden. Wie heißt diese Angriffstechnik?",
+      "acceptedAnswers": [
+        "Slopsquatting"
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Eine unbefugte Person folgt einem Mitarbeiter unbemerkt durch eine mit Zugangskarte gesicherte Tür. Welche Kombination aus Angriff und geeigneter Gegenmaßnahme ist korrekt?",
+      "options": [
+        "Tailgating – Zugangsschleusen, die immer nur einer Person den Zutritt gewähren",
+        "Shoulder Surfing – Sichtschutzfolien für alle Bildschirme im Eingangsbereich",
+        "Pretexting – Schulungen zur telefonischen Identitätsprüfung von Anrufern",
+        "Baiting – Deaktivieren aller USB-Ports an den Arbeitsplatzrechnern"
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Ein Angreifer verwickelt eine Mitarbeiterin auf einer Fachkonferenz in ein Gespräch und bringt sie durch geschickte Fragen dazu, Details über die eingesetzte Firewall-Software preiszugeben. Welcher Begriff passt am besten?",
+      "options": [
+        "Eliciting Information",
+        "Shoulder Surfing",
+        "Eavesdropping (Abhören)",
+        "Doxing"
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Zuordnungen von Angreifer-Aussage und „Motivationstechnik“ sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "„Hier ist der IT-Support – ich benötige kurz Ihr Passwort.“ → Autorität",
+        "„Es sind nur noch drei Rechner nicht infiziert.“ → Knappheit",
+        "„Alle Kollegen haben das Formular schon ausgefüllt.“ → Konsens",
+        "„Wir kennen uns doch von der Weihnachtsfeier …“ → Einschüchterung",
+        "„In 10 Minuten verschlüssele ich Ihren Rechner.“ → Vertrautheit"
+      ],
+      "correctIndices": [
+        0,
+        1,
+        2
+      ],
+      "timeLimit": 150
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche der folgenden Aussagen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Social-Engineering-Angriffe spielen heute kaum noch eine Rolle, da technische Schutzmaßnahmen sie weitgehend verhindern.",
+        "Betroffene bemerken einen Social-Engineering-Angriff in aller Regel unmittelbar.",
+        "Impersonation bzw. Pretexting setzt grundsätzlich elektronische Hilfsmittel wie E-Mail oder SMS voraus.",
+        "Die Liste bekannter Social-Engineering-Angriffe ist abschließend; neue Technologien wie KI ändern daran nichts.",
+        "Ein Hoax ist eine harmlose Falschmeldung, die keine realen (z. B. wirtschaftlichen) Auswirkungen haben kann."
+      ],
+      "correctIndices": [],
+      "timeLimit": 150
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Ein Mitarbeiter erhält einen Anruf, in dem eine täuschend echt imitierte Stimme des CEO eine vertrauliche, dringende Finanztransaktion verlangt. Welche Reaktionen sind geeignet, um einen Deepfake-Betrug zu erkennen bzw. zu verhindern? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Das Gespräch beenden und den CEO über eine bekannte, unabhängige Nummer zurückrufen.",
+        "Auf Akzent und Stimmfarbe achten – stimmen diese, ist der Anruf echt.",
+        "Die Transaktion sofort ausführen, da Dringlichkeit bei vertraulichen Vorgängen üblich ist.",
+        "Eine Rückfrage stellen, deren Antwort nur der echte CEO kennen kann (z. B. nach einer zuvor persönlich ausgetauschten Information)."
+      ],
+      "correctIndices": [
+        0,
+        3
+      ],
+      "timeLimit": 120
+    },
+    {
+      "type": "short-answer",
+      "text": "Wofür steht die Abkürzung IoC im Kontext der Erkennung von Angriffen? (ausgeschrieben, englisch)",
+      "acceptedAnswers": [
+        "Indicator[s] of Compromise"
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was versteht man unter einem <em>Agentic Offensive Framework</em> (AOF)?",
+      "options": [
+        "Eine KI-gestützte Firewall, die Angriffe mithilfe autonomer Agenten erkennt und automatisch blockiert.",
+        "Ein von der EU vorgegebenes Rahmenwerk, nach dem wesentliche Einrichtungen KI-gestützte Angriffe innerhalb von 24 Stunden an das zuständige CSIRT melden müssen.",
+        "Ein Framework, das gefundene Schwachstellen mithilfe von LLMs automatisch nach CVSS bewertet und für das Patchen nach Dringlichkeit priorisiert, bevor Angreifer sie finden.",
+        "Ein Rahmenwerk, bei dem ein menschlicher Operator Ziel und Hinweise vorgibt und Schwärme von LLM-Agenten den Angriff weitgehend autonom ausführen."
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Warum erschweren AOF-basierte Angriffe die Attribution (Zuordnung zu einem Akteur) und die Erkennung über Indicators of Compromise (IoCs)? Welche Gründe sind zutreffend? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Die Agenten nutzen laufend neue Angriffsstrategien.",
+        "AOF-Angriffe hinterlassen grundsätzlich keinerlei Spuren in Log-Dateien.",
+        "AOF-Angriffe werden ausschließlich von staatlichen Akteuren durchgeführt.",
+        "Die Agenten schreiben jeweils frischen Exploit-Code, sodass z. B. Hashwerte bekannter Schadsoftware nicht mehr passen.",
+        "Die Agenten wechseln IP-Adressen dynamisch, z. B. über VPN oder das Tor-Netzwerk."
+      ],
+      "correctIndices": [
+        0,
+        3,
+        4
+      ],
+      "timeLimit": 150
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Ein Angreifer stellt einem KI-Chatbot hunderttausende gezielte Anfragen, um aus den Antworten ein eigenes Modell mit möglichst ähnlichem Verhalten zu trainieren. Wie bezeichnet man dies?",
+      "options": [
+        "Slopsquatting",
+        "Prompt Injection (Einschleusen von Anweisungen)",
+        "Credential Stuffing",
+        "Modellextraktion (Distillation-Angriff)"
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu KI-Modellen, die Schwachstellen finden und Exploits automatisiert entwickeln können, sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Das Finden einer Schwachstelle und das Entwickeln eines funktionierenden Exploits sind erfahrungsgemäß gleich schwierig.",
+        "Mit KI-Unterstützung gefundene Schwachstellen sind grundsätzlich erst wenige Monate alt.",
+        "Solche Modelle sind ein zweischneidiges Schwert: Angreifer können sie für Angriffe nutzen, Verteidiger zum Finden und Schließen von Lücken.",
+        "Sie machen deutlich, dass Software weit mehr ausnutzbare Schwachstellen enthält, als typischerweise gemeldet werden."
+      ],
+      "correctIndices": [
+        2,
+        3
+      ],
+      "timeLimit": 120
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was ist ein Bug-Bounty-Programm?",
+      "options": [
+        "Eine Initiative – meist eines Softwareanbieters –, die Personen für das Finden und Melden von Sicherheitslücken belohnt.",
+        "Ein Programm, das Softwarefehler automatisch erkennt und ohne menschliches Zutun behebt.",
+        "Eine Versicherung, die Unternehmen gegen Schäden durch Softwarefehler absichert.",
+        "Eine Belohnung, die Strafverfolgungsbehörden für Hinweise auf die Identität von Cyberkriminellen aussetzen."
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "short-answer",
+      "text": "Wie lautet die (englische) Abkürzung für einen Quantencomputer, der etablierte Public-Key-Verfahren wie RSA in der Praxis brechen kann?",
+      "acceptedAnswers": [
+        "CRQC",
+        "Cryptographically Relevant Quantum Computer"
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche der folgenden Verfahren wären durch einen CRQC mithilfe von Shors Algorithmus gebrochen? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "SHA-256",
+        "AES-256",
+        "Verfahren auf Basis elliptischer Kurven wie ECDH oder ECDSA",
+        "RSA",
+        "Klassischer Diffie-Hellman-Schlüsselaustausch"
+      ],
+      "correctIndices": [
+        2,
+        3,
+        4
+      ],
+      "timeLimit": 120
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was bedeutet die Empfehlung, Post-Quanten-Kryptografie (PQC) zunächst „hybrid“ einzusetzen?",
+      "options": [
+        "Ein etabliertes Verfahren (z. B. X25519) wird so mit einem PQC-Verfahren (z. B. ML-KEM) kombiniert, dass die Kombination sicher bleibt, solange eine Komponente ungebrochen ist.",
+        "PQC-Verfahren werden abwechselnd auf Quantencomputern und auf klassischen Computern ausgeführt.",
+        "PQC wird zunächst nur für einen Teil der Verbindungen verwendet, um die zusätzliche Rechenlast auf den Servern gering zu halten und Betriebserfahrung zu sammeln, bevor alle Verbindungen umgestellt werden.",
+        "Für digitale Signaturen werden PQC-Verfahren eingesetzt, für den Schlüsselaustausch bleibt es dagegen dauerhaft bei klassischen Verfahren wie RSA oder ECDH, da diese effizienter sind."
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 75
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was versteht man unter Krypto-Agilität (<em>crypto-agility</em>)?",
+      "options": [
+        "Die gleichzeitige Verwendung möglichst vieler verschiedener Verfahren für jede einzelne Nachricht.",
+        "Die Fähigkeit eines Systems, kryptografische Verfahren mit vertretbarem Aufwand auszutauschen – z. B. wenn ein Verfahren gebrochen wird.",
+        "Die automatische Verdopplung der Schlüssellänge, sobald ein Angriff erkannt wird.",
+        "Die Eigenschaft eines Verfahrens, auf ressourcenarmen Geräten besonders schnell ausgeführt zu werden."
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welches standardisierte PQC-Verfahren ist primär für die Aushandlung eines gemeinsamen Geheimnisses gedacht und soll u. a. (EC)DH ersetzen – z. B. in TLS 1.3 hybrid mit X25519?",
+      "options": [
+        "SLH-DSA",
+        "ML-KEM",
+        "ML-DSA",
+        "X25519"
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu den (standardisierten) PQC-Verfahren sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "SLH-DSA zeichnet sich durch besonders kleine Signaturen und sehr schnelles Signieren aus.",
+        "ML-KEM und ML-DSA beruhen auf Gitterproblemen (gitterbasierte Verfahren).",
+        "Classic McEliece hat sehr große öffentliche Schlüssel (ca. 260 KB bis 1,3 MB).",
+        "SLH-DSA ist hashbasiert und gilt als konservative Alternative, da es nicht auf Gitterannahmen beruht.",
+        "ML-KEM ist ein Signaturverfahren, das RSA- und ECDSA-Signaturen ersetzt."
+      ],
+      "correctIndices": [
+        1,
+        2,
+        3
+      ],
+      "timeLimit": 150
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Warum rät das BSI für neue Projekte vom Einsatz von Classic McEliece ab?",
+      "options": [
+        "Weil die öffentlichen Schlüssel für einen sicheren Einsatz zu klein sind.",
+        "Weil das Verfahren nachweislich durch Shors Algorithmus gebrochen wird.",
+        "Weil neuere Forschungsergebnisse Zweifel an der Widerstandsfähigkeit gegen Angriffe wecken, die gar keinen Quantencomputer benötigen.",
+        "Weil das Verfahren von keiner Standardisierungsorganisation standardisiert wurde."
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Eine noch nicht begutachtete (nicht peer-reviewte) Studie behauptet, RSA lasse sich mit deutlich weniger Qubits brechen als bisher angenommen; eine andere Studie argumentiert, Quantencomputer könnten an eine harte Obergrenze stoßen. Was folgt daraus für die Sicherheitsstrategie?",
+      "options": [
+        "RSA sollte sofort und vollständig durch symmetrische Verfahren wie AES ersetzt werden.",
+        "Die Migration zu PQC sollte unabhängig davon vorangetrieben werden; darauf zu setzen, dass RSA vielleicht doch sicher bleibt, ist keine sinnvolle Strategie.",
+        "Die Migration zu PQC sollte ausgesetzt werden, bis sich die Forschung auf eine gemeinsame Einschätzung geeinigt hat, um Fehlinvestitionen in unnötige Verfahren zu vermeiden.",
+        "Da sich die beiden Studien widersprechen, ist keine von beiden für die Strategie relevant; man sollte bei den bisher eingesetzten Verfahren bleiben, bis neue Ergebnisse vorliegen."
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 75
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussage zur Rechtsnatur der NIS-2-Richtlinie ist korrekt?",
+      "options": [
+        "NIS 2 ist ein internationaler Standard (vergleichbar mit ISO 27001), nach dem sich Unternehmen zertifizieren lassen können.",
+        "NIS 2 ist eine unverbindliche Empfehlung der EU-Kommission, deren Umsetzung den Unternehmen freisteht.",
+        "Als EU-Richtlinie muss NIS 2 von den Mitgliedstaaten in nationales Recht umgesetzt werden.",
+        "Als EU-Verordnung gilt NIS 2 unmittelbar in allen Mitgliedstaaten, ohne dass es einer nationalen Umsetzung bedarf."
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 60
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Pflichten haben die Leitungsorgane (Geschäftsleitungen) wesentlicher und wichtiger Einrichtungen nach NIS 2? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Sie müssen die Risikomanagementmaßnahmen im Bereich der Cybersicherheit billigen.",
+        "Sie müssen die Umsetzung dieser Maßnahmen überwachen und können für Verstöße verantwortlich gemacht werden.",
+        "Sie können die Verantwortung vollständig und haftungsbefreiend an die IT-Abteilung delegieren.",
+        "Sie müssen jeden Sicherheitsvorfall persönlich an die ENISA melden.",
+        "Sie müssen an Schulungen im Bereich der Cybersicherheit teilnehmen."
+      ],
+      "correctIndices": [
+        0,
+        1,
+        4
+      ],
+      "timeLimit": 150
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Innerhalb welcher Frist müssen wesentliche und wichtige Einrichtungen nach NIS 2 spätestens eine erste Meldung (Frühwarnung) über einen erheblichen Sicherheitsvorfall abgeben?",
+      "options": [
+        "24 Stunden",
+        "72 Stunden",
+        "7 Tage",
+        "1 Monat"
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 45
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Wann gilt ein Sicherheitsvorfall nach NIS 2 als erheblich? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "Wenn er andere natürliche oder juristische Personen durch erhebliche materielle oder immaterielle Schäden beeinträchtigt hat oder beeinträchtigen kann.",
+        "Nur wenn nachweislich personenbezogene Daten abgeflossen sind.",
+        "Wenn er schwerwiegende Betriebsstörungen der Dienste oder finanzielle Verluste für die betreffende Einrichtung verursacht hat oder verursachen kann.",
+        "Nur wenn der Angreifer identifiziert werden konnte."
+      ],
+      "correctIndices": [
+        0,
+        2
+      ],
+      "timeLimit": 120
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Wofür steht die Abkürzung CSIRT?",
+      "options": [
+        "Computer Systems Integrity Recovery Team",
+        "Central Security Infrastructure Review Team",
+        "Computer Security Incident Response Team",
+        "Cyber Security Information and Reporting Tool"
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 45
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zur NIS-2-Richtlinie sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "options": [
+        "NIS 2 gilt ausschließlich für Betreiber kritischer Infrastrukturen im Energiesektor.",
+        "Ein zentraler Gedanke ist die Vernetzung der zuständigen Behörden auf nationaler und europäischer Ebene.",
+        "Zulieferer sind von NIS 2 grundsätzlich nicht betroffen.",
+        "Jeder Mitgliedstaat muss eine nationale Cybersicherheitsstrategie erlassen."
+      ],
+      "correctIndices": [
+        1,
+        3
+      ],
+      "timeLimit": 120
+    }
+  ]
+}

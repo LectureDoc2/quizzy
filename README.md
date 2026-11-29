@@ -177,6 +177,7 @@ Quizzy server publishes is described in
 
 | Document | What it covers |
 |---|---|
+| [`/documentation.html`](packages/server/web/documentation.html) | For quiz authors, in plain language: creating a quiz with an AI, the question types, math, code and pictures, checking and encrypting, privacy. Served by every Quizzy server, together with [`/quizzy-system-prompt.md`](packages/server/web/quizzy-system-prompt.md), the instructions lecturers hand to an AI |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Running and testing Quizzy on your own machine |
 | [DEPLOY.md](DEPLOY.md) | Installing a production server, and the reference of all Caddy and backend settings |
 | [UPDATE.md](UPDATE.md) | Keeping a production server up to date |
@@ -196,7 +197,9 @@ the backend and Caddy. For a production server, follow [DEPLOY.md](DEPLOY.md).
 ### 2. Create a Quiz
 
 Write the quiz as a JSON file in the format described under
-[Quiz JSON Format](#quiz-json-format).
+[Quiz JSON Format](#quiz-json-format), or have an AI write it:
+**`https://<host>/documentation.html`** walks lecturers through both, and
+`/quizzy-system-prompt.md` is the instruction file to give the AI.
 
 ### 3. Validate and Encrypt the Quiz
 
@@ -209,16 +212,24 @@ QUIZ_PASSWORD='the quiz password' \
   pnpm encrypt quizzes/my-quiz.json quizzes/my-quiz-encrypted.txt
 ```
 
-…or in a browser, at **`https://<host>/tools.html`**, which does the same two
-things plus generating a `secret`. Both run entirely on the author's machine;
+…or in a browser, in the tools section of
+**`https://<host>/documentation.html#tools`** (`/tools.html` redirects there),
+which does the same two things plus generating a `secret`. Both run entirely on the author's machine;
 [ARCHITECTURE.md](ARCHITECTURE.md#authoring-runs-in-the-browser-not-on-the-server)
 explains why, and why the page needs HTTPS or `localhost`.
 
 `pnpm validate` applies the same rules as the server, so a quiz it accepts is a
 quiz that will start. It additionally warns when the quiz has no `secret` field,
 which the server cannot require but an author almost always wants: see
-[PRESENTER-TOKEN.md](PRESENTER-TOKEN.md). Add `--strict` to turn those warnings
-into a non-zero exit for CI.
+[PRESENTER-TOKEN.md](PRESENTER-TOKEN.md). It also warns about how the quiz is
+written: a LaTeX command that lost a backslash (JSON reads `\f`, `\b`, `\n`,
+`\r` and `\t` as control characters), a misspelt or misplaced property (which
+the server ignores), the correct answer mostly in the same position,
+multiple-choice questions with exactly one correct option throughout, a "several
+answers possible" note on only some questions or a question asking for "the
+two", a quiz of one question type, an estimation question asking for a year,
+and a hint that contains its answer. None of these stops a quiz; the server does
+not check them. Add `--strict` to turn warnings into a non-zero exit for CI.
 
 The password may also be given as a third argument, which is handier and leaves
 it in the shell history and in `ps` output — fine for a throwaway, not for the
@@ -308,6 +319,13 @@ component asks of the host page.
   quotes and dashes (iOS and macOS "smart punctuation"), `…`, and no-break or
   zero-width spaces.
 - `timeLimit`: Optional countdown timer in seconds
+- `hint`: Optional, per question: one short sentence telling students what to revisit, never the
+  answer. Not shown yet; reserved for a future version.
+- `comment`: Optional, per question: the author's own notes. Never shown to anybody.
+- `description`, `author`: Optional, top level: what the quiz is for, and one sentence on who created
+  it, with which help, when and from which material. Not shown yet; reserved for a future version.
+  The validator ignores properties it does not know, and participants only receive what a
+  question needs on screen (`type`, `text`, `options`, `timeLimit`), so none of these reach them.
 - `recordResults`: Optional; what the results CSV says about individual participants. Has no effect
   in practice mode.
   - `"none"` (default): nothing; the CSV is an anonymous per-question summary.

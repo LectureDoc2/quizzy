@@ -6,7 +6,9 @@
  * embedding pages are unchanged:
  *
  *   dist/
- *   ├── index.html, demo.html, join.html, practice.html, control.html, tools.html
+ *   ├── index.html, demo.html, join.html, practice.html, control.html,
+ *   │   documentation.html (with the authoring tools), tools.html (a redirect),
+ *   │   quizzy-system-prompt.md
  *   ├── client/         bundled ES modules (moving "latest" alias)
  *   ├── client/<ver>/   the same bundles, immutable and safe to pin
  *   ├── styles/         stylesheets of the join/control pages
@@ -81,8 +83,8 @@ const COMPONENT_ENTRY = [
 const APP_ENTRIES = [
     ["packages/server/web/js/quiz-client.js", "js/quiz-client"],
     ["packages/server/web/js/quiz-control.js", "js/quiz-control"],
-    /* The authoring tools page. Bundled rather than served as source because it
-       imports the very modules that make it trustworthy -- the server's
+    /* The authoring tools on the documentation page. Bundled rather than
+       served as source because it imports the very modules that make it trustworthy -- the server's
        `validateQuiz` and `@lecturedoc2/libcrypto` -- and the browser cannot
        resolve either by bare path. Publishing the sources separately would have
        meant a second copy of the validator on its way out of sync with the one
@@ -90,6 +92,8 @@ const APP_ENTRIES = [
     ["packages/server/web/js/quiz-tools.js", "js/quiz-tools"],
     // The practice page's list of quizzes; see web/practice.html.
     ["packages/server/web/js/practice-list.js", "js/practice-list"],
+    // The examples and the table of contents of web/documentation.html.
+    ["packages/server/web/js/documentation.js", "js/documentation"],
 ].map(([from, out]) => ({ in: join(ROOT, from), out }));
 
 /** Files and directories copied verbatim: [source, destination]. */
@@ -103,6 +107,9 @@ const COPIES = [
     ["packages/server/web/join.html", "app/join.html"],
     ["packages/server/web/practice.html", "app/practice.html"],
     ["packages/server/web/tools.html", "app/tools.html"],
+    ["packages/server/web/documentation.html", "app/documentation.html"],
+    // The instructions lecturers hand to an AI; linked from documentation.html.
+    ["packages/server/web/quizzy-system-prompt.md", "app/quizzy-system-prompt.md"],
     ["packages/server/web/control.html", "app/control.html"],
     ["packages/server/web/styles", "app/styles"],
     ["packages/server/web/katex", "app/katex"],
@@ -174,5 +181,5 @@ if (WATCH) {
     console.log(`Build complete: ${DIST}`);
     console.log(`  component, immutable: /component/${CLIENT_VERSION}/ld-quiz.js`);
     console.log(`  component, moving:    /component/ld-quiz.js`);
-    console.log(`  application:          / (index, demo, join, practice, control, tools)`);
+    console.log(`  application:          / (index, demo, join, practice, control, documentation, tools)`);
 }

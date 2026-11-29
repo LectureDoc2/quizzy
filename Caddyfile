@@ -98,6 +98,11 @@
 			X-Content-Type-Options "nosniff"
 		}
 
+		# The instructions lecturers give an AI, linked from documentation.html.
+		# Go knows no type for .md, so the file would go out with none, and a
+		# browser showing it could guess the wrong character set.
+		header /quizzy-system-prompt.md Content-Type "text/markdown; charset=utf-8"
+
 		# Two document roots, matching the two halves of the build. Only
 		# `/component/*` is meant to be loaded by anyone else's page; the rest
 		# is this server's own application.

@@ -510,7 +510,8 @@ Some of the compiler's own messages:
   compile it in memory, so encrypting needs no intermediate JSON file.
 - The compiler is **one module without Node imports**,
   `packages/server/src/quiz-markdown.js`, like `short-answer.js` and
-  `quiz-validator.js`, so that `/tools.html` can bundle it too.
+  `quiz-validator.js`, so that the tools on `/documentation.html` can bundle it
+  too.
 - **Dependency:** `markdown-it`, for the Markdown inside question text and
   options. The structure — front matter, directives, options, `{answers}` — is
   parsed line by line by the compiler itself. Only the authoring tools load

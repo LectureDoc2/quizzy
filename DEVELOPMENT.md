@@ -120,8 +120,10 @@ machine trusts.
 - **`/practice.html`** lists the quizzes of the practice catalog (see "Practice
   Mode" in the README). After editing the catalog, restart the backend or send it
   `kill -HUP <pid>` to make it read the catalog again.
-- **`/tools.html`** is the authoring tool; it and its command-line counterparts are
-  described under "Validate and Encrypt the Quiz" in the README.
+- **`/documentation.html`** is the documentation for quiz authors, with the
+  authoring tools (check, encrypt, generate a secret); the tools and their
+  command-line counterparts are described under "Validate and Encrypt the Quiz"
+  in the README. `/tools.html` only redirects there.
 
 To embed `<ld-quiz>` in a page served from elsewhere — a LectureDoc2 deck on its own
 development server, say — point its `server-url` attribute at the Caddy address

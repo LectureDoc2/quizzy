@@ -28,7 +28,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "<p>Welche Aussagen zu diesem Code sind korrekt? (Mehrfachauswahl)</p><pre  style='text-align:left;'><code>public class Punkt {\n    private final int x, y;\n\n    public Punkt(int x, int y) { this.x = x; this.y = y; }\n    public Punkt(int x)        { this(x, 0); }\n}</code></pre>",
+      "text": "<p>Welche Aussagen zu diesem Code sind korrekt?</p><pre  style='text-align:left;'><code>public class Punkt {\n    private final int x, y;\n\n    public Punkt(int x, int y) { this.x = x; this.y = y; }\n    public Punkt(int x)        { this(x, 0); }\n}</code></pre>",
       "options": [
         "<code>this(x, 0)</code> ruft einen anderen Konstruktor derselben Klasse auf.",
         "<code>this.x = x</code> unterscheidet das Feld vom gleichnamigen Parameter.",
@@ -82,7 +82,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "<p>Welche Aussagen über abstrakte Klassen und Interfaces treffen zu? (Mehrfachauswahl)</p>",
+      "text": "<p>Welche Aussagen über abstrakte Klassen und Interfaces treffen zu?</p>",
       "options": [
         "Eine Klasse kann mehrere Interfaces implementieren, aber nur von einer Klasse erben.",
         "Ein Interface darf grundsätzlich keine Methodenimplementierung enthalten.",
@@ -118,7 +118,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "<p>Welche Aussagen über <code>final</code> treffen zu? (Mehrfachauswahl)</p>",
+      "text": "<p>Welche Aussagen über <code>final</code> treffen zu?</p>",
       "options": [
         "<code>final int x = 5;</code> – <code>x</code> kann nicht neu zugewiesen werden.",
         "<code>final class C { }</code> – von <code>C</code> kann nicht geerbt werden.",
@@ -130,7 +130,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "<p>Was erzeugt der Compiler für diese Deklaration? (Mehrfachauswahl)</p><pre style='text-align:left;'><code>public record Punkt(int x, int y) { }</code></pre>",
+      "text": "<p>Was erzeugt der Compiler für diese Deklaration?</p><pre style='text-align:left;'><code>public record Punkt(int x, int y) { }</code></pre>",
       "options": [
         "einen Konstruktor <code>Punkt(int, int)</code>",
         "Zugriffsmethoden <code>x()</code> und <code>y()</code>",
@@ -142,7 +142,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "<p>Welche Aussagen treffen zu? (Mehrfachauswahl)</p><pre style='text-align:left;'><code>public sealed interface Form permits Kreis, Rechteck { }</code></pre>",
+      "text": "<p>Welche Aussagen treffen zu?</p><pre style='text-align:left;'><code>public sealed interface Form permits Kreis, Rechteck { }</code></pre>",
       "options": [
         "<code>Form</code> darf keine Methoden deklarieren.",
         "Nur die Typen <code>Kreis</code> und <code>Rechteck</code> dürfen <code>Form</code> implementieren.",
@@ -202,7 +202,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "<p>Welche Aussagen treffen zu? (Mehrfachauswahl)</p><pre style='text-align:left;'><code>Predicate&lt;String&gt; istLang = s -&gt; s.length() &gt; 5;\nboolean b = istLang.test(\"JavaScript\");</code></pre>",
+      "text": "<p>Welche Aussagen treffen zu?</p><pre style='text-align:left;'><code>Predicate&lt;String&gt; istLang = s -&gt; s.length() &gt; 5;\nboolean b = istLang.test(\"JavaScript\");</code></pre>",
       "options": [
         "Der Typ des Parameters <code>s</code> muss explizit angegeben werden.",
         "Ein Lambda kann in Java jedem beliebigen Interface zugewiesen werden.",
@@ -268,7 +268,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "<p>Welche Aussagen über Ausnahmen in Java treffen zu? (Mehrfachauswahl)</p>",
+      "text": "<p>Welche Aussagen über Ausnahmen in Java treffen zu?</p>",
       "options": [
         "Der Compiler prüft Ausnahmen grundsätzlich nicht; das Fangen ist immer freiwillig.",
         "Eine <em>checked exception</em> wie <code>IOException</code> muss gefangen oder mit <code>throws</code> deklariert werden.",

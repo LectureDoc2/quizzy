@@ -5,12 +5,12 @@
       "type": "multiple-choice",
       "text": "What does this print?\n```java\nSystem.out.println(1 / 2);\n```",
       "options": [
-        "<code>0</code>",
         "<code>0.5</code>",
+        "<code>0</code>",
         "It does not compile"
       ],
       "correctIndices": [
-        0
+        1
       ],
       "timeLimit": 45
     },
@@ -31,12 +31,12 @@
       "type": "multiple-choice",
       "text": "This shell snippet prints the path twice. Why does the second line still work?\n```bash\necho \"$PATH\"\nPATH=\"$PATH\" bash -c 'echo \"$PATH\"'\n```",
       "options": [
-        "The assignment is exported for that command only",
         "<code>bash -c</code> re-reads the profile",
-        "It does not — the second line prints nothing"
+        "It does not — the second line prints nothing",
+        "The assignment is exported for that command only"
       ],
       "correctIndices": [
-        0
+        2
       ],
       "timeLimit": 45
     },
@@ -44,12 +44,12 @@
       "type": "multiple-choice",
       "text": "What is the zero value of <code>Counter</code>?\n```go\ntype Counter struct {\n\tn   int\n\tseen map[string]bool\n}\n```",
       "options": [
-        "<code>n == 0</code> and <code>seen == nil</code>",
         "<code>n == 0</code> and <code>seen</code> an empty map",
-        "A compile error — maps need initialisation"
+        "A compile error — maps need initialisation",
+        "<code>n == 0</code> and <code>seen == nil</code>"
       ],
       "correctIndices": [
-        0
+        2
       ],
       "timeLimit": 45
     },
@@ -70,12 +70,12 @@
       "type": "multiple-choice",
       "text": "Which selector wins?\n```css\na.link { color: red; }\n#nav a { color: blue; }\n```",
       "options": [
-        "<code>#nav a</code> — an id outweighs a class",
         "<code>a.link</code> — it is more specific about the element",
+        "<code>#nav a</code> — an id outweighs a class",
         "Whichever comes last"
       ],
       "correctIndices": [
-        0
+        1
       ],
       "timeLimit": 45
     },
@@ -96,12 +96,12 @@
       "type": "multiple-choice",
       "text": "This YAML does not mean what it looks like. What is <code>version</code>?\n```yaml\nversion: 1.10\nports:\n  - 8080\n  - 8081\n```",
       "options": [
-        "The number <code>1.1</code>",
         "The string <code>\"1.10\"</code>",
-        "A syntax error"
+        "A syntax error",
+        "The number <code>1.1</code>"
       ],
       "correctIndices": [
-        0
+        2
       ],
       "timeLimit": 45
     },
@@ -109,12 +109,12 @@
       "type": "multiple-choice",
       "text": "Given $f(x) = x^2$, what does this compute — and note that the <code>$</code> below is a shell variable, not math:\n```bash\nfor i in 1 2 3; do echo $((i * i)); done\n```",
       "options": [
-        "$f(1), f(2), f(3)$",
         "$1 + 2 + 3$",
+        "$f(1), f(2), f(3)$",
         "Nothing — <code>$((...))</code> is not valid"
       ],
       "correctIndices": [
-        0
+        1
       ],
       "timeLimit": 45
     },
@@ -122,12 +122,12 @@
       "type": "multiple-choice",
       "text": "What does this HTML snippet render?\n```html\n<p onclick=\"alert(1)\">Click <b>me</b></p>\n```",
       "options": [
-        "A paragraph with a bold word and a click handler",
         "Nothing — the handler is stripped",
+        "A paragraph with a bold word and a click handler",
         "A script error"
       ],
       "correctIndices": [
-        0
+        1
       ],
       "timeLimit": 45
     },
@@ -148,12 +148,12 @@
       "type": "multiple-choice",
       "text": "How is a fenced code block written *inside* a Markdown example?\n````markdown\n# Example\n\n```js\nlet a = 1;\n```\n````",
       "options": [
-        "With a longer outer fence",
         "With a backslash before each backtick",
-        "It cannot be done"
+        "It cannot be done",
+        "With a longer outer fence"
       ],
       "correctIndices": [
-        0
+        2
       ],
       "timeLimit": 45
     },
@@ -174,12 +174,12 @@
       "type": "multiple-choice",
       "text": "Why is the copy constructor deleted here?\n```cpp\nstruct Handle {\n    Handle(const Handle&) = delete;\n    Handle& operator=(const Handle&) = delete;\n    Handle(Handle&&) noexcept = default;\n};\n```",
       "options": [
-        "To make the type move-only",
         "Because it holds a reference member",
+        "To make the type move-only",
         "It is a compiler error to delete both"
       ],
       "correctIndices": [
-        0
+        1
       ],
       "timeLimit": 45
     },

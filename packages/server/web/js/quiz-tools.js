@@ -1,5 +1,7 @@
 /**
- * The authoring tools page: validate a quiz, encrypt a quiz, generate a secret.
+ * The authoring tools: validate a quiz, encrypt a quiz, generate a secret.
+ * They are part of the documentation page for quiz authors,
+ * web/documentation.html (tools.html only redirects there).
  *
  * ## Why this is a page and not an endpoint
  *
@@ -18,10 +20,10 @@
  * ## Why it imports the server's modules
  *
  * `validateQuiz` is the function the server runs before it will create a room,
- * and `checkSecret` is the one `tools/validate-quiz.js` runs on the command
- * line. Both are imported here rather than reimplemented, so "valid on the
- * tools page" cannot come to mean something different from "valid at
- * `create_room`". esbuild inlines them, and `@lecturedoc2/libcrypto` with them,
+ * and `checkAuthoring` and `checkSecret` are the ones `tools/validate-quiz.js`
+ * runs on the command line. All are imported here rather than reimplemented,
+ * so "valid on the tools page" cannot come to mean something different from
+ * "valid at `create_room`". esbuild inlines them, and `@lecturedoc2/libcrypto` with them,
  * into `/js/quiz-tools.js`.
  *
  * ## Secure context
@@ -32,6 +34,7 @@
  */
 import { validateQuiz, locateQuizMessages } from '../../src/quiz-validator.js';
 import { checkSecret, generateSecret } from '../../src/quiz-secret-advice.js';
+import { checkAuthoring } from '../../src/quiz-authoring-advice.js';
 import { encryptQuiz, PBKDF2_ITERATIONS } from '../../src/quiz-encryption.js';
 import { parseJson, formatJsonError } from '../../src/json-location.js';
 
@@ -49,7 +52,7 @@ const el = (tag, className, text) => {
  * Quiz files are untrusted input -- a title is lecturer-authored markup and the
  * validator quotes offending values back verbatim -- so nothing on this page
  * ever reaches innerHTML. The messages also carry the command line tool's
- * newlines and indentation, which `white-space: pre-wrap` in tools.css keeps.
+ * newlines and indentation, which `white-space: pre` in documentation.css keeps.
  */
 function renderMessage(parent, kind, text) {
   parent.appendChild(el('p', `message message--${kind}`, text));
@@ -66,7 +69,8 @@ function encryptedName(fileName) {
 
 /**
  * The whole verdict on one file: the structural check the server makes, plus
- * the `secret` advice it deliberately does not.
+ * the advice it deliberately does not give -- how the quiz is written, and its
+ * `secret`.
  */
 function inspect(text) {
   let quiz;
@@ -84,7 +88,11 @@ function inspect(text) {
   return {
     quiz,
     errors: [],
-    warnings: [...locateQuizMessages(text, structure.warnings), ...checkSecret(quiz)],
+    warnings: [
+      ...locateQuizMessages(text, structure.warnings),
+      ...checkAuthoring(quiz, text),
+      ...checkSecret(quiz),
+    ],
     summary: `${count} question${count === 1 ? '' : 's'}` + (quiz.title ? ` — ${quiz.title}` : ''),
   };
 }
@@ -185,11 +193,15 @@ async function runEncryption() {
     download(outputName, encrypted);
     progress.remove();
     renderMessage(output, 'ok', `✓ ${outputName} downloaded  (${summary})`);
+    /* The component reads the encrypted text from its `quiz` attribute; it has
+       no attribute that loads it from a file. */
     renderMessage(
       output,
       'info',
-      'Reference it from the deck with:\n' +
-        `    <ld-quiz encrypted quiz-url="${outputName}"></ld-quiz>`,
+      'To embed it in your slides, put the content of\n' +
+        `    ${outputName}\n` +
+        'into the quiz attribute:\n' +
+        '    <ld-quiz encrypted quiz="…"></ld-quiz>',
     );
   } catch (err) {
     progress.remove();

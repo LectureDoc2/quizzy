@@ -1,0 +1,267 @@
+/**
+ * The advice on how a quiz is written, shared by the tools page and
+ * `tools/validate-quiz.js`.
+ *
+ * Every check here comes from a quiz that was really written that way, and
+ * every one is a warning, never an error. The tests pin down both halves: that
+ * the pattern is found, and that a quiz written well does not get told off --
+ * advice that cries wolf is advice nobody reads.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { checkAuthoring } from '../src/quiz-authoring-advice.js';
+import { validateQuiz } from '../src/quiz-validator.js';
+
+const mc = (text, options, correctIndices, extra = {}) =>
+  ({ type: 'multiple-choice', text, options, correctIndices, ...extra });
+const short = (text, acceptedAnswers, extra = {}) => ({ type: 'short-answer', text, acceptedAnswers, ...extra });
+const estimate = (text, correctAnswer, extra = {}) => ({ type: 'estimation', text, correctAnswer, ...extra });
+const order = (text, options, extra = {}) => ({ type: 'ordering', text, options, ...extra });
+
+/** A small quiz with nothing to complain about. */
+const goodQuiz = () => ({
+  title: 'Good quiz',
+  questions: [
+    mc('Which modes need an IV?', ['ECB', 'CBC', 'CTR'], [1, 2]),
+    mc('What is $\\frac{1}{2} + \\frac{1}{2}$?', ['0', '1', '2'], [1]),
+    mc('Which is a block cipher?', ['RSA', 'SHA-256', 'AES'], [2]),
+    mc('Which hash is broken?', ['MD5', 'SHA-3', 'BLAKE2'], [0]),
+    short('Name the attack.', ['Replay [attack]'], { hint: 'Revisit the slides on protocols.' }),
+    estimate('How many rounds does AES-128 have?', 10),
+    order('Order by key size.', ['DES', 'AES-128', 'AES-256']),
+  ],
+});
+
+/** The warnings with their line breaks flattened, since wrapping may split a phrase. */
+const flat = (text) => text.replace(/\s+/g, ' ');
+const advice = (quiz, source) => checkAuthoring(quiz, source).map(flat);
+
+/** The warnings matching `pattern`. */
+const matching = (quiz, pattern, source) => advice(quiz, source).filter((w) => pattern.test(w));
+
+test('a well-written quiz gets no advice', () => {
+  const quiz = goodQuiz();
+  assert.deepStrictEqual(validateQuiz(quiz).errors, []);
+  assert.deepStrictEqual(advice(quiz), []);
+});
+
+/* ----------------------------------------------------- lost backslashes */
+
+test('a LaTeX command that lost a backslash to JSON is found, with the fix', () => {
+  // What JSON.parse makes of "$\frac{1}{2}$" written with one backslash.
+  const quiz = { questions: [mc('What is $\frac{1}{2}$?', ['a', 'b'], [0])] };
+  const [warning] = matching(quiz, /invisible character/);
+  assert.ok(warning, 'not found');
+  assert.match(warning, /question 1: text/);
+  assert.match(warning, /␌rac\{1\}\{2\}/, 'the excerpt shows the invisible character');
+  assert.match(warning, /\\frac was written with one backslash/);
+  assert.match(warning, /Write it with two: \\\\frac\./);
+});
+
+test('tabs, carriage returns and line breaks count only inside math', () => {
+  const inMath = (text) => matching({ questions: [mc(text, ['a', 'b'], [0])] }, /invisible character/);
+  assert.match(inMath('Angle $\theta$?')[0], /\\theta/);
+  assert.match(inMath('Is $a \neq b$?')[0], /\\neq/);
+  assert.match(inMath('Density \\(\rho\\)?')[0], /\\rho/);
+  assert.match(inMath('Twice $\beta$?')[0], /\\beta/);
+
+  // Prose and code may contain them on purpose.
+  assert.deepStrictEqual(inMath('First line\nsecond line'), []);
+  assert.deepStrictEqual(inMath('Output?\n```java\nif (x) {\n\treturn $a;\n}\n```\nCosts $5.'), []);
+  assert.deepStrictEqual(inMath('$$\n\\sum_i x_i\n$$'), []);
+});
+
+test('options, hints and the title are checked too, each with its line', () => {
+  const quiz = {
+    title: 'Angles $\theta$',
+    questions: [mc('Which?', ['$x$', '$\frac{1}{x}$'], [0], { hint: 'See $\beta$.' })],
+  };
+  const source = JSON.stringify(quiz, null, 2);
+  const warnings = matching(quiz, /invisible character/, source);
+  assert.strictEqual(warnings.length, 3);
+  assert.match(warnings[0], /^line 2: title contains/);
+  assert.match(warnings[1], /^line \d+: question 1, option 2: the option contains/);
+  assert.match(warnings[2], /^line \d+: question 1: hint contains/);
+});
+
+/* ----------------------------------------------------------- properties */
+
+test('a misspelt property is named, with the one probably meant', () => {
+  const quiz = goodQuiz();
+  quiz.descripton = 'A quiz.';
+  quiz.questions[0].hints = 'Revisit modes.';
+  quiz.questions[1].correctIndex = 1;
+  quiz.questions[2].Time_Limit = 30;
+  const warnings = advice(quiz);
+  assert.ok(warnings.some((w) => /descripton is not a property of a quiz.*Did you mean description\?/s.test(w)));
+  assert.ok(warnings.some((w) => /question 1: hints is not a property.*Did you mean hint\?/s.test(w)));
+  assert.ok(warnings.some((w) => /question 2: correctIndex .*Did you mean correctIndices\?/s.test(w)));
+  assert.ok(warnings.some((w) => /question 3: Time_Limit .*Did you mean timeLimit\?/s.test(w)));
+});
+
+test('a property of another question type is called that, not a typo', () => {
+  const quiz = goodQuiz();
+  quiz.questions[0].acceptedAnswers = ['CBC'];
+  quiz.questions[5].options = ['9', '10'];
+  const warnings = advice(quiz);
+  assert.ok(warnings.some((w) => /question 1: acceptedAnswers belongs to short-answer questions/.test(w)));
+  assert.ok(warnings.some((w) => /question 6: options belongs to multiple-choice and ordering/.test(w)));
+});
+
+test('a property with no likely meaning points to comment', () => {
+  const quiz = goodQuiz();
+  quiz.questions[0].explanation = 'Because.';
+  quiz.questions[1].source = 'Slide 3';
+  const warnings = advice(quiz);
+  assert.ok(warnings.some((w) => /explanation .*Did you mean comment\?/s.test(w)));
+  assert.ok(warnings.some((w) => /source is not a property.*use comment\./s.test(w)));
+});
+
+test('a property warning points at its line', () => {
+  const quiz = goodQuiz();
+  quiz.questions[1].hints = 'x';
+  const source = JSON.stringify(quiz, null, 2);
+  const [warning] = matching(quiz, /hints/, source);
+  const line = source.split('\n').findIndex((text) => text.includes('"hints"')) + 1;
+  assert.match(warning, new RegExp(`^line ${line}: question 2: hints`));
+});
+
+/* ------------------------------------------------- counts given away */
+
+test('a question that says how many options are correct is found', () => {
+  const quiz = goodQuiz();
+  quiz.questions[0].text = 'Which two modes need an IV?';
+  assert.match(matching(quiz, /how many options/)[0], /question 1: text .*"Which two"/s);
+  assert.doesNotMatch(matching(quiz, /how many options/)[0], /Besides/);
+
+  quiz.questions[0].text = 'Welche drei Modi brauchen einen IV?';
+  assert.match(matching(quiz, /how many options/)[0], /it says 3, but correctIndices lists 2\./);
+
+  quiz.questions[0].text = 'Which two-factor method is phishing-resistant?';
+  assert.deepStrictEqual(matching(quiz, /how many options/), []);
+});
+
+test('a "several answers" note on only some questions is found', () => {
+  const quiz = goodQuiz();
+  quiz.questions[0].text += ' (several answers possible)';
+  const [warning] = matching(quiz, /several options can be correct/);
+  assert.match(warning, /^Question 1 says .*the other 3 multiple-choice\s+questions do not/s);
+
+  // The same note everywhere gives nothing away.
+  for (const question of quiz.questions.filter((q) => q.type === 'multiple-choice')) {
+    question.text = question.text.replace(' (several answers possible)', '') + ' (Mehrfachauswahl)';
+  }
+  assert.deepStrictEqual(matching(quiz, /several options can be correct/), []);
+});
+
+test('the note is recognised in its usual English and German forms', () => {
+  for (const note of [
+    '(Select all that apply)', 'More than one answer may be correct.', 'Multiple correct answers.',
+    '(Mehrfachauswahl)', '(mehrere Antworten möglich)', 'Es können mehrere Antworten richtig sein.',
+    'Eine oder mehrere Antworten sind richtig.',
+  ]) {
+    const quiz = goodQuiz();
+    quiz.questions[0].text += ` ${note}`;
+    assert.strictEqual(matching(quiz, /several options can be correct/).length, 1, note);
+  }
+});
+
+/* ------------------------------------------------------------ patterns */
+
+const singles = (positions, optionCount = 3) =>
+  positions.map((p, i) => mc(`Question ${i}?`, Array.from({ length: optionCount }, (_, o) => `Option ${o}`), [p]));
+
+test('the correct answer nearly always on one position is found', () => {
+  const quiz = { questions: [...singles([0, 0, 0, 0, 0]), short('Name it.', ['x'])] };
+  const [warning] = matching(quiz, /spread unevenly/);
+  assert.match(warning, /^In the 5 multiple-choice questions with one correct option/);
+  assert.match(warning.replace(/\s+/g, ' '), /option 1: 5×, option 2: 0×, option 3: 0×/);
+});
+
+test('clustering on the middle positions is found as well', () => {
+  // The pattern of a real quiz: 17 of 19 on options 2 and 3.
+  const positions = [1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 2, 0, 3];
+  assert.strictEqual(matching({ questions: singles(positions, 4) }, /spread unevenly/).length, 1);
+});
+
+test('an even spread, and too few questions, raise nothing', () => {
+  assert.deepStrictEqual(matching({ questions: singles([1, 0, 2, 2, 1, 0, 1, 2, 0]) }, /spread unevenly/), []);
+  assert.deepStrictEqual(matching({ questions: singles([0, 0, 0, 0]) }, /spread unevenly/), []);
+  // Mixed option counts: a lone question with many options is pooled, not a pattern.
+  const mixed = [...singles([1, 0, 2, 1, 2, 0]), mc('Many?', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], [7])];
+  assert.deepStrictEqual(matching({ questions: mixed }, /spread unevenly/), []);
+});
+
+test('multiple choice with one correct option throughout is found', () => {
+  const warning = matching({ questions: singles([1, 0, 2, 2, 1]) }, /^All \d+ multiple-choice questions have/);
+  assert.strictEqual(warning.length, 1);
+  assert.match(warning[0], /^All 5 multiple-choice questions/);
+  const withMulti = { questions: [...singles([1, 0, 2, 2]), mc('Which?', ['a', 'b', 'c'], [0, 2])] };
+  assert.deepStrictEqual(matching(withMulti, /^All \d+ multiple-choice questions have/), []);
+});
+
+test('a quiz of one question type only is found', () => {
+  const quiz = { questions: [1, 2, 3, 4, 5].map((n) => short(`Term ${n}?`, [`term${n}`])) };
+  assert.match(matching(quiz, /questions are/)[0],
+    /All 5 questions are short-answer questions\. Quizzy also has\s+multiple-choice, estimation and\s+ordering/);
+});
+
+test('whole-quiz advice never claims a line', () => {
+  const quiz = { questions: singles([0, 0, 0, 0, 0, 0]) };
+  const warnings = checkAuthoring(quiz, JSON.stringify(quiz, null, 2));
+  assert.ok(warnings.length >= 3);
+  for (const warning of warnings) assert.doesNotMatch(warning, /^line /);
+});
+
+/* ---------------------------------------------------- years and hints */
+
+test('an estimation question asking for a year is found', () => {
+  const quiz = goodQuiz();
+  quiz.questions[5] = estimate('In which year was AES standardised?', 2001);
+  assert.match(matching(quiz, /looks like a year/)[0], /question 6: correctAnswer .*±200 years/s);
+
+  quiz.questions[5] = estimate('Wann fiel die Mauer?', 1989);
+  assert.strictEqual(matching(quiz, /looks like a year/).length, 1);
+
+  quiz.questions[5] = estimate('How many students attend the lecture?', 1500);
+  assert.deepStrictEqual(matching(quiz, /looks like a year/), []);
+});
+
+test('a hint that contains the answer is found', () => {
+  const quiz = goodQuiz();
+  quiz.questions[4].hint = 'Think of a replay attack.';
+  assert.match(matching(quiz, /hint contains the answer/)[0], /question 5: hint .*"Replay attack"/s);
+
+  quiz.questions[2].options = ['RSA', 'SHA-256', 'Advanced Encryption Standard'];
+  quiz.questions[2].hint = 'Revisit the Advanced Encryption Standard.';
+  assert.match(matching(quiz, /hint contains the answer/)[0], /question 3: hint/);
+});
+
+test('a hint that names the topic, wrong options included, is fine', () => {
+  const quiz = goodQuiz();
+  quiz.questions[4].hint = 'Revisit the slides on replayed messages.';
+  quiz.questions[3].options = ['MD5 hashing', 'SHA-3 hashing', 'BLAKE2 hashing'];
+  quiz.questions[3].hint = 'Compare MD5 hashing and SHA-3 hashing.';
+  assert.deepStrictEqual(matching(quiz, /hint contains the answer/), []);
+});
+
+/* ----------------------------------------------------------- the output */
+
+test('the advice is wrapped like the rest, and capped', () => {
+  const quiz = { questions: singles([0, 0, 0, 0, 0, 0]) };
+  for (const warning of checkAuthoring(quiz)) {
+    for (const line of warning.split('\n')) assert.ok(line.length <= 76, `too long: ${line}`);
+  }
+
+  const many = goodQuiz();
+  for (let i = 0; i < 40; i++) many[`unknown${i}`] = i;
+  const warnings = checkAuthoring(many);
+  assert.strictEqual(warnings.length, 31);
+  assert.match(warnings[30], /^… and 10 more warnings like these\.$/);
+});
+
+test('the module can be bundled for the browser', () => {
+  const source = readFileSync(new URL('../src/quiz-authoring-advice.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /from 'node:|from '(?:fs|path|url|crypto)'/);
+});

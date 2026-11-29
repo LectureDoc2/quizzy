@@ -16,15 +16,11 @@
                 background-size: cover;
                 font-family: system-ui, sans-serif;
                 position: relative;
-
-                &::after {
-                    content: "(c) 2026 - Created by M. Eichberg using Claude and other AI-assistants; the background image is created using ChatGPT.";
-                    color: lightgray;
-                }
             }
         </style>
     </head>
     <body>
+        <main>
         <div class="container container--wide card">
             <h1 data-i18n="practiceList.heading"></h1>
             <p class="practice__intro" data-i18n="practiceList.intro"></p>
@@ -36,6 +32,14 @@
             </div>
             <p class="join-privacy" data-i18n="privacy.practice"></p>
         </div>
+        <footer class="footer">
+            <a href="/">← Back to Quizzy</a>
+            <span
+                >(c) 2026 – Created by M. Eichberg using Claude and other AI assistants;
+                the background image was created using ChatGPT.</span
+            >
+        </footer>
+        </main>
         <script type="module" src="/js/practice-list.js"></script>
     </body>
 </html>

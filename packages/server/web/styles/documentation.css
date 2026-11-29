@@ -1,0 +1,608 @@
+/*
+ * The documentation page for quiz authors, including the authoring tools.
+ *
+ * Everything structural comes from quiz-ui.css -- .btn, .input and the design
+ * tokens; this file adds the page layout (the landing page's look: background
+ * image, light cards), the table of contents, the example blocks, and what the
+ * tools' verdicts need.
+ *
+ * The page's CSP allows no inline styles, so all of it lives here.
+ */
+@layer page {
+  :root {
+    --doc-card: #f8fafc;
+    --doc-card-border: #e2e8f0;
+    --doc-toc-width: 15rem;
+    --doc-content-width: 52rem;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    min-height: 100vh;
+    background: #475569 url('/background.png') center / cover fixed;
+    line-height: 1.55;
+  }
+
+  /* ------------------------------------------------------------- layout */
+
+  .layout {
+    display: grid;
+    grid-template-columns: var(--doc-toc-width) minmax(0, var(--doc-content-width));
+    justify-content: center;
+    gap: 2rem;
+    padding: 2rem 1rem;
+  }
+
+  .content {
+    min-width: 0;
+  }
+
+  .section {
+    background: var(--doc-card);
+    border: 1px solid var(--doc-card-border);
+    border-radius: var(--quiz-radius);
+    padding: 2rem;
+    margin-bottom: 2rem;
+  }
+
+  h1 {
+    font-size: 2rem;
+    margin-bottom: var(--quiz-space-sm);
+  }
+
+  h2 {
+    font-size: 1.5rem;
+    margin-bottom: var(--quiz-space-md);
+  }
+
+  h3 {
+    font-size: 1.125rem;
+    margin: var(--quiz-space-lg) 0 var(--quiz-space-xs);
+  }
+
+  .section > h2 + h3 {
+    margin-top: 0;
+  }
+
+  a {
+    color: var(--quiz-primary-dark);
+  }
+
+  :not(pre) > code {
+    font-size: 0.875em;
+    background: #fff;
+    border: 1px solid var(--quiz-border);
+    border-radius: var(--quiz-radius-sm);
+    padding: 0.05em 0.3em;
+    overflow-wrap: anywhere;
+  }
+
+  .footer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--quiz-space-xs);
+    font-size: 0.875rem;
+    color: #e2e8f0;
+    padding: 0 0.25rem 2rem;
+
+    a {
+      color: #fff;
+    }
+  }
+
+  /* --------------------------------------------------- table of contents */
+
+  .toc {
+    position: sticky;
+    top: 2rem;
+    align-self: start;
+    max-height: calc(100vh - 4rem);
+    overflow-y: auto;
+    background: var(--doc-card);
+    border: 1px solid var(--doc-card-border);
+    border-radius: var(--quiz-radius);
+    padding: var(--quiz-space-md);
+    font-size: 0.9375rem;
+
+    ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    ol ol {
+      padding-left: var(--quiz-space-md);
+      font-size: 0.875rem;
+    }
+
+    a {
+      display: block;
+      padding: 0.3rem 0.5rem;
+      border-radius: var(--quiz-radius-sm);
+      color: var(--quiz-text);
+      text-decoration: none;
+    }
+
+    a:hover,
+    a:focus-visible {
+      background: var(--quiz-primary-alpha-10);
+    }
+  }
+
+  .toc__home {
+    margin-bottom: var(--quiz-space-xs);
+    color: var(--quiz-text-secondary);
+  }
+
+  /* Only on narrow screens; see the media query below. */
+  .topbar,
+  .backdrop {
+    display: none;
+  }
+
+  /* ------------------------------------------------------------ content */
+
+  .steps {
+    padding-left: 1.5rem;
+
+    li {
+      margin-bottom: var(--quiz-space-sm);
+    }
+  }
+
+  .props {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.4rem 1rem;
+    margin: 0;
+
+    dt {
+      font-weight: 500;
+    }
+
+    dd {
+      margin: 0;
+    }
+  }
+
+  .future {
+    color: var(--quiz-text-secondary);
+    font-style: italic;
+  }
+
+  .note {
+    background: var(--quiz-primary-alpha-5);
+    border-left: 3px solid var(--quiz-primary);
+    border-radius: var(--quiz-radius-sm);
+    padding: var(--quiz-space-sm) var(--quiz-space-md);
+    margin: var(--quiz-space-md) 0;
+
+    h3 {
+      margin-top: 0;
+    }
+
+    ul {
+      margin: 0 0 var(--quiz-space-xs);
+      padding-left: 1.25rem;
+    }
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+    margin: var(--quiz-space-md) 0;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.9375rem;
+    background: #fff;
+
+    th,
+    td {
+      border: 1px solid var(--quiz-border);
+      padding: 0.5rem 0.6rem;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    thead th {
+      background: var(--quiz-surface-alt);
+    }
+
+    tbody th {
+      background: var(--quiz-surface-alt);
+      white-space: nowrap;
+    }
+
+    /* A value such as "strict" must not break in the middle; the table
+       scrolls sideways instead. */
+    code {
+      white-space: nowrap;
+      overflow-wrap: normal;
+    }
+  }
+
+  /* Four columns of prose and settings. It fits the content column without
+     scrolling because the row labels wrap in a narrow first column and a
+     setting may break after its colon -- never inside a name or a value. */
+  .scenarios {
+    font-size: 0.875rem;
+
+    tbody th {
+      width: 5.5rem;
+      white-space: normal;
+    }
+
+    th,
+    td {
+      padding: 0.45rem 0.5rem;
+    }
+
+    code {
+      white-space: normal;
+    }
+  }
+
+  /* Where even that is too wide (a phone, a narrow window), each row becomes
+     a block: its label as a heading, then the three scenarios, each named by
+     its cell's data-label. A container query, because the column is narrow
+     next to the table of contents as well as on a small screen. */
+  .scenarios-box {
+    container: scenarios / inline-size;
+  }
+
+  @container scenarios (max-width: 40rem) {
+    .scenarios {
+      &,
+      tbody,
+      tr,
+      th,
+      td {
+        display: block;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tr {
+        margin-bottom: var(--quiz-space-sm);
+      }
+
+      tbody th {
+        width: auto;
+      }
+
+      td {
+        border-top: none;
+      }
+
+      td::before {
+        content: attr(data-label) ": ";
+        font-weight: 600;
+      }
+    }
+  }
+
+  .privacy li {
+    margin-bottom: var(--quiz-space-xs);
+  }
+
+  /* ------------------------------------------- examples and copyable text */
+
+  .snippet {
+    margin: var(--quiz-space-md) 0;
+    border: 1px solid var(--quiz-border);
+    border-radius: var(--quiz-radius);
+    background: #fff;
+    overflow: hidden;
+  }
+
+  .snippet__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--quiz-space-xs);
+    padding: 0.3rem 0.4rem 0.3rem 0.75rem;
+    border-bottom: 1px solid var(--quiz-border);
+    background: var(--quiz-surface-alt);
+    font-size: 0.8125rem;
+    color: var(--quiz-text-secondary);
+  }
+
+  .snippet__actions {
+    display: flex;
+    gap: 0.3rem;
+  }
+
+  .snippet pre,
+  pre.copyable {
+    margin: 0;
+    padding: var(--quiz-space-sm);
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    background: #fff;
+  }
+
+  .copy-box {
+    position: relative;
+    margin: var(--quiz-space-xs) 0;
+    border: 1px solid var(--quiz-border);
+    border-radius: var(--quiz-radius);
+    background: #fff;
+
+    pre.copyable {
+      padding-right: 5rem;
+      border-radius: var(--quiz-radius);
+      white-space: pre-wrap;
+    }
+
+    .btn--small {
+      position: absolute;
+      top: 0.35rem;
+      right: 0.35rem;
+    }
+  }
+
+  .btn--small {
+    padding: 0.2rem 0.6rem;
+    font-size: 0.8125rem;
+  }
+
+  /* The colours of the JSON examples: calm, and readable as plain text. */
+  .json-key {
+    color: #0b4f8a;
+  }
+  .json-string {
+    color: #1a7f37;
+  }
+  .json-number,
+  .json-literal {
+    color: #8250df;
+  }
+  .json-punctuation {
+    color: #6b7280;
+  }
+
+  /* -------------------------------------------------------------- tools */
+
+  .tool + .tool {
+    margin-top: var(--quiz-space-lg);
+    padding-top: var(--quiz-space-lg);
+    border-top: 1px solid var(--quiz-border);
+  }
+
+  .tool h3 {
+    margin-top: 0;
+  }
+
+  .tool p {
+    color: var(--quiz-text-secondary);
+    font-size: 0.9375rem;
+    margin-top: 0;
+  }
+
+  .field-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--quiz-text);
+    margin-bottom: var(--quiz-space-xs);
+  }
+
+  .button-row {
+    display: flex;
+    gap: var(--quiz-space-xs);
+    flex-wrap: wrap;
+  }
+
+  .output:not(:empty) {
+    margin-top: var(--quiz-space-md);
+  }
+
+  .result + .result {
+    margin-top: var(--quiz-space-md);
+    padding-top: var(--quiz-space-md);
+    border-top: 1px solid var(--quiz-border);
+  }
+
+  .result__name {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.9375rem;
+    margin: 0 0 var(--quiz-space-xs) 0;
+  }
+
+  .result__name--ok {
+    color: var(--quiz-success);
+  }
+  .result__name--warning {
+    color: var(--quiz-warning);
+  }
+  .result__name--error {
+    color: var(--quiz-danger);
+  }
+
+  /*
+   * The validator's messages are written for a terminal: they wrap themselves
+   * at about 74 columns and indent their continuation lines. Honouring that
+   * whitespace is what lets the page reuse the strings verbatim rather than
+   * keep a second, HTML-shaped copy of the same advice.
+   *
+   * `pre` rather than `pre-wrap`, which looks like the safer choice and is not:
+   * the text already contains its own line breaks, so allowing a second,
+   * narrower wrap on top of them leaves every other line with a two-word
+   * orphan. Scrolling a panel that is too narrow keeps the paragraph readable;
+   * double-wrapping it does not. The column fits without scrolling at the
+   * content's full width.
+   */
+  .message {
+    white-space: pre;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    margin: 0 0 var(--quiz-space-xs) 0;
+    padding: var(--quiz-space-sm);
+    border-radius: var(--quiz-radius-sm);
+    overflow-x: auto;
+  }
+
+  /* The page's own notices (not the validator's) are ordinary prose. */
+  #insecure-context,
+  noscript .message {
+    white-space: normal;
+    font-family: inherit;
+  }
+
+  .message--ok {
+    color: var(--quiz-success-dark);
+    background: var(--quiz-success-alpha-10);
+  }
+
+  .message--warning {
+    color: var(--quiz-warning);
+    background: rgba(202, 138, 4, 0.08);
+  }
+
+  .message--error {
+    color: var(--quiz-danger-dark);
+    background: var(--quiz-danger-alpha-5);
+    border: 1px solid var(--quiz-danger-alpha-20);
+  }
+
+  .message--info {
+    color: var(--quiz-text-secondary);
+    background: var(--quiz-primary-alpha-5);
+  }
+
+  /* A value meant to be selected and copied, so it is shown whole and monospaced. */
+  .secret {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1rem;
+    word-break: break-all;
+    min-height: 2.75rem;
+    padding: var(--quiz-space-sm) var(--quiz-space-md);
+    margin-bottom: var(--quiz-space-sm);
+    background: #fff;
+    border: 1px solid var(--quiz-border);
+    border-radius: var(--quiz-radius);
+    user-select: all;
+  }
+
+  /* ------------------------------------------------------ narrow screens */
+
+  @media (max-width: 959px) {
+    html {
+      scroll-padding-top: 4rem;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: var(--quiz-space-sm);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: 0.5rem 1rem;
+      background: var(--doc-card);
+      border-bottom: 1px solid var(--doc-card-border);
+    }
+
+    .topbar__title {
+      font-weight: 600;
+    }
+
+    .menu-button {
+      font: inherit;
+      font-size: 0.9375rem;
+      padding: 0.35rem 0.75rem;
+      border: 1px solid var(--quiz-border-strong);
+      border-radius: var(--quiz-radius);
+      background: #fff;
+      color: var(--quiz-text);
+      cursor: pointer;
+    }
+
+    .layout {
+      display: block;
+      padding: 1rem;
+    }
+
+    /*
+     * Off-screen and out of the tab order until opened.
+     *
+     * `align-self: auto` undoes the sticky column's `start`, which browsers
+     * also apply to a fixed box -- it would shrink the panel to its content
+     * instead of filling the screen's height.
+     *
+     * Visibility switches at once when opening (so the first link can take
+     * focus right away) and only after the slide when closing.
+     */
+    .toc {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 30;
+      align-self: auto;
+      width: min(18rem, 85vw);
+      max-height: none;
+      border-radius: 0;
+      transform: translateX(-105%);
+      visibility: hidden;
+      transition: transform 0.2s ease, visibility 0s linear 0.2s;
+    }
+
+    .toc.toc--open {
+      transform: none;
+      visibility: visible;
+      transition: transform 0.2s ease, visibility 0s;
+    }
+
+    .backdrop:not([hidden]) {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      background: rgb(15 23 42 / 0.45);
+    }
+
+    .section {
+      padding: 1.25rem 1rem;
+      margin-bottom: 1rem;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+    }
+
+    .props {
+      grid-template-columns: 1fr;
+      gap: 0;
+
+      dd {
+        margin-bottom: var(--quiz-space-xs);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    .toc {
+      transition: none;
+    }
+  }
+}

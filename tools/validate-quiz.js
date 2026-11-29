@@ -4,22 +4,28 @@
  *
  * Usage:  node tools/validate-quiz.js <quiz.json> [more.json ...] [--strict]
  *
- * This tool additionally checks one thing the server deliberately does
- * not: whether the quiz carries a `secret`. The server cannot require it,
- * because a plaintext quiz has no use for one and refusing to run without it
- * would be wrong. An author, though, almost always wants to be told.
+ * This tool additionally gives advice the server deliberately does not:
+ *   - whether the quiz carries a `secret`. The server cannot require it,
+ *     because a plaintext quiz has no use for one and refusing to run without
+ *     it would be wrong. An author, though, almost always wants to be told.
+ *   - how the quiz is written: LaTeX that lost a backslash, misspelt
+ *     properties, the correct answer nearly always on the same position, and
+ *     other patterns students guess from. All of these are warnings; such a
+ *     quiz still runs.
  *
  * Exit codes: 0 all files usable, 1 something is invalid (or, with --strict, a
  * warning was raised), 2 the tool was invoked wrongly.
  *
- * The structural checks live in `packages/server/src/quiz-validator.js` and the
- * `secret` advice in `packages/server/src/quiz-secret-advice.js`, both of which
- * the browser tools page bundles as well -- so a quiz gets the same verdict
- * here and at /tools.html. What is left in this file is the command line.
+ * The structural checks live in `packages/server/src/quiz-validator.js`, the
+ * advice in `quiz-authoring-advice.js` and `quiz-secret-advice.js` next to it.
+ * The tools on the browser documentation page bundle all three, so a quiz gets
+ * the same verdict here and at /documentation.html#tools. What is left in this
+ * file is the command line.
  */
 import { readFileSync } from 'node:fs';
 import { validateQuiz, locateQuizMessages } from '../packages/server/src/quiz-validator.js';
 import { checkSecret } from '../packages/server/src/quiz-secret-advice.js';
+import { checkAuthoring } from '../packages/server/src/quiz-authoring-advice.js';
 import { parseJson, formatJsonError } from '../packages/server/src/json-location.js';
 
 function describe(file) {
@@ -42,7 +48,11 @@ function describe(file) {
 
   return {
     errors: [],
-    warnings: [...locateQuizMessages(raw, structure.warnings), ...checkSecret(quiz)],
+    warnings: [
+      ...locateQuizMessages(raw, structure.warnings),
+      ...checkAuthoring(quiz, raw),
+      ...checkSecret(quiz)
+    ],
     summary: `${quiz.questions.length} question${quiz.questions.length === 1 ? '' : 's'}` +
              (quiz.title ? ` — ${quiz.title}` : '')
   };

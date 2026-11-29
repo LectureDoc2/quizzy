@@ -133,10 +133,11 @@ rebuild the quiz JSON from what the projector showed, compute the presenter
 token, and hold it for every future session of that quiz. And for an encrypted
 quiz, it stops an attacker from recognising a correct password guess by
 regenerating the plaintext. `quiz-secret-advice.js` checks for one (128 bits is
-the target) in both the CLI and the tools page.
+the target) in both the CLI and the tools on the documentation page.
 
-**Authoring runs in the author's browser.** `/tools.html` validates, encrypts and
-generates secrets locally, and carries `connect-src 'none'`, so "nothing is
+**Authoring runs in the author's browser.** The tools on `/documentation.html`
+validate, encrypt and generate secrets locally, and the page carries
+`connect-src 'none'`, so "nothing is
 uploaded" is enforced by the browser. There is deliberately no server route that
 accepts a password (see ARCHITECTURE.md, "Authoring runs in the browser").
 
@@ -253,7 +254,8 @@ start.
   `connect-src` and `img-src` are restricted to this origin, against
   exfiltration. Also `frame-ancestors 'none'`, `Referrer-Policy: no-referrer` and
   `nosniff`. `test/browser/csp.test.js` checks the policy in a real browser.
-- **`tools.html`**: `connect-src 'none'` (§4).
+- **`documentation.html`** (the authoring tools): `connect-src 'none'` (§4).
+  `tools.html` only redirects there.
 - **No ambient authority.** Quizzy sets no cookies. Every privilege travels as an
   explicit token inside a message, so there is nothing for cross-site request
   forgery, or for a cross-site WebSocket connection, to borrow. That is why the

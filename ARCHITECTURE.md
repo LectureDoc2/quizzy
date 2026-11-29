@@ -135,7 +135,8 @@ anyone embedding the component.
 |---|---|---|---|
 | `/component/<version>/ld-quiz.js` | `packages/ld-quiz/src/ld-quiz.js`, bundled | `dist/component/` | immutable, one year — pin this |
 | `/component/ld-quiz.js` | the same bundle | `dist/component/` | `no-cache`; tracks the deployment |
-| `/`, `/join.html`, `/practice.html`, `/control.html`, `/demo.html`, `/tools.html` | `packages/server/web/*.html`, copied | `dist/app/` | default |
+| `/`, `/join.html`, `/practice.html`, `/control.html`, `/demo.html`, `/documentation.html`, `/tools.html` (a redirect) | `packages/server/web/*.html`, copied | `dist/app/` | default |
+| `/quizzy-system-prompt.md` | `packages/server/web/`, copied | `dist/app/` | default |
 | `/js/*` | `packages/server/web/js/`, bundled | `dist/app/` | default |
 | `/styles/*`, `/katex/*`, `/highlight/*` | `packages/server/web/`, copied | `dist/app/` | default |
 | `/api/config`, `/api/practice`, `/ws` | `packages/server/src/` | API server, via Caddy | — |
@@ -177,8 +178,9 @@ yet. Both fields are additive, so the protocol version did not change.
 
 ## Authoring runs in the browser, not on the server
 
-`/tools.html` validates a quiz, encrypts one, and generates a `secret`. All
-three run in the author's tab. The API server gained no route for any of them,
+The tools section of `/documentation.html` (the documentation for quiz
+authors; `/tools.html` redirects there) validates a quiz, encrypts one, and
+generates a `secret`. All three run in the author's tab. The API server gained no route for any of them,
 and that is the design rather than an omission.
 
 Validation needs only the file. Encryption needs the file **and the password** —
@@ -198,8 +200,8 @@ What that costs is one constraint and one duplication risk:
   detects this and says so; validation is pure JavaScript and keeps working.
 - **Two front ends, one implementation.** The page and the `tools/` CLI scripts
   both import `packages/server/src/quiz-validator.js` (the very function the
-  server runs before it will create a room), `quiz-secret-advice.js` and
-  `quiz-encryption.js`. The PBKDF2 iteration count in particular lives in one
+  server runs before it will create a room), `quiz-authoring-advice.js`,
+  `quiz-secret-advice.js` and `quiz-encryption.js`. The PBKDF2 iteration count in particular lives in one
   place on purpose: a browser path that quietly used a smaller number would
   produce files indistinguishable from the CLI's and cheaper to break.
 

@@ -357,6 +357,30 @@
     max-width: 640px;
   }
 
+  /* The practice page: the card and the footer under it are one column, as
+     wide as the card. body centres its children at their natural width, so
+     without one the footer's longest line would set the column's width, and
+     the card would sit at its left edge. */
+  .practice {
+    width: 100%;
+    max-width: 640px;
+  }
+
+  /* Light on the background image, as on the documentation page. */
+  .footer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--quiz-space-xs);
+    margin-top: var(--quiz-space-md);
+    padding: 0 0.25rem var(--quiz-space-lg);
+    font-size: 0.875rem;
+    color: #e2e8f0;
+  }
+
+  .footer a {
+    color: #fff;
+  }
+
   .practice__intro {
     color: var(--quiz-text-secondary);
     text-align: center;

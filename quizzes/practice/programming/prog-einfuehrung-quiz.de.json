@@ -280,7 +280,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche Sätze sind nach dieser Grammatik syntaktisch gültig?\n```\nSatz     = Subjekt WS Prädikat WS Objekt \".\"\nSubjekt  = \"Tim\" | \"Sie\"\nPrädikat = \"geht\" | \"fährt\" | \"schwimmt\" | \"fliegt\"\nObjekt   = \"nach Hause\" | \"in die Schule\" | \"auf den Mond\"\nWS       = \" \"\n```",
+      "text": "Welche Sätze sind nach dieser Grammatik syntaktisch gültig?\n```\nSatz     = Subjekt WS Prädikat WS Objekt \".\"\nSubjekt  = \"Tim\" | \"Sie\"\nPrädikat = \"geht\" | \"fährt\" | \"schwimmt\" | \"fliegt\"\nObjekt   = \"nach Hause\" | \"in die Schule\" | \n          \"auf den Mond\"\nWS       = \" \"\n```",
       "options": [
         "Sie fliegt in die Schule.",
         "Tim geht in die Schule",
@@ -329,7 +329,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche Zeichenketten sind nach dieser Grammatik gültige Binärzahlen in Java?\n```\nBinaryNumeral = \"0\", (\"b\" | \"B\"), BinaryDigits\nBinaryDigits = BinaryDigit |\n  (BinaryDigit [BinaryDigitsAndUnderscores] BinaryDigit)\nBinaryDigit = \"0\" | \"1\"\nBinaryDigitsAndUnderscores =\n  BinaryDigitOrUnderscore {BinaryDigitOrUnderscore}\nBinaryDigitOrUnderscore = BinaryDigit | \"_\"\n```",
+      "text": "Welche Zeichenketten sind nach dieser Grammatik gültige Binärzahlen in Java?\n```\nBinaryNumeral = \"0\", (\"b\" | \"B\"), BinaryDigits\nBinaryDigits = BinaryDigit |\n    (BinaryDigit [BinaryDigitsAndUnderscores] BinaryDigit)\nBinaryDigit = \"0\" | \"1\"\nBinaryDigitsAndUnderscores =\n     BinaryDigitOrUnderscore \n     {BinaryDigitOrUnderscore}\nBinaryDigitOrUnderscore = BinaryDigit | \"_\"\n```",
       "options": [
         "<code>0b1__1</code>",
         "<code>0b_1</code>",

@@ -1,0 +1,345 @@
+{
+  "title": "Einführung in die Programmierung\n(Programmierung 1 – Prof. Eichberg)",
+  "description": "Selbstlernquiz zum Foliensatz „Einführung in die Programmierung“: KI in der Softwareentwicklung, Programmiersprachen und -paradigmen, Algorithmen und ihre Eigenschaften, Syntax und Semantik sowie EBNF. In Multiple-Choice-Fragen können beliebig viele Optionen richtig sein.",
+  "author": "Dieses Quiz wurde von Prof. Dr. Michael Eichberg mit Hilfe von Claude Opus 5.5 am 2026-11-30 erstellt. Quelle: Foliensatz „Einführung in die Programmierung“ (prog-einfuehrung/folien.de.md, Version 1.3.0.1).",
+  "secret": "maTACHPBkrm5RVFmscfwektvzT+wgWyT",
+  "recordResults": "none",
+  "showCorrectAnswers": true,
+  "questions": [
+    {
+      "type": "short-answer",
+      "text": "Ein Ziel der Vorlesung ist es, komplexe Probleme nach dem Prinzip <i>divide et impera</i> zu lösen. Wie lautet dieses Prinzip auf Deutsch?",
+      "acceptedAnswers": ["teile und herrsche", "teile und herrsch"],
+      "timeLimit": 40,
+      "hint": "Schauen Sie sich die Folie „Ziele“ noch einmal an."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was ist laut Folien ein <i>Citizen Developer</i>?",
+      "options": [
+        "Ein professioneller Programmierer, der Code in einer echten Programmiersprache schreibt",
+        "Eine Person mit technischem Verständnis, die mit mächtigen Werkzeugen (z. B. KI) selbst Geschäftsanwendungen erstellt",
+        "Ein KI-Assistent, der eigenständig Programme für Bürgerinnen und Bürger erstellt",
+        "Eine Person, die Software ausschließlich testet, aber selbst nicht entwickelt"
+      ],
+      "correctIndices": [1],
+      "timeLimit": 40
+    },
+    {
+      "type": "short-answer",
+      "text": "Programmieren bezeichnet das Formulieren eines Lösungskonzeptes in einer Programmiersprache. Wie nennt man ein solches Lösungskonzept noch?",
+      "acceptedAnswers": ["Algorithmus", "Algorithmen", "Algorithm"],
+      "timeLimit": 30,
+      "hint": "Schauen Sie sich die Folie „Was ist Programmieren?“ noch einmal an."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was zählt laut Dave Farley zu den Grundlagen der Programmierung?",
+      "options": [
+        "Eine präzise Spezifikation dessen, was wir wollen bzw. benötigen",
+        "Die Fähigkeit, in kleinen Schritten Fortschritt zu machen",
+        "Die Wahl der aktuell populärsten Programmiersprache",
+        "Die Verifikation, dass wir bekommen haben, was wir wollen",
+        "Möglichst große Teile des Programms auf einmal zu schreiben"
+      ],
+      "correctIndices": [0, 1, 3],
+      "timeLimit": 45,
+      "hint": "Schauen Sie sich die Folie „Grundlagen der Programmierung“ noch einmal an."
+    },
+    {
+      "type": "ordering",
+      "text": "Ordnen Sie die Arten von Programmiersprachen nach ihrem Abstraktionsgrad, die maschinennächste zuerst.",
+      "options": [
+        "Assemblersprache",
+        "Prozedurale Programmiersprachen (z. B. C)",
+        "Höhere Programmiersprache (z. B. Java)"
+      ],
+      "timeLimit": 30
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche der folgenden Sprachen sind (primär) <b>funktionale</b> Programmiersprachen?",
+      "options": ["Clojure", "C", "F#", "Prolog", "SQL"],
+      "correctIndices": [0, 2],
+      "timeLimit": 30,
+      "hint": "Schauen Sie sich die Folie „Programmiersprachen und -paradigmen“ noch einmal an."
+    },
+    {
+      "type": "short-answer",
+      "text": "Zu welcher Art von Programmiersprachen gehört Prolog?",
+      "acceptedAnswers": [
+        "logisch",
+        "logische [Programmiersprache]",
+        "logische Programmiersprachen",
+        "logische Programmierung",
+        "logic [programming]",
+        "deklarativ",
+        "deklarative [Programmiersprache]"
+      ],
+      "timeLimit": 40,
+      "hint": "Schauen Sie sich die Folie „Programmiersprachen und -paradigmen“ noch einmal an.",
+      "comment": "Die Folie nennt Prolog eine logische Programmiersprache, die Notizen zusätzlich eine deklarative; beides wird akzeptiert."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen über deklarative Sprachen treffen zu?",
+      "options": [
+        "Assemblersprachen sind deklarative Sprachen.",
+        "Man beschreibt, <i>was</i> berechnet werden soll, nicht <i>wie</i>.",
+        "Höhere Programmiersprachen sind ausnahmslos deklarativ."
+      ],
+      "correctIndices": [1],
+      "timeLimit": 40,
+      "hint": "Schauen Sie sich die Notizen zur Folie „Programmiersprachen und -paradigmen“ noch einmal an."
+    },
+    {
+      "type": "short-answer",
+      "text": "Sprachen für spezielle Anwendungsgebiete, wie z. B. SQL, werden auch … genannt.",
+      "acceptedAnswers": [
+        "DSL",
+        "DSLs",
+        "Domain-specific Language[s]",
+        "Domain Specific Language[s]",
+        "domänenspezifische Sprache[n]"
+      ],
+      "timeLimit": 40,
+      "hint": "Schauen Sie sich die Notizen zur Folie „Programmiersprachen und -paradigmen“ noch einmal an."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Merkmale gehören zur Definition eines Algorithmus?",
+      "options": [
+        "Er ist in einer bestimmten Programmiersprache formuliert.",
+        "Er ist eine exakte Vorschrift.",
+        "Er ist eine endliche Vorschrift.",
+        "Er gilt nur für genau eine konkrete Eingabe.",
+        "Er löst ein (lösbares) Problem schrittweise."
+      ],
+      "correctIndices": [1, 2, 4],
+      "timeLimit": 40,
+      "hint": "Schauen Sie sich die Folie „Was ist ein Algorithmus?“ noch einmal an."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Für welches dieser Probleme kann <b>kein</b> Algorithmus angegeben werden?",
+      "options": [
+        "Zwei gegebene Zahlen addieren",
+        "Alle Primzahlen kleiner als 100 aufzählen",
+        "Testen, ob eine gegebene Zahl eine Primzahl ist",
+        "Alle reellen Zahlen aufzählen"
+      ],
+      "correctIndices": [3],
+      "timeLimit": 30,
+      "hint": "Schauen Sie sich die Notizen zur Folie „Was ist ein Algorithmus?“ noch einmal an."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Zu welcher Klasse gehört folgendes Problem: Prüfen, ob ein gegebenes Wort ein Palindrom ist?",
+      "options": ["Aufzählungsproblem", "Berechnungsproblem", "Entscheidungsproblem"],
+      "correctIndices": [2],
+      "timeLimit": 25,
+      "hint": "Schauen Sie sich die Folie „Klassifizierung von Algorithmen“ noch einmal an."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Zu welcher Klasse gehört folgendes Problem: Alle durch 7 teilbaren Zahlen zwischen 1 und 1000 ausgeben?",
+      "options": ["Aufzählungsproblem", "Entscheidungsproblem", "Berechnungsproblem"],
+      "correctIndices": [0],
+      "timeLimit": 25,
+      "hint": "Schauen Sie sich die Folie „Klassifizierung von Algorithmen“ noch einmal an."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Zu welcher Klasse gehört folgendes Problem: Eine Temperatur von Grad Celsius in Grad Fahrenheit umrechnen?",
+      "options": ["Entscheidungsproblem", "Berechnungsproblem", "Aufzählungsproblem"],
+      "correctIndices": [1],
+      "timeLimit": 25,
+      "hint": "Schauen Sie sich die Folie „Klassifizierung von Algorithmen“ noch einmal an."
+    },
+    {
+      "type": "short-answer",
+      "text": "Ein Algorithmus löst eine Klasse von Problemen; die konkrete Instanz wird über die Eingabeparameter festgelegt. Wie heißt diese Eigenschaft?",
+      "acceptedAnswers": ["Allgemeinheit", "Generality"],
+      "timeLimit": 40,
+      "hint": "Schauen Sie sich die Folie „Zentrale Eigenschaften von Algorithmen“ noch einmal an."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen über <i>Determiniertheit</i> und <i>Determinismus</i> treffen zu?",
+      "options": [
+        "Jeder deterministische Algorithmus ist auch determiniert.",
+        "Jeder determinierte Algorithmus ist auch deterministisch.",
+        "Determinismus verlangt, dass jeder (Teil-)Schritt bei gleichen Eingaben zu gleichen Ausgaben führt.",
+        "Ein determinierter Algorithmus kann bei gleichen Eingaben unterschiedliche Ergebnisse liefern."
+      ],
+      "correctIndices": [0, 2],
+      "timeLimit": 60,
+      "hint": "Schauen Sie sich die Folie „Zentrale Eigenschaften von Algorithmen“ und ihre Notizen noch einmal an.",
+      "comment": "Option 1 folgt aus den Definitionen: Liefert jeder Teilschritt gleiche Ausgaben, gilt das auch für das Ergebnis. Option 2 widerspricht den Notizen."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche der folgenden Operationen sind elementare (ausführbare) Schritte im Sinne der Eigenschaft „Ausführbarkeit“?",
+      "options": [
+        "Addition zweier Zahlen",
+        "Vergleich zweier Zahlen",
+        "Zuweisung eines Wertes",
+        "Division zweier Zahlen"
+      ],
+      "correctIndices": [0, 1, 2, 3],
+      "timeLimit": 30,
+      "hint": "Schauen Sie sich die Folie „Zentrale Eigenschaften von Algorithmen“ noch einmal an."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen über Terminiertheit und Komplexität von Algorithmen treffen zu?",
+      "options": [
+        "Komplexitätsangaben gelten nur für eine bestimmte Programmiersprache und Hardware.",
+        "Ein terminierender Algorithmus kann praktisch unbrauchbar sein, weil er viel zu lange braucht.",
+        "Man bestimmt die Komplexität häufig für den besten, schlechtesten und durchschnittlichen Fall.",
+        "Algorithmen mit exponentieller Komplexität sind praktisch meist nicht anwendbar."
+      ],
+      "correctIndices": [1, 2, 3],
+      "timeLimit": 60,
+      "hint": "Schauen Sie sich die Folie „Zentrale Eigenschaften von Algorithmen“ und ihre Notizen noch einmal an."
+    },
+    {
+      "type": "ordering",
+      "text": "Ordnen Sie die Komplexitätsklassen danach, wie stark der Aufwand mit der Eingabegröße wächst, das schwächste Wachstum zuerst.",
+      "options": ["konstant", "logarithmisch", "linear", "quadratisch", "exponentiell"],
+      "timeLimit": 40,
+      "hint": "Schauen Sie sich die Notizen zur Folie „Zentrale Eigenschaften von Algorithmen“ noch einmal an."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Ein Primzahltest prüft für eine Zahl $n$ alle möglichen Teiler von $2$ bis $n-1$. Wie wächst die Anzahl der Schritte im schlechtesten Fall mit $n$?",
+      "options": ["konstant", "logarithmisch", "linear", "exponentiell"],
+      "correctIndices": [2],
+      "timeLimit": 45,
+      "hint": "Denken Sie an die Übung „Primzahltest“ und die Komplexitätsklassen in den Notizen.",
+      "comment": "Bezieht sich auf die Übung „Primzahltest“; gemessen wird in Abhängigkeit vom Wert n, nicht von der Anzahl der Ziffern."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen treffen auf <b>formale</b> Sprachen zu?",
+      "options": [
+        "Die Bedeutung eines Satzes hängt häufig vom Kontext ab.",
+        "Sie sind präzise und eindeutig.",
+        "Sie dienen vor allem der Kommunikation zwischen Menschen.",
+        "Sie können ggf. automatisch ausgewertet werden.",
+        "Programmiersprachen gehören zu den formalen Sprachen."
+      ],
+      "correctIndices": [1, 3, 4],
+      "timeLimit": 45,
+      "hint": "Schauen Sie sich die Folie „(Programmier-)sprachen - Unterteilung“ noch einmal an."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was bedeuted „REPL“?",
+      "options": [
+        "Read-Emit-Print-Loop",
+        "Read-Eval-Print-Loop",
+        "Remember-Eval-Print-Loop"
+      ],
+      "correctIndices": [0, 1],
+      "timeLimit": 30,
+      "hint": "Schauen Sie sich die Folie „Arten der Programmierung“ noch einmal an."
+    },
+    {
+      "type": "ordering",
+      "text": "Wie wird eine Java-Anwendung ausgeführt? Ordnen Sie die Schritte, den ersten zuerst.",
+      "options": [
+        "Dateien mit Sourcecode",
+        "Kompilieren mit <code>javac</code>",
+        "Zwischendarstellung (Intermediate Representation)",
+        "Ausführung in der virtuellen Maschine (Just-in-time-Kompilierung)"
+      ],
+      "timeLimit": 45,
+      "hint": "Schauen Sie sich die Folie „Arten der Programmierung“ noch einmal an."
+    },
+    {
+      "type": "short-answer",
+      "text": "Mit welchem Werkzeug wird Java-Sourcecode in die Zwischendarstellung übersetzt?",
+      "acceptedAnswers": ["javac"],
+      "match": "strict",
+      "timeLimit": 30,
+      "hint": "Schauen Sie sich die Folie „Arten der Programmierung“ noch einmal an."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen über Syntax und Semantik treffen zu?",
+      "options": [
+        "Jeder syntaktisch korrekte Satz hat auch eine Bedeutung.",
+        "Die Syntax legt fest, welche Sätze einer Sprache gültig sind.",
+        "Die Semantik wird immer durch eine Grammatik formal beschrieben.",
+        "Die Semantik wird häufig nur in einem Standard oder durch eine Implementierung festgelegt."
+      ],
+      "correctIndices": [1, 3],
+      "timeLimit": 45,
+      "hint": "Schauen Sie sich die Folie „Syntax und Semantik von formalen Sprachen“ noch einmal an."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Sätze sind nach dieser Grammatik syntaktisch gültig?\n```\nSatz     = Subjekt WS Prädikat WS Objekt \".\"\nSubjekt  = \"Tim\" | \"Sie\"\nPrädikat = \"geht\" | \"fährt\" | \"schwimmt\" | \"fliegt\"\nObjekt   = \"nach Hause\" | \"in die Schule\" | \"auf den Mond\"\nWS       = \" \"\n```",
+      "options": [
+        "Sie fliegt in die Schule.",
+        "Tim geht in die Schule",
+        "Er geht nach Hause.",
+        "Tim schwimmt auf den Mond.",
+        "Sie fährt nach Hause in die Schule."
+      ],
+      "correctIndices": [0, 3],
+      "timeLimit": 60,
+      "hint": "Schauen Sie sich die Folie „Formale Sprachen: Beispiel in einer EBNF Variante“ noch einmal an."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was bedeutet die Notation <code>[ ... ]</code> in der EBNF?",
+      "options": [
+        "0- oder 1-mal (optional)",
+        "0- oder mehrfach (Wiederholung)",
+        "Gruppierung",
+        "Kommentar"
+      ],
+      "correctIndices": [0],
+      "timeLimit": 25,
+      "hint": "Schauen Sie sich die Tabelle auf der Folie „Extended-Backus-Naur-Form (EBNF)“ noch einmal an."
+    },
+    {
+      "type": "short-answer",
+      "text": "Mit welcher Notation drückt man in der EBNF eine Wiederholung (0- oder mehrfach) aus? Verwenden Sie <code>...</code> als Platzhalter.",
+      "acceptedAnswers": ["{ ... }","{...}", "{…}", "{}"],
+      "match": "exact",
+      "timeLimit": 40,
+      "hint": "Schauen Sie sich die Tabelle auf der Folie „Extended-Backus-Naur-Form (EBNF)“ noch einmal an."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Zeichenketten sind nach dieser Grammatik gültige Ausdrücke?\n```\nAusdruck = Ziffer, { (\"+\" | \"-\"), Ziffer };\nZiffer = \"1\" | \"2\" | \"3\" | \"4\" | \"5\" |\n         \"6\" | \"7\" | \"8\" | \"9\" | \"0\";\n```",
+      "options": [
+        "<code>-5</code>",
+        "<code>1+2-3</code>",
+        "<code>12+3</code>",
+        "<code>4+</code>",
+        "<code>9</code>"
+      ],
+      "correctIndices": [1, 4],
+      "timeLimit": 60,
+      "hint": "Schauen Sie sich das Beispiel auf der Folie „Extended-Backus-Naur-Form (EBNF)“ noch einmal an."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Zeichenketten sind nach dieser Grammatik gültige Binärzahlen in Java?\n```\nBinaryNumeral = \"0\", (\"b\" | \"B\"), BinaryDigits\nBinaryDigits = BinaryDigit |\n  (BinaryDigit [BinaryDigitsAndUnderscores] BinaryDigit)\nBinaryDigit = \"0\" | \"1\"\nBinaryDigitsAndUnderscores =\n  BinaryDigitOrUnderscore {BinaryDigitOrUnderscore}\nBinaryDigitOrUnderscore = BinaryDigit | \"_\"\n```",
+      "options": [
+        "<code>0b1__1</code>",
+        "<code>0b_1</code>",
+        "<code>0b1_</code>",
+        "<code>0_b1</code>",
+        "<code>0B0</code>"
+      ],
+      "correctIndices": [0, 4],
+      "timeLimit": 90,
+      "hint": "Schauen Sie sich die Übung „EBNF verwenden“ noch einmal an."
+    }
+  ]
+}

@@ -37,6 +37,12 @@
       "file": "practice/mathematics/lineare-algebra-quiz.de.json"
     },
     {
+      "id": "prog-einfuehrung",
+      "category": "Programming",
+      "file": "practice/programming/prog-einfuehrung-quiz.de.json",
+      "description": "Einführung in die Programmierung (Selbstlernquiz für Programmierung 1 - Prof. Dr. Michael Eichberg)"
+    },
+    {
       "id": "java-einfuehrung",
       "category": "Programming",
       "file": "practice/programming/java-einfuehrung-quiz.de.json",

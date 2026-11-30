@@ -241,7 +241,7 @@
         "Read-Eval-Print-Loop",
         "Remember-Eval-Print-Loop"
       ],
-      "correctIndices": [0, 1],
+      "correctIndices": [1],
       "timeLimit": 30,
       "hint": "Schauen Sie sich die Folie „Arten der Programmierung“ noch einmal an."
     },

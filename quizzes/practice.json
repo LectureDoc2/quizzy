@@ -46,13 +46,19 @@
       "id": "java-einfuehrung",
       "category": "Programming",
       "file": "practice/programming/java-einfuehrung-quiz.de.json",
-      "description": "Java - Einführung (Selbstlernquiz für Programmierung 1 - Prof. Dr. Michael Eichberg)"
+      "description": "Java – Einführung (Selbstlernquiz für Programmierung 1 - Prof. Dr. Michael Eichberg)"
     },
     {
       "id": "java-arrays",
       "category": "Programming",
       "file": "practice/programming/java-arrays-quiz.de.json",
-      "description": "Java - Felder (Arrays) (Selbstlernquiz für Programmierung 1 - Prof. Dr. Michael Eichberg)"
+      "description": "Java – Felder (Arrays) (Selbstlernquiz für Programmierung 1 - Prof. Dr. Michael Eichberg)"
+    },
+    {
+      "id": "java-oo",
+      "category": "Programming",
+      "file": "practice/programming/java-oo-vererbung-quiz.de.json",
+      "description": "Java – Objektorientierte Programmierung (Selbstlernquiz für Programmierung 1 - Prof. Dr. Michael Eichberg)"
     },
     {
       "id": "java-konzepte",

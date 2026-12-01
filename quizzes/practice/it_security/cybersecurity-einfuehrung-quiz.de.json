@@ -32,7 +32,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Die CIA-Triade lässt sich auf Saltzer und Schroeder (1975) zurückführen, die drei Kategorien von <em>Security Violations</em> unterscheiden. Welche Zuordnungen einer Kategorie zum entsprechenden Schutzziel sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Die CIA-Triade lässt sich auf Saltzer und Schroeder (1975) zurückführen, die drei Kategorien von <em>Security Violations</em> unterscheiden. Welche Zuordnungen einer Kategorie zum entsprechenden Schutzziel sind korrekt?",
       "options": [
         "Nicht autorisierte Unterbindung der Nutzung von Informationen → Verfügbarkeit",
         "Nicht autorisierte Modifikation von Informationen → Verfügbarkeit",
@@ -47,7 +47,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche Aussagen zu den Bedrohungen, vor denen IT-Sicherheit Systeme schützen soll, sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche Aussagen zu den Bedrohungen, vor denen IT-Sicherheit Systeme schützen soll, sind korrekt?",
       "options": [
         "Die gezielte Manipulation von Menschen durch das Streuen von Falschinformationen ist kein Thema der IT-Sicherheit, da dabei keine IT-Systeme angegriffen werden.",
         "Ein Bankangestellter, der Kundendaten nutzt, um sich selbst zu bereichern, ist ein Beispiel für Missbrauch.",
@@ -88,7 +88,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche Zuordnungen von Begriff und Beschreibung sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche Zuordnungen von Begriff und Beschreibung sind korrekt?",
       "options": [
         "Direct-Access-Angriff: Ein Angriff, der ausschließlich über das Internet und ohne physischen Zugang zum System erfolgt.",
         "Person-in-the-Middle: Der Angreifer schaltet sich unbemerkt zwischen zwei Kommunikationspartner und kann die Kommunikation mitlesen oder verändern.",
@@ -133,7 +133,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Forschende zeigen immer wieder, wie Daten aus air-gapped Rechnern ausgeleitet werden können – z. B. über die elektromagnetische Abstrahlung des Arbeitsspeichers. Welche Aussagen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Forschende zeigen immer wieder, wie Daten aus air-gapped Rechnern ausgeleitet werden können – z. B. über die elektromagnetische Abstrahlung des Arbeitsspeichers. Welche Aussagen sind korrekt?",
       "options": [
         "Zum Empfang wird ein geeigneter Empfänger (z. B. ein Software-Defined Radio mit Antenne) in relativer Nähe benötigt.",
         "Voraussetzung ist, dass zuvor bereits Malware auf dem air-gapped Rechner platziert wurde, die die Daten sammelt und aussendet.",
@@ -178,7 +178,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche Auflösungen der Abkürzungen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche Auflösungen der Abkürzungen sind korrekt?",
       "options": [
         "CVSS – Common Vulnerability Scoring System",
         "CVE – Common Vulnerabilities and Exposures",
@@ -194,7 +194,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche Aussagen zu CVE und CVSS sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche Aussagen zu CVE und CVSS sind korrekt?",
       "options": [
         "CVE und CVSS bezeichnen dieselbe, vom NIST betriebene Schwachstellendatenbank.",
         "CVSS bewertet den Schweregrad einer Schwachstelle auf einer Skala von 0.0 bis 10.0.",
@@ -251,7 +251,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche Aussagen zu Zero-Day-Schwachstellen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche Aussagen zu Zero-Day-Schwachstellen sind korrekt?",
       "options": [
         "Bug-Bounty-Programme belohnen u. a. das Finden und Melden solcher bisher unbekannter Lücken.",
         "Das zeitnahe Einspielen aller verfügbaren Patches schützt zuverlässig vor Zero-Day-Exploits.",
@@ -309,7 +309,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche der folgenden Aussagen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche der folgenden Aussagen sind korrekt?",
       "options": [
         "Eine Schwachstelle mit dem Attack Vector „Local“ ist ungefährlich, da sie keinen Netzwerkzugriff ermöglicht.",
         "Eine CVE-Kennung enthält den CVSS-Score der Schwachstelle.",
@@ -321,7 +321,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche Aussagen zu Malware-Arten sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche Aussagen zu Malware-Arten sind korrekt?",
       "options": [
         "Ein Virus hängt sich an bestehende Dateien bzw. Programme an und wird aktiv, wenn die infizierte Datei ausgeführt wird.",
         "Ein Trojaner verbreitet sich – wie ein Wurm – selbstständig über das Netzwerk.",
@@ -338,7 +338,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche der folgenden Aussagen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche der folgenden Aussagen sind korrekt?",
       "options": [
         "Ein Virus verbreitet sich ohne jede Benutzeraktion selbstständig über Netzwerke.",
         "Adware wird als Malware im engeren Sinne klassifiziert, weil sie in der Regel unerwünscht ist.",
@@ -361,7 +361,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Ein sogenannter Loader wird auf einem Opfersystem ausgeführt, etabliert dort Persistenz und lädt anschließend einen Infostealer nach. Welche Aussagen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Ein sogenannter Loader wird auf einem Opfersystem ausgeführt, etabliert dort Persistenz und lädt anschließend einen Infostealer nach. Welche Aussagen sind korrekt?",
       "options": [
         "Persistenz bedeutet, dass die Malware ihre Spuren nach getaner Arbeit vollständig vom System löscht.",
         "Ein Infostealer hat das Ziel, Daten wie Zugangsdaten, Browser-Cookies oder Wallet-Informationen zu stehlen.",
@@ -376,7 +376,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche der folgenden Szenarien sind Beispiele für Supply-Chain-Angriffe? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche der folgenden Szenarien sind Beispiele für Supply-Chain-Angriffe?",
       "options": [
         "Ein Hersteller liefert Geräte ab Werk bzw. per Firmwareupdate mit einer versteckten DDoS-Funktion aus.",
         "Schadcode wird in eine Erweiterung (Extension) eines Code-Editors eingeschleust, die über einen offiziellen Marketplace verteilt wird.",
@@ -407,7 +407,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "In eine Kompressionsbibliothek wurde eine Hintertür eingeschleust. Der eigentliche Schadcode war in Testdaten (<em>Test Fixtures</em>) versteckt und nur in den veröffentlichten Release-Archiven (Tarballs) enthalten, nicht im Git-Repository. Welche Aussagen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "In eine Kompressionsbibliothek wurde eine Hintertür eingeschleust. Der eigentliche Schadcode war in Testdaten (<em>Test Fixtures</em>) versteckt und nur in den veröffentlichten Release-Archiven (Tarballs) enthalten, nicht im Git-Repository. Welche Aussagen sind korrekt?",
       "options": [
         "Ist der Code einmal kompiliert, lässt sich eine solche Hintertür mit gängigen Analysewerkzeugen stets zuverlässig erkennen.",
         "Eine Prüfung ausschließlich des Quellcodes im Git-Repository garantiert nicht, dass die ausgelieferten Artefakte frei von Schadcode sind.",
@@ -421,7 +421,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Gefälschte Recruiter bitten Entwickler, im Rahmen einer „Coding Challenge“ ein Projekt auszuführen, zu debuggen und zu verbessern. Beim Ausführen wird ein Remote Access Trojan (RAT) installiert. Welche Aussagen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Gefälschte Recruiter bitten Entwickler, im Rahmen einer „Coding Challenge“ ein Projekt auszuführen, zu debuggen und zu verbessern. Beim Ausführen wird ein Remote Access Trojan (RAT) installiert. Welche Aussagen sind korrekt?",
       "options": [
         "Ein RAT ermöglicht dem Angreifer den Fernzugriff auf bzw. die Fernsteuerung des Rechners des Opfers.",
         "Der Angriff gelingt nur, wenn auf dem Rechner des Opfers eine ungepatchte Schwachstelle vorhanden ist.",
@@ -450,7 +450,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche Aussagen zu Ransomware-Arten sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche Aussagen zu Ransomware-Arten sind korrekt?",
       "options": [
         "Doxware bzw. Leakware verschlüsselt die Daten, droht aber nicht mit deren Veröffentlichung.",
         "Bei dreifacher Erpressung (Triple Extortion) werden zusätzlich z. B. DDoS-Angriffe durchgeführt oder Mitarbeitende bzw. Geschäftspartner bedroht.",
@@ -481,7 +481,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche Maßnahmen sind sinnvoll, damit Backups nach einem Ransomware-Angriff tatsächlich zur Wiederherstellung genutzt werden können? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche Maßnahmen sind sinnvoll, damit Backups nach einem Ransomware-Angriff tatsächlich zur Wiederherstellung genutzt werden können?",
       "options": [
         "Mindestens eine Offline- bzw. unveränderliche (immutable) Kopie vorhalten, z. B. auf Band oder in einem Objektspeicher mit WORM/Object Lock.",
         "Das Backup-Ziel auf allen Produktivsystemen als beschreibbares Netzlaufwerk einbinden, damit Backups einfach angelegt werden können.",
@@ -566,7 +566,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche Aussagen zu den Kennzahlen für Cybersicherheitsvorfälle sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche Aussagen zu den Kennzahlen für Cybersicherheitsvorfälle sind korrekt?",
       "options": [
         "Bei APTs ist die MTTD typischerweise besonders kurz, da diese Angriffe von Beginn an sehr auffällig vorgehen.",
         "Die MTTD wird ab dem Zeitpunkt gemessen, zu dem die Art des Angriffs identifiziert wurde.",
@@ -641,7 +641,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche Zuordnungen von Begriff und Beschreibung sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche Zuordnungen von Begriff und Beschreibung sind korrekt?",
       "options": [
         "Juice Jacking: Über manipulierte Ladegeräte bzw. Ladestationen wird versucht, Malware auf Smartphones zu spielen.",
         "Baiting: Der Angreifer beobachtet Personen bei der Passworteingabe, um das Passwort zu erfahren.",
@@ -708,7 +708,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche Zuordnungen von Angreifer-Aussage und „Motivationstechnik“ sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche Zuordnungen von Angreifer-Aussage und „Motivationstechnik“ sind korrekt?",
       "options": [
         "„Hier ist der IT-Support – ich benötige kurz Ihr Passwort.“ → Autorität",
         "„Es sind nur noch drei Rechner nicht infiziert.“ → Knappheit",
@@ -725,7 +725,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche der folgenden Aussagen sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche der folgenden Aussagen sind korrekt?",
       "options": [
         "Social-Engineering-Angriffe spielen heute kaum noch eine Rolle, da technische Schutzmaßnahmen sie weitgehend verhindern.",
         "Betroffene bemerken einen Social-Engineering-Angriff in aller Regel unmittelbar.",
@@ -738,7 +738,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Ein Mitarbeiter erhält einen Anruf, in dem eine täuschend echt imitierte Stimme des CEO eine vertrauliche, dringende Finanztransaktion verlangt. Welche Reaktionen sind geeignet, um einen Deepfake-Betrug zu erkennen bzw. zu verhindern? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Ein Mitarbeiter erhält einen Anruf, in dem eine täuschend echt imitierte Stimme des CEO eine vertrauliche, dringende Finanztransaktion verlangt. Welche Reaktionen sind geeignet, um einen Deepfake-Betrug zu erkennen bzw. zu verhindern?",
       "options": [
         "Das Gespräch beenden und den CEO über eine bekannte, unabhängige Nummer zurückrufen.",
         "Auf Akzent und Stimmfarbe achten – stimmen diese, ist der Anruf echt.",
@@ -775,7 +775,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Warum erschweren AOF-basierte Angriffe die Attribution (Zuordnung zu einem Akteur) und die Erkennung über Indicators of Compromise (IoCs)? Welche Gründe sind zutreffend? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Warum erschweren AOF-basierte Angriffe die Attribution (Zuordnung zu einem Akteur) und die Erkennung über Indicators of Compromise (IoCs)? Welche Gründe sind zutreffend?",
       "options": [
         "Die Agenten nutzen laufend neue Angriffsstrategien.",
         "AOF-Angriffe hinterlassen grundsätzlich keinerlei Spuren in Log-Dateien.",
@@ -806,7 +806,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche Aussagen zu KI-Modellen, die Schwachstellen finden und Exploits automatisiert entwickeln können, sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche Aussagen zu KI-Modellen, die Schwachstellen finden und Exploits automatisiert entwickeln können, sind korrekt?",
       "options": [
         "Das Finden einer Schwachstelle und das Entwickeln eines funktionierenden Exploits sind erfahrungsgemäß gleich schwierig.",
         "Mit KI-Unterstützung gefundene Schwachstellen sind grundsätzlich erst wenige Monate alt.",
@@ -844,7 +844,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche der folgenden Verfahren wären durch einen CRQC mithilfe von Shors Algorithmus gebrochen? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche der folgenden Verfahren wären durch einen CRQC mithilfe von Shors Algorithmus gebrochen?",
       "options": [
         "SHA-256",
         "AES-256",
@@ -903,7 +903,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche Aussagen zu den (standardisierten) PQC-Verfahren sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche Aussagen zu den (standardisierten) PQC-Verfahren sind korrekt?",
       "options": [
         "SLH-DSA zeichnet sich durch besonders kleine Signaturen und sehr schnelles Signieren aus.",
         "ML-KEM und ML-DSA beruhen auf Gitterproblemen (gitterbasierte Verfahren).",
@@ -962,7 +962,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche Pflichten haben die Leitungsorgane (Geschäftsleitungen) wesentlicher und wichtiger Einrichtungen nach NIS 2? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche Pflichten haben die Leitungsorgane (Geschäftsleitungen) wesentlicher und wichtiger Einrichtungen nach NIS 2?",
       "options": [
         "Sie müssen die Risikomanagementmaßnahmen im Bereich der Cybersicherheit billigen.",
         "Sie müssen die Umsetzung dieser Maßnahmen überwachen und können für Verstöße verantwortlich gemacht werden.",
@@ -993,7 +993,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Wann gilt ein Sicherheitsvorfall nach NIS 2 als erheblich? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Wann gilt ein Sicherheitsvorfall nach NIS 2 als erheblich?",
       "options": [
         "Wenn er andere natürliche oder juristische Personen durch erhebliche materielle oder immaterielle Schäden beeinträchtigt hat oder beeinträchtigen kann.",
         "Nur wenn nachweislich personenbezogene Daten abgeflossen sind.",
@@ -1022,7 +1022,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Welche Aussagen zur NIS-2-Richtlinie sind korrekt? <em>(Es können keine, eine, mehrere oder alle Antworten korrekt sein.)</em>",
+      "text": "Welche Aussagen zur NIS-2-Richtlinie sind korrekt?",
       "options": [
         "NIS 2 gilt ausschließlich für Betreiber kritischer Infrastrukturen im Energiesektor.",
         "Ein zentraler Gedanke ist die Vernetzung der zuständigen Behörden auf nationaler und europäischer Ebene.",

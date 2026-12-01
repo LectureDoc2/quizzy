@@ -1,0 +1,1167 @@
+{
+  "title": "Java – Objektorientierte Programmierung: Klassen, Objekte, Vererbung und Polymorphie (Programmierung 1 – Prof. Eichberg)",
+  "description": "Selbstlernquiz zu den Foliensätzen „Einführung in die objektorientierte Programmierung“ und „Vererbung und Polymorphie“ (Klassen, Objekte, Kapselung, Vererbung, Typkonvertierung, Polymorphie, Exceptions, abstrakte und finale Klassen, Schnittstellen, sealed). In Multiple-Choice-Fragen können beliebig viele Optionen richtig sein.",
+  "author": "Dieses Quiz wurde von Prof. Dr. Michael Eichberg mit Hilfe von Claude Opus 5.5 am 2026-12-01 erstellt. Quelle: die Foliensätze prog-java-oo/folien.de.md und prog-java-oo-inheritance/folien.de.md (Lectures-Myst).",
+  "secret": "WXg5JJzlkr-FDkgFExdj9SgnvSBTOUua",
+  "showCorrectAnswers": true,
+  "questions": [
+    {
+      "type": "multiple-choice",
+      "text": "Welche Ziele verfolgt die objektorientierte Programmierung laut Vorlesung vor allem?",
+      "options": [
+        "Code erweiterbarer gestalten",
+        "Code strukturierter gestalten",
+        "Code wiederverwendbarer gestalten",
+        "Code schneller ausführbar machen",
+        "Den Speicherbedarf des Programms minimieren"
+      ],
+      "correctIndices": [
+        0,
+        1,
+        2
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie im Foliensatz „Einführung in die objektorientierte Programmierung“ die Folie „Was ist Objektorientierte Programmierung?“."
+    },
+    {
+      "type": "short-answer",
+      "text": "Eine Klasse beschreibt viele Objekte mit gleichen Eigenschaften und gleichem Verhalten. Welches Prinzip der OOP wird damit vor allem umgesetzt?",
+      "acceptedAnswers": [
+        "Abstraktion",
+        "Abstraction",
+        "Datenabstraktion"
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Merksätze am Ende der Beispiele auf der Folie „Klassen“.",
+      "comment": "Folie „Klassen“: Klassen ermöglichen es, über konkrete Objekte zu abstrahieren."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen über Klassen und Objekte stimmen?",
+      "options": [
+        "Ein Objekt ist eine Instanz einer Klasse mit eigener Identität und eigenem Zustand.",
+        "Alle Objekte einer Klasse haben stets dieselben Attributwerte.",
+        "Von jeder Klasse kann höchstens ein Objekt erzeugt werden.",
+        "Attribute werden auch als Felder (Fields) bezeichnet.",
+        "Eine Klasse ist ein Bauplan, der Attribute und Methoden von Objekten beschreibt."
+      ],
+      "correctIndices": [
+        0,
+        3,
+        4
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Folien „Klassen“ und „Objekte“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Eine Datei <code>Werkzeug.java</code> enthält mehrere top-level Klassen. Welche Aussagen stimmen?",
+      "options": [
+        "Eine Java-Datei darf grundsätzlich nur eine einzige Klasse enthalten.",
+        "Höchstens eine dieser Klassen darf <code>public</code> sein.",
+        "Eine <code>public</code> Klasse in dieser Datei muss <code>Werkzeug</code> heißen.",
+        "Jede top-level Klasse in dieser Datei muss <code>public</code> sein."
+      ],
+      "correctIndices": [
+        1,
+        2
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die ausgewählten Modifikatoren für top-level Klassen (Folie „Klassen“)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche der folgenden Modifikatoren dürfen an der Stelle <code>___</code> stehen?\n```java\npublic class Bibliothek {\n    ___ class Eintrag { }\n}\n```",
+      "options": [
+        "<code>public</code>",
+        "<code>protected</code>",
+        "<code>private</code>",
+        "<code>static</code>"
+      ],
+      "correctIndices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Modifikatoren für geschachtelte Klassen (Folie „Klassen“).",
+      "comment": "Alle vier Modifikatoren sind für geschachtelte Klassen zulässig."
+    },
+    {
+      "type": "ordering",
+      "text": "Ordnen Sie, was bei <code>var r = new Rad(26);</code> passiert, in zeitlicher Reihenfolge.",
+      "options": [
+        "Speicher für die Attribute wird reserviert",
+        "Alle Attribute erhalten ihren Standardwert",
+        "Der Konstruktor <code>Rad(int)</code> wird ausgeführt",
+        "Die Referenz auf das neue Objekt wird in <code>r</code> gespeichert"
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Objekterzeugung/Instanziierung einer Java Klasse“.",
+      "comment": "Die Schritte 1–3 stehen so auf der Folie; Schritt 4 folgt, weil erst der Ausdruck new … ausgewertet und dann das Ergebnis zugewiesen wird."
+    },
+    {
+      "type": "short-answer",
+      "text": "Über welche Referenz (Schlüsselwort) greift ein Objekt in seinen eigenen Methoden auf sich selbst zu?",
+      "acceptedAnswers": [
+        "this"
+      ],
+      "match": "strict",
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie im Foliensatz „Einführung in die objektorientierte Programmierung“ die Folie zur Selbstreferenz."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```java\nclass Buchung {\n    String kunde;\n    int tage;\n}\n\nvoid main() {\n    var b = new Buchung();\n    IO.println(b.kunde + \" \" + b.tage);\n}\n```",
+      "options": [
+        "Nichts: Compilerfehler, da die Attribute nicht initialisiert sind",
+        "Nichts: <code>NullPointerException</code> zur Laufzeit",
+        "<code>0 0</code>",
+        "<code>null 0</code>"
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Objekterzeugung/Instanziierung einer Java Klasse“ (Standardwerte)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was passiert beim Übersetzen bzw. Ausführen?\n```java\nclass Lampe {\n    int watt;\n    Lampe(int watt) { this.watt = watt; }\n}\n\nvoid main() {\n    var a = new Lampe(40);\n    var b = new Lampe();\n    IO.println(b.watt);\n}\n```",
+      "options": [
+        "Compilerfehler bei <code>new Lampe()</code>",
+        "Ausgabe: <code>0</code>",
+        "Ausgabe: <code>40</code>",
+        "Eine Exception zur Laufzeit bei <code>new Lampe()</code>"
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folien zum impliziten Konstruktor und zu expliziten Konstruktoren.",
+      "comment": "Der implizite Standardkonstruktor wird nur erzeugt, wenn die Klasse keinen Konstruktor explizit definiert."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```java\nclass Punkt { int x; int y; }\n\nvoid main() {\n    Punkt a = new Punkt();\n    Punkt b = a;\n    b.x = 5;\n    a = new Punkt();\n    a.y = 7;\n    IO.println(b.x + \" \" + b.y);\n}\n```",
+      "options": [
+        "<code>0 0</code>",
+        "<code>5 0</code>",
+        "<code>5 7</code>",
+        "<code>0 7</code>"
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Variablen, die auf Objekte verweisen“ (Speicherbelegung)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```java\nclass Farbe {\n    int r, g, b;\n    Farbe(int r, int g, int b) {\n        this.r = r; this.g = g; this.b = b;\n    }\n}\n\nvoid main() {\n    var f1 = new Farbe(255, 0, 0);\n    var f2 = new Farbe(255, 0, 0);\n    var f3 = f1;\n    IO.println((f1 == f2) + \" \" + (f1 == f3));\n}\n```",
+      "options": [
+        "<code>true false</code>",
+        "<code>false false</code>",
+        "<code>false true</code>",
+        "<code>true true</code>"
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Variablen, die auf Objekte verweisen“ (Kopieren und Vergleichen).",
+      "comment": "Es gelten für == bei Objekten dieselben Regeln wie bei Arrays: Es werden Referenzen verglichen."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Ein Objekt wird von keiner Variablen mehr referenziert. Was müssen Sie tun, damit sein Speicher freigegeben wird?",
+      "options": [
+        "Den Speicher explizit mit einer Methode freigeben",
+        "Vorher alle Referenzvariablen auf <code>null</code> setzen",
+        "Das Objekt mit <code>delete</code> löschen",
+        "Den Garbage Collector am Programmende aufrufen"
+      ],
+      "correctIndices": [],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie „Bereinigung von Objekten“.",
+      "comment": "Keine Option ist richtig: Der Garbage Collector entfernt nicht mehr referenzierte Objekte automatisch; eine leere Antwort erhält die volle Punktzahl."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```java\nclass Thermostat {\n    int ziel;\n    Thermostat(int ziel) {\n        ziel = ziel;\n    }\n}\n\nvoid main() {\n    IO.println(new Thermostat(21).ziel);\n}\n```",
+      "options": [
+        "<code>0</code>",
+        "<code>21</code>",
+        "Nichts: Compilerfehler wegen des doppelten Namens <code>ziel</code>",
+        "<code>null</code>"
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Explizite Konstruktoren“.",
+      "comment": "Der Parameter überschattet das Attribut; ziel = ziel weist den Parameter sich selbst zu."
+    },
+    {
+      "type": "ordering",
+      "text": "Ordnen Sie die Ausgaben des Programms in der Reihenfolge, in der sie erscheinen.\n```java\nclass Kurs {\n    String name; int plaetze;\n    Kurs(String name) {\n        this(name, 20);\n        IO.println(\"A\");\n    }\n    Kurs(String name, int plaetze) {\n        this.name = name;\n        this.plaetze = plaetze;\n        IO.println(\"B\");\n    }\n}\n\nvoid main() {\n    var k = new Kurs(\"Java\");\n    IO.println(k.plaetze);\n}\n```",
+      "options": [
+        "<code>B</code>",
+        "<code>A</code>",
+        "<code>20</code>"
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Explizite Konstruktoren“ (Aufruf anderer Konstruktoren)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gilt für Anweisungen <b>vor</b> einem Aufruf von <code>this(...)</code> bzw. <code>super(...)</code> in einem Konstruktor?",
+      "options": [
+        "Dort muss immer mindestens eine Anweisung stehen.",
+        "Solche Anweisungen sind schon seit den ersten Java-Versionen erlaubt.",
+        "Dort kann z. B. ein Argument geprüft und ggf. eine Exception geworfen werden.",
+        "Dort dürfen beliebige Methoden des Objekts (über <code>this</code>) aufgerufen werden."
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die letzten Karten der Folie „Explizite Konstruktoren“.",
+      "comment": "Code vor this(...)/super(...) ist seit Java 25 erlaubt; das Beispiel prüft ein Argument und wirft ggf. eine Exception."
+    },
+    {
+      "type": "short-answer",
+      "text": "Wie heißt das Prinzip der OOP, bei dem die Daten eines Objekts vor direktem Zugriff von außen geschützt werden?",
+      "acceptedAnswers": [
+        "[Daten]kapselung",
+        "Encapsulation"
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folien zu Sichtbarkeiten sowie zu Gettern und Settern."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zum Schutz der Daten eines Objekts stimmen (Best Practices)?",
+      "options": [
+        "Mit privaten Attributen werden Getter und Setter überflüssig.",
+        "Die Namen von Gettern und Settern sind frei wählbar.",
+        "Alle Attribute (außer Konstanten) sollten <code>private</code> sein.",
+        "Der Zugriff auf die Daten erfolgt über öffentliche Getter und Setter.",
+        "Ein Setter kann ungültige Werte zurückweisen und so die Datenintegrität schützen."
+      ],
+      "correctIndices": [
+        2,
+        3,
+        4
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Kapselung (Encapsulation)“."
+    },
+    {
+      "type": "short-answer",
+      "text": "Ein Attribut heißt <code>kontostand</code>. Wie heißt nach Konvention die zugehörige Getter-Methode (nur der Name)?",
+      "acceptedAnswers": [
+        "getKontostand",
+        "getKontostand()"
+      ],
+      "match": "exact",
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Folie „Kapselung“ (Benennung).",
+      "comment": "Groß-/Kleinschreibung zählt (exact)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Die Klasse steht in einer eigenen Datei. Kompiliert die Methode <code>gleich</code>?\n```java\npublic class Bruch {\n    private int z, n; // Zähler, Nenner\n\n    Bruch(int z, int n) {\n        this.z = z; this.n = n;\n    }\n\n    boolean gleich(Bruch b) {\n        return z * b.n == b.z * n;\n    }\n}\n```",
+      "options": [
+        "Ja, aber nur, weil <code>gleich</code> keinen Sichtbarkeitsmodifikator hat.",
+        "Ja; Objekte einer Klasse dürfen auf private Attribute anderer Objekte dieser Klasse zugreifen.",
+        "Nein; <code>b.n</code> ist privat und nur für das Objekt <code>b</code> selbst sichtbar.",
+        "Nein; auf private Attribute darf nur über <code>this</code> zugegriffen werden."
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Merksätze zur Kapselung auf der Folie „Klassen“."
+    },
+    {
+      "type": "estimation",
+      "text": "Was gibt das Programm aus?\n```java\n// Datei Tank.java\npublic class Tank {\n    private int liter;\n    public int getLiter() { return liter; }\n    public void setLiter(int liter) {\n        if (liter >= 0) this.liter = liter;\n    }\n}\n// Datei Main.java\nvoid main() {\n    var t = new Tank();\n    t.setLiter(40);\n    t.setLiter(t.getLiter() + 25);\n    t.setLiter(-10);\n    t.setLiter(t.getLiter() * 2);\n    IO.println(t.getLiter());\n}\n```",
+      "correctAnswer": 130,
+      "timeLimit": 75,
+      "hint": "Wiederholen Sie die Folie „Kapselung“ (Getter und Setter).",
+      "comment": "Wer die Prüfung im Setter übersieht, kommt auf −20."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Sie führen für die beiden Klassen eine gemeinsame Oberklasse <code>Mitarbeiter</code> ein. Welche Attribute gehören dorthin?<br><svg viewBox='0 0 290 86' width='290' height='86' role='img' aria-label='UML-Klassendiagramm: Werkstudent mit personalNr, name, stundenProWoche, hochschule; Festangestellter mit personalNr, name, gehalt, urlaubstage.' font-family='sans-serif'><rect x='2' y='1' width='140' height='18' fill='none' stroke='currentColor'/><text x='72' y='14' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Werkstudent</text><rect x='2' y='19' width='140' height='65' fill='none' stroke='currentColor'/><text x='7' y='33' font-size='11' fill='currentColor'>personalNr: int</text><text x='7' y='48' font-size='11' fill='currentColor'>name: String</text><text x='7' y='63' font-size='11' fill='currentColor'>stundenProWoche: int</text><text x='7' y='78' font-size='11' fill='currentColor'>hochschule: String</text><rect x='148' y='1' width='140' height='18' fill='none' stroke='currentColor'/><text x='218' y='14' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Festangestellter</text><rect x='148' y='19' width='140' height='65' fill='none' stroke='currentColor'/><text x='153' y='33' font-size='11' fill='currentColor'>personalNr: int</text><text x='153' y='48' font-size='11' fill='currentColor'>name: String</text><text x='153' y='63' font-size='11' fill='currentColor'>gehalt: double</text><text x='153' y='78' font-size='11' fill='currentColor'>urlaubstage: int</text></svg>",
+      "options": [
+        "<code>stundenProWoche</code>",
+        "<code>gehalt</code>",
+        "<code>hochschule</code>",
+        "<code>personalNr</code>",
+        "<code>name</code>"
+      ],
+      "correctIndices": [
+        3,
+        4
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Generalisierung und Spezialisierung“ (Raumverwaltung)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu Ober- und Unterklassen stimmen?",
+      "options": [
+        "Eine Unterklasse spezialisiert ihre Oberklasse.",
+        "Eine Unterklasse kann neue Attribute und Methoden hinzufügen.",
+        "Eine Unterklasse kann geerbte Attribute entfernen.",
+        "Statt Oberklasse sagt man auch Superklasse.",
+        "Zyklen in der Vererbungshierarchie sind erlaubt."
+      ],
+      "correctIndices": [
+        0,
+        1,
+        3
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Folien „Generalisierung und Spezialisierung“ und „Vererbung“."
+    },
+    {
+      "type": "short-answer",
+      "text": "Mit welchem Schlüsselwort gibt eine Klasse in Java ihre Superklasse an?",
+      "acceptedAnswers": [
+        "extends"
+      ],
+      "match": "strict",
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Syntax auf der Folie „Vererbung (Inheritance)“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Jede Klasse steht in einer eigenen Datei. Welche der markierten Zeilen kompilieren?\n```java\n// Datei Fahrzeug.java\npublic class Fahrzeug {\n    private String kennzeichen;\n    protected int baujahr;\n    public String getKennzeichen() {\n        return kennzeichen;\n    }\n}\n// Datei Pkw.java\npublic class Pkw extends Fahrzeug {\n    void info() {\n        IO.println(baujahr);          // (1)\n        IO.println(kennzeichen);      // (2)\n        IO.println(getKennzeichen()); // (3)\n    }\n}\n```",
+      "options": [
+        "Zeile (1)",
+        "Zeile (2)",
+        "Zeile (3)"
+      ],
+      "correctIndices": [
+        0,
+        2
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie auf der Folie „Vererbung (Inheritance)“ den Zugriff auf geerbte Attribute."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```java\nclass Medium {\n    String titel = \"Faust\";\n    String info() { return \"Titel: \" + titel; }\n}\nclass Buch extends Medium {\n    int seiten = 120;\n    @Override\n    String info() {\n        return super.info() + \", Seiten: \" + seiten;\n    }\n}\n\nvoid main() {\n    Medium m = new Buch();\n    IO.println(m.info());\n}\n```",
+      "options": [
+        "<code>Titel: Faust</code>",
+        "<code>, Seiten: 120</code>",
+        "Nichts: Compilerfehler, da <code>Medium</code> kein <code>seiten</code> kennt",
+        "<code>Titel: Faust, Seiten: 120</code>"
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Verwendung von super auf der Folie „Vererbung (Inheritance)“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gilt für diesen Code?\n```java\nclass Geraet {\n    String name;\n    Geraet(String name) { this.name = name; }\n}\nclass Drucker extends Geraet {\n    int seitenProMinute;\n    Drucker(int spm) {\n        seitenProMinute = spm;\n    }\n}\n```",
+      "options": [
+        "Compilerfehler: <code>Drucker</code> muss das Attribut <code>name</code> neu deklarieren.",
+        "Compilerfehler: <code>Geraet</code> hat keinen parameterlosen Konstruktor.",
+        "Er kompiliert; nach <code>new Drucker(20)</code> ist <code>name</code> <code>null</code>.",
+        "Er kompiliert, aber <code>new Drucker(20)</code> wirft eine Exception."
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie auf der Folie „Vererbung (Inheritance)“ die Initialisierung von Superklassen."
+    },
+    {
+      "type": "ordering",
+      "text": "Ordnen Sie die Ausgaben in der Reihenfolge, in der sie erscheinen.\n```java\nclass Bauteil {\n    Bauteil() { IO.println(\"Bauteil\"); }\n}\nclass Motor extends Bauteil {\n    Motor() { IO.println(\"Motor\"); }\n}\nclass Elektromotor extends Motor {\n    Elektromotor() {\n        this(50);\n        IO.println(\"Standard\");\n    }\n    Elektromotor(int kw) {\n        IO.println(\"Elektromotor \" + kw);\n    }\n}\n\nvoid main() { new Elektromotor(); }\n```",
+      "options": [
+        "<code>Bauteil</code>",
+        "<code>Motor</code>",
+        "<code>Elektromotor 50</code>",
+        "<code>Standard</code>"
+      ],
+      "timeLimit": 75,
+      "hint": "Wiederholen Sie die Initialisierung von Superklassen und den Aufruf anderer Konstruktoren.",
+      "comment": "Elektromotor(int) ruft implizit super() auf; die Initialisierung beginnt bei der obersten Superklasse."
+    },
+    {
+      "type": "short-answer",
+      "text": "Von welcher Klasse erbt jede Java-Klasse (außer dieser selbst) direkt oder indirekt?",
+      "acceptedAnswers": [
+        "[java.lang.]Object"
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folien zur Vererbung (Wurzel der Klassenhierarchie)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```java\nclass Raumschiff {\n    private String name;\n    Raumschiff(String name) { this.name = name; }\n    @Override\n    public String toString() {\n        return \"Raumschiff \" + name;\n    }\n}\n\nvoid main() {\n    var r = new Raumschiff(\"Nova\");\n    IO.println(\"Start: \" + r);\n}\n```",
+      "options": [
+        "<code>Start: Raumschiff Nova</code>",
+        "<code>Start: Nova</code>",
+        "<code>Start: Raumschiff@1b6d3586</code>",
+        "Nichts: Compilerfehler, da Strings und Objekte nicht verknüpft werden können"
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie auf der Folie „Vererbung (Inheritance)“ die Methoden von java.lang.Object."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche der folgenden Methoden definiert <code>java.lang.Object</code>?",
+      "options": [
+        "<code>hashCode()</code>",
+        "<code>getClass()</code>",
+        "<code>compareTo(...)</code>",
+        "<code>print()</code>",
+        "<code>toString()</code>",
+        "<code>equals(...)</code>"
+      ],
+      "correctIndices": [
+        0,
+        1,
+        4,
+        5
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Karte zu java.lang.Object auf der Folie „Vererbung (Inheritance)“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Eine Methode überschreibt eine Methode der Superklasse und muss deren Kontrakt einhalten. Was ist dabei erlaubt?",
+      "options": [
+        "Vor- und Nachbedingungen verschärfen",
+        "Vor- und Nachbedingungen entspannen",
+        "Vorbedingungen entspannen und Nachbedingungen verschärfen",
+        "Vorbedingungen verschärfen und Nachbedingungen entspannen"
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Karte „Methoden überschreiben“ auf der Folie „Vererbung (Inheritance)“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Die Methode <code>int wuerfeln()</code> der Klasse <code>Wuerfel</code> garantiert: Das Ergebnis liegt zwischen 1 und 6. Welche überschreibenden Implementierungen in einer Subklasse halten diesen Kontrakt ein?",
+      "options": [
+        "Das Ergebnis liegt zwischen 1 und 12.",
+        "Das Ergebnis liegt immer zwischen 1 und 3.",
+        "Das Ergebnis liegt zwischen 0 und 6.",
+        "Das Ergebnis ist immer 5."
+      ],
+      "correctIndices": [
+        1,
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Karte „Methoden überschreiben“ auf der Folie „Vererbung (Inheritance)“.",
+      "comment": "Verschärfte Nachbedingungen (Teilmengen von 1–6) halten den Kontrakt ein, auch wenn „immer 6“ fachlich wenig sinnvoll ist."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu Einfach- und Mehrfachvererbung in Java stimmen?",
+      "options": [
+        "Auch bei Schnittstellen gibt es in Java nur Einfachvererbung.",
+        "Eine Klasse kann von mehreren Klassen erben, wenn diese abstrakt sind.",
+        "Bei Einfachvererbung kann eine Klasse mehrere direkte Superklassen haben.",
+        "Bei Klassen unterstützt Java nur Einfachvererbung."
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Karte „Einfach- vs. Mehrfachvererbung“ auf der Folie „Vererbung (Inheritance)“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Gegeben sind die Klassen im Diagramm (alles <code>public</code>) und <code>Fahrzeug f = new Cabrio();</code>. Welche Aussagen stimmen?<br><svg viewBox='0 0 290 171' width='290' height='171' role='img' aria-label='UML-Klassendiagramm: Fahrzeug mit Attribut kennzeichen ist Oberklasse von Lkw (nutzlast) und Pkw (sitze); Pkw ist Oberklasse von Cabrio (offen) und Kombi (volumen).' font-family='sans-serif'><rect x='100' y='131' width='90' height='18' fill='none' stroke='currentColor'/><text x='145' y='144' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Cabrio</text><rect x='100' y='149' width='90' height='20' fill='none' stroke='currentColor'/><text x='105' y='163' font-size='11' fill='currentColor'>offen: boolean</text><rect x='198' y='131' width='90' height='18' fill='none' stroke='currentColor'/><text x='243' y='144' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Kombi</text><rect x='198' y='149' width='90' height='20' fill='none' stroke='currentColor'/><text x='203' y='163' font-size='11' fill='currentColor'>volumen: int</text><rect x='4' y='66' width='92' height='18' fill='none' stroke='currentColor'/><text x='50' y='79' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Lkw</text><rect x='4' y='84' width='92' height='20' fill='none' stroke='currentColor'/><text x='9' y='98' font-size='11' fill='currentColor'>nutzlast: int</text><rect x='146.5' y='66' width='95' height='18' fill='none' stroke='currentColor'/><text x='194' y='79' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Pkw</text><rect x='146.5' y='84' width='95' height='20' fill='none' stroke='currentColor'/><text x='151.5' y='98' font-size='11' fill='currentColor'>sitze: int</text><rect x='60.0' y='1' width='124' height='18' fill='none' stroke='currentColor'/><text x='122' y='14' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Fahrzeug</text><rect x='60.0' y='19' width='124' height='20' fill='none' stroke='currentColor'/><text x='65.0' y='33' font-size='11' fill='currentColor'>kennzeichen: String</text><polygon points='122,39 116,48 128,48' fill='none' stroke='currentColor'/><line x1='122' y1='48' x2='122' y2='52' stroke='currentColor'/><line x1='50' y1='52' x2='194' y2='52' stroke='currentColor'/><line x1='50' y1='52' x2='50' y2='66' stroke='currentColor'/><line x1='194' y1='52' x2='194' y2='66' stroke='currentColor'/><polygon points='194,104 188,113 200,113' fill='none' stroke='currentColor'/><line x1='194' y1='113' x2='194' y2='117' stroke='currentColor'/><line x1='145' y1='117' x2='243' y2='117' stroke='currentColor'/><line x1='145' y1='117' x2='145' y2='131' stroke='currentColor'/><line x1='243' y1='117' x2='243' y2='131' stroke='currentColor'/></svg>",
+      "options": [
+        "Die Zuweisung erfordert einen expliziten Cast.",
+        "Der statische Typ von <code>f</code> ist <code>Fahrzeug</code>.",
+        "Der dynamische Typ von <code>f</code> ist <code>Cabrio</code>.",
+        "Über <code>f</code> kann auf <code>offen</code> zugegriffen werden.",
+        "Über <code>f</code> kann auf <code>kennzeichen</code> zugegriffen werden."
+      ],
+      "correctIndices": [
+        1,
+        2,
+        4
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Vererbung und Typkonvertierungen/-kompatibilität“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Eine Methode ist in einer Subklasse überschrieben und wird über eine Referenzvariable aufgerufen. Was bestimmt, welche Implementierung zur Laufzeit ausgeführt wird?",
+      "options": [
+        "Die Reihenfolge, in der die Klassen in der Datei stehen",
+        "Ob die Methode mit <code>@Override</code> annotiert ist",
+        "Der dynamische Typ (die Klasse des referenzierten Objekts)",
+        "Der statische Typ (die deklarierte Klasse der Variablen)"
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Karten zum statischen und dynamischen Typ."
+    },
+    {
+      "type": "short-answer",
+      "text": "Welche Exception tritt auf, wenn ein expliziter Cast (Downcast) zur Laufzeit nicht möglich ist?",
+      "acceptedAnswers": [
+        "ClassCastException"
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Karte „Explizite Typkonvertierung“."
+    },
+    {
+      "type": "short-answer",
+      "text": "Mit welchem Operator testen Sie, ob ein Objekt zu einer Klasse kompatibel ist, also in sie konvertiert werden kann?",
+      "acceptedAnswers": [
+        "instanceof"
+      ],
+      "match": "strict",
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie „Vererbung und Typkonvertierungen/-kompatibilität“ (Typtest)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Gegeben sind die Klassen im Diagramm. Welche Casts gelingen zur Laufzeit ohne Exception?<br><svg viewBox='0 0 290 171' width='290' height='171' role='img' aria-label='UML-Klassendiagramm: Fahrzeug mit Attribut kennzeichen ist Oberklasse von Lkw (nutzlast) und Pkw (sitze); Pkw ist Oberklasse von Cabrio (offen) und Kombi (volumen).' font-family='sans-serif'><rect x='100' y='131' width='90' height='18' fill='none' stroke='currentColor'/><text x='145' y='144' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Cabrio</text><rect x='100' y='149' width='90' height='20' fill='none' stroke='currentColor'/><text x='105' y='163' font-size='11' fill='currentColor'>offen: boolean</text><rect x='198' y='131' width='90' height='18' fill='none' stroke='currentColor'/><text x='243' y='144' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Kombi</text><rect x='198' y='149' width='90' height='20' fill='none' stroke='currentColor'/><text x='203' y='163' font-size='11' fill='currentColor'>volumen: int</text><rect x='4' y='66' width='92' height='18' fill='none' stroke='currentColor'/><text x='50' y='79' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Lkw</text><rect x='4' y='84' width='92' height='20' fill='none' stroke='currentColor'/><text x='9' y='98' font-size='11' fill='currentColor'>nutzlast: int</text><rect x='146.5' y='66' width='95' height='18' fill='none' stroke='currentColor'/><text x='194' y='79' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Pkw</text><rect x='146.5' y='84' width='95' height='20' fill='none' stroke='currentColor'/><text x='151.5' y='98' font-size='11' fill='currentColor'>sitze: int</text><rect x='60.0' y='1' width='124' height='18' fill='none' stroke='currentColor'/><text x='122' y='14' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Fahrzeug</text><rect x='60.0' y='19' width='124' height='20' fill='none' stroke='currentColor'/><text x='65.0' y='33' font-size='11' fill='currentColor'>kennzeichen: String</text><polygon points='122,39 116,48 128,48' fill='none' stroke='currentColor'/><line x1='122' y1='48' x2='122' y2='52' stroke='currentColor'/><line x1='50' y1='52' x2='194' y2='52' stroke='currentColor'/><line x1='50' y1='52' x2='50' y2='66' stroke='currentColor'/><line x1='194' y1='52' x2='194' y2='66' stroke='currentColor'/><polygon points='194,104 188,113 200,113' fill='none' stroke='currentColor'/><line x1='194' y1='113' x2='194' y2='117' stroke='currentColor'/><line x1='145' y1='117' x2='243' y2='117' stroke='currentColor'/><line x1='145' y1='117' x2='145' y2='131' stroke='currentColor'/><line x1='243' y1='117' x2='243' y2='131' stroke='currentColor'/></svg>\n```java\nFahrzeug a = new Kombi();\nFahrzeug b = new Pkw();\nPkw p = (Pkw) a;        // (1)\nKombi k = (Kombi) b;    // (2)\nCabrio c = (Cabrio) a;  // (3)\nPkw q = (Pkw) b;        // (4)\n```",
+      "options": [
+        "Cast (1)",
+        "Cast (2)",
+        "Cast (3)",
+        "Cast (4)"
+      ],
+      "correctIndices": [
+        0,
+        3
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Karte „Typkonvertierung – Details“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Gegeben sind die Klassen im Diagramm sowie <code>Fahrzeug f = new Cabrio();</code> und <code>Fahrzeug g = null;</code>. Welche Ausdrücke liefern <code>true</code>?<br><svg viewBox='0 0 290 171' width='290' height='171' role='img' aria-label='UML-Klassendiagramm: Fahrzeug mit Attribut kennzeichen ist Oberklasse von Lkw (nutzlast) und Pkw (sitze); Pkw ist Oberklasse von Cabrio (offen) und Kombi (volumen).' font-family='sans-serif'><rect x='100' y='131' width='90' height='18' fill='none' stroke='currentColor'/><text x='145' y='144' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Cabrio</text><rect x='100' y='149' width='90' height='20' fill='none' stroke='currentColor'/><text x='105' y='163' font-size='11' fill='currentColor'>offen: boolean</text><rect x='198' y='131' width='90' height='18' fill='none' stroke='currentColor'/><text x='243' y='144' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Kombi</text><rect x='198' y='149' width='90' height='20' fill='none' stroke='currentColor'/><text x='203' y='163' font-size='11' fill='currentColor'>volumen: int</text><rect x='4' y='66' width='92' height='18' fill='none' stroke='currentColor'/><text x='50' y='79' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Lkw</text><rect x='4' y='84' width='92' height='20' fill='none' stroke='currentColor'/><text x='9' y='98' font-size='11' fill='currentColor'>nutzlast: int</text><rect x='146.5' y='66' width='95' height='18' fill='none' stroke='currentColor'/><text x='194' y='79' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Pkw</text><rect x='146.5' y='84' width='95' height='20' fill='none' stroke='currentColor'/><text x='151.5' y='98' font-size='11' fill='currentColor'>sitze: int</text><rect x='60.0' y='1' width='124' height='18' fill='none' stroke='currentColor'/><text x='122' y='14' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Fahrzeug</text><rect x='60.0' y='19' width='124' height='20' fill='none' stroke='currentColor'/><text x='65.0' y='33' font-size='11' fill='currentColor'>kennzeichen: String</text><polygon points='122,39 116,48 128,48' fill='none' stroke='currentColor'/><line x1='122' y1='48' x2='122' y2='52' stroke='currentColor'/><line x1='50' y1='52' x2='194' y2='52' stroke='currentColor'/><line x1='50' y1='52' x2='50' y2='66' stroke='currentColor'/><line x1='194' y1='52' x2='194' y2='66' stroke='currentColor'/><polygon points='194,104 188,113 200,113' fill='none' stroke='currentColor'/><line x1='194' y1='113' x2='194' y2='117' stroke='currentColor'/><line x1='145' y1='117' x2='243' y2='117' stroke='currentColor'/><line x1='145' y1='117' x2='145' y2='131' stroke='currentColor'/><line x1='243' y1='117' x2='243' y2='131' stroke='currentColor'/></svg>",
+      "options": [
+        "<code>f instanceof Kombi</code>",
+        "<code>g instanceof Fahrzeug</code>",
+        "<code>f instanceof Object</code>",
+        "<code>f instanceof Fahrzeug</code>",
+        "<code>f instanceof Pkw</code>"
+      ],
+      "correctIndices": [
+        2,
+        3,
+        4
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Karte „Typtest mit instanceof“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu Typkonvertierungen in der Vererbungshierarchie stimmen?",
+      "options": [
+        "Nach einem Upcast sind über die Variable nur die Elemente des neuen statischen Typs sichtbar.",
+        "Ein Upcast ist ohne Cast-Operator möglich und immer sicher.",
+        "Ein Downcast erfordert den Cast-Operator und kann eine <code>ClassCastException</code> auslösen.",
+        "Bei einem Cast wird das Objekt in ein Objekt des Zieltyps umgewandelt."
+      ],
+      "correctIndices": [
+        0,
+        1,
+        2
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Karten zur impliziten und zur expliziten Typkonvertierung."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "<code>Kombi</code> erbt von <code>Pkw</code> (mit Attribut <code>int sitze</code>), <code>Pkw</code> von <code>Fahrzeug</code>. Was gilt für den folgenden Code?\n```java\nFahrzeug f = new Kombi();\nif (f instanceof Pkw p) {\n    IO.println(\"Sitze: \" + p.sitze);\n}\nIO.println(p.sitze);   // (X)\n```",
+      "options": [
+        "Zeile (X) führt zu einem Compilerfehler, da <code>p</code> dort nicht sichtbar ist.",
+        "Zeile (X) gibt die Anzahl der Sitze ein zweites Mal aus.",
+        "Der <code>if</code>-Zweig wird nicht ausgeführt, da der dynamische Typ <code>Kombi</code> ist.",
+        "Pattern Matching mit <code>instanceof</code> gibt es erst seit Java 25."
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie das Pattern Matching auf der Karte „Beispiele“ zu instanceof."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen beschreiben die Definition von Polymorphie aus der Vorlesung?",
+      "options": [
+        "Eine Methode kann je nach Aufruf unterschiedliche Rückgabetypen haben.",
+        "Eine Variable eines statischen Typs kann auf Objekte verschiedener dynamischer Typen verweisen.",
+        "Ein Objekt kann seinen dynamischen Typ zur Laufzeit ändern.",
+        "Eine Klasse kann von mehreren Superklassen erben."
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Folie „Polymorphie (Polymorphism)“."
+    },
+    {
+      "type": "estimation",
+      "text": "Was gibt das Programm aus?\n```java\nclass Ticket {\n    int preis() { return 10; }\n}\nclass Kind extends Ticket {\n    @Override int preis() { return 4; }\n}\nclass Gruppe extends Ticket {\n    @Override\n    int preis() { return super.preis() * 5; }\n}\n\nvoid main() {\n    Ticket[] ts = { new Gruppe(), new Kind(),\n                    new Ticket(), new Gruppe() };\n    int summe = 0;\n    for (int i = 0; i < ts.length; ++i) {\n        summe += ts[i].preis();\n    }\n    IO.println(summe);\n}\n```",
+      "correctAnswer": 114,
+      "timeLimit": 90,
+      "hint": "Wiederholen Sie die Folie „Polymorphie (Polymorphism)“ (Arrays und Überschreiben).",
+      "comment": "Wer annimmt, dass der statische Typ Ticket die Methode bestimmt, kommt auf 40."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zum Überschreiben von Methoden stimmen?",
+      "options": [
+        "Die Sichtbarkeit darf erhöht, aber nicht eingeschränkt werden.",
+        "<code>final</code>-Methoden dürfen überschrieben werden, wenn <code>@Override</code> angegeben ist.",
+        "<code>private</code>-Methoden der Superklasse können überschrieben werden.",
+        "Mit <code>@Override</code> prüft der Compiler, ob wirklich eine Methode überschrieben wird.",
+        "Die überschreibende Methode hat dieselbe Signatur (Name und Parametertypen).",
+        "Der Rückgabetyp darf ein Subtyp sein (kovarianter Rückgabetyp)."
+      ],
+      "correctIndices": [
+        0,
+        3,
+        4,
+        5
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die letzte Karte der Folie „Polymorphie (Polymorphism)“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche der markierten Methoden in <code>Thermometer</code> überschreiben die Methode der Superklasse gültig (kompilieren also)?\n```java\nclass Sensor {\n  protected double messen() { return 0; }\n  public String einheit() { return \"?\"; }\n  Object kopie() { return new Sensor(); }\n  final void kalibrieren() { }\n}\nclass Thermometer extends Sensor {\n  public double messen() { return 21.5; }// (1)\n  String einheit() { return \"°C\"; }      // (2)\n  Thermometer kopie() { return this; }   // (3)\n  void kalibrieren() { }                 // (4)\n}\n```",
+      "options": [
+        "Methode (1)",
+        "Methode (2)",
+        "Methode (3)",
+        "Methode (4)"
+      ],
+      "correctIndices": [
+        0,
+        2
+      ],
+      "timeLimit": 90,
+      "hint": "Wiederholen Sie die Regeln zum Überschreiben auf der Folie „Polymorphie (Polymorphism)“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```java\nclass Basis {\n    private String name() { return \"Basis\"; }\n    void zeige() { IO.println(name()); }\n}\nclass Abgeleitet extends Basis {\n    String name() { return \"Abgeleitet\"; }\n}\n\nvoid main() { new Abgeleitet().zeige(); }\n```",
+      "options": [
+        "<code>Abgeleitet</code>",
+        "Nichts: Compilerfehler, da private Methoden nicht neu definiert werden dürfen",
+        "Nichts: Compilerfehler, da die Sichtbarkeit von <code>name()</code> verändert wurde",
+        "<code>Basis</code>"
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Regeln zum Überschreiben auf der Folie „Polymorphie (Polymorphism)“.",
+      "comment": "private Methoden werden nicht überschrieben: Abgeleitet.name() ist eine neue Methode, zeige() ruft weiterhin Basis.name() auf."
+    },
+    {
+      "type": "short-answer",
+      "text": "Eine Klasse besitzt die Methoden <code>drucke(int)</code> und <code>drucke(String)</code>. Wie heißt dieses Konzept?",
+      "acceptedAnswers": [
+        "Überladen [von Methoden]",
+        "Überladung",
+        "Methodenüberladung",
+        "[Method] Overloading",
+        "Methoden überladen"
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Ergänzung zur Folie „Polymorphie (Polymorphism)“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was trifft auf <code>schreibe(String)</code> in <code>Konsole</code> zu?\n```java\nclass Ausgabe {\n  void schreibe(Object o) {\n    IO.println(\"Objekt\"); }\n}\nclass Konsole extends Ausgabe {\n  void schreibe(String s) {\n    IO.println(\"Text\"); }\n}\n```",
+      "options": [
+        "Compilerfehler, da es <code>schreibe</code> bereits in <code>Ausgabe</code> gibt.",
+        "<code>schreibe(Object)</code> ist für <code>Konsole</code>-Objekte nicht mehr aufrufbar.",
+        "Sie überlädt <code>schreibe</code>, da sich die Parametertypen unterscheiden.",
+        "Sie überschreibt <code>schreibe(Object)</code>."
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Ergänzung zur Folie „Polymorphie (Polymorphism)“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```java\nclass Spiel {\n    String name() { return \"Spiel\"; }\n    String titel() { return \"[\" + name() + \"]\"; }\n}\nclass Schach extends Spiel {\n    @Override\n    String name() { return \"Schach\"; }\n}\n\nvoid main() {\n    Spiel s = new Schach();\n    IO.println(s.titel());\n}\n```",
+      "options": [
+        "<code>[Schach]</code>",
+        "<code>[Spiel]</code>",
+        "<code>Schach</code>",
+        "Nichts: Compilerfehler, da <code>Schach</code> kein <code>titel()</code> definiert"
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Karten zum statischen und dynamischen Typ."
+    },
+    {
+      "type": "ordering",
+      "text": "Ordnen Sie die Ausgaben in der Reihenfolge, in der sie erscheinen.\n```java\nclass Gericht {\n    void zubereiten() { IO.println(\"Zutaten\"); }\n}\nclass Pizza extends Gericht {\n    void zubereiten() {\n        IO.println(\"Teig\");\n        super.zubereiten();\n        IO.println(\"Backen\");\n    }\n}\nclass Calzone extends Pizza {\n    void zubereiten() {\n        super.zubereiten();\n        IO.println(\"Servieren\");\n    }\n}\n\nvoid main() { new Calzone().zubereiten(); }\n```",
+      "options": [
+        "<code>Teig</code>",
+        "<code>Zutaten</code>",
+        "<code>Backen</code>",
+        "<code>Servieren</code>"
+      ],
+      "timeLimit": 75,
+      "hint": "Wiederholen Sie die Verwendung von super für den Aufruf der Methode der Superklasse."
+    },
+    {
+      "type": "estimation",
+      "text": "Was gibt das Programm aus?\n```java\nclass Kunde {\n    int punkte() { return 100; }\n}\nclass Stammkunde extends Kunde {\n    @Override\n    int punkte() { return super.punkte() + 200; }\n}\nclass Premiumkunde extends Stammkunde {\n    @Override\n    int punkte() { return super.punkte() * 3; }\n}\n\nvoid main() {\n    Kunde k = new Premiumkunde();\n    IO.println(k.punkte());\n}\n```",
+      "correctAnswer": 900,
+      "timeLimit": 75,
+      "hint": "Wiederholen Sie im Foliensatz „Vererbung und Polymorphie“ super und das Überschreiben von Methoden.",
+      "comment": "Typische Fehler: 100 (statischer Typ entscheidet) oder 300 (super überspringt Stammkunde)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Zuordnungen von Prinzip und Nutzen stimmen?",
+      "options": [
+        "Kapselung: schützt die Daten und kontrolliert den Zugriff",
+        "Abstraktion: vereinfacht die Komplexität des Codes",
+        "Vererbung: ermöglicht Code-Wiederverwendung und Hierarchien",
+        "Polymorphie: erlaubt flexiblen Code durch unterschiedliche Implementierungen"
+      ],
+      "correctIndices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Zusammenfassung und Vorteile von objektorientierter Programmierung“.",
+      "comment": "Alle vier Zuordnungen stehen so auf der Zusammenfassungsfolie."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche der selbst definierten Klassen im Diagramm sind Checked Exceptions?<br><svg viewBox='0 0 290 159' width='290' height='159' role='img' aria-label='UML-Klassendiagramm: Throwable ist Oberklasse von Error und Exception; Exception ist Oberklasse von RuntimeException und LagerException; EingabeException erbt von RuntimeException; BestandException erbt von LagerException.' font-family='sans-serif'><rect x='49.5' y='1' width='80' height='18' fill='none' stroke='currentColor'/><text x='89.5' y='14' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Throwable</text><rect x='4' y='47' width='60' height='18' fill='none' stroke='currentColor'/><text x='34' y='60' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Error</text><rect x='105.0' y='47' width='80' height='18' fill='none' stroke='currentColor'/><text x='145' y='60' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>Exception</text><rect x='6' y='93' width='132' height='18' fill='none' stroke='currentColor'/><text x='72' y='106' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>RuntimeException</text><rect x='152' y='93' width='132' height='18' fill='none' stroke='currentColor'/><text x='218' y='106' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>LagerException</text><rect x='6' y='139' width='132' height='18' fill='none' stroke='currentColor'/><text x='72' y='152' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>EingabeException</text><rect x='152' y='139' width='132' height='18' fill='none' stroke='currentColor'/><text x='218' y='152' font-size='11' font-weight='bold' text-anchor='middle' fill='currentColor'>BestandException</text><polygon points='89.5,19 83.5,28 95.5,28' fill='none' stroke='currentColor'/><line x1='89.5' y1='28' x2='89.5' y2='35' stroke='currentColor'/><line x1='34' y1='35' x2='145' y2='35' stroke='currentColor'/><line x1='34' y1='35' x2='34' y2='47' stroke='currentColor'/><line x1='145' y1='35' x2='145' y2='47' stroke='currentColor'/><polygon points='145,65 139,74 151,74' fill='none' stroke='currentColor'/><line x1='145' y1='74' x2='145' y2='81' stroke='currentColor'/><line x1='72' y1='81' x2='218' y2='81' stroke='currentColor'/><line x1='72' y1='81' x2='72' y2='93' stroke='currentColor'/><line x1='218' y1='81' x2='218' y2='93' stroke='currentColor'/><polygon points='72,111 66,120 78,120' fill='none' stroke='currentColor'/><line x1='72' y1='120' x2='72' y2='139' stroke='currentColor'/><polygon points='218,111 212,120 224,120' fill='none' stroke='currentColor'/><line x1='218' y1='120' x2='218' y2='139' stroke='currentColor'/></svg>",
+      "options": [
+        "<code>EingabeException</code>",
+        "<code>LagerException</code>",
+        "<code>BestandException</code>"
+      ],
+      "correctIndices": [
+        1,
+        2
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Fehlerbehandlung (Exceptions)“ (Typhierarchie)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche der folgenden Exceptions sind <b>checked</b>?",
+      "options": [
+        "<code>ArrayIndexOutOfBoundsException</code>",
+        "<code>FileNotFoundException</code>",
+        "<code>NullPointerException</code>",
+        "<code>ParseException</code>",
+        "<code>IOException</code>"
+      ],
+      "correctIndices": [
+        1,
+        3,
+        4
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Karte „Einige ausgewählte typische Exceptions“."
+    },
+    {
+      "type": "ordering",
+      "text": "Ordnen Sie die Ausgaben der drei Aufrufe in der Reihenfolge, in der sie erscheinen.\n```java\nvoid teile(String[] a) {\n    try {\n        int x = Integer.parseInt(a[0]);\n        int y = Integer.parseInt(a[1]);\n        IO.println(x / y);\n    } catch (ArithmeticException e) {\n        IO.println(\"A\");\n    } catch (NumberFormatException e) {\n        IO.println(\"B\");\n    } catch (ArrayIndexOutOfBoundsException e) {\n        IO.println(\"C\");\n    }\n}\n\nvoid main() {\n    teile(new String[]{\"7\", \"0\"});\n    teile(new String[]{\"7\"});\n    teile(new String[]{\"x\", \"1\"});\n}\n```",
+      "options": [
+        "<code>A</code>",
+        "<code>C</code>",
+        "<code>B</code>"
+      ],
+      "timeLimit": 90,
+      "hint": "Wiederholen Sie die Karte zum Handling von Unchecked Exceptions (try … catch)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Statt <code>catch (A | B e)</code> könnte man oft die gemeinsame Superklasse fangen (z. B. <code>RuntimeException</code>). Warum ist das meist nicht sinnvoll?",
+      "options": [
+        "<code>RuntimeException</code> kann grundsätzlich nicht gefangen werden.",
+        "Ein <code>catch</code>-Block für eine Superklasse wird vom Compiler abgelehnt.",
+        "Unchecked Exceptions müssen immer einzeln gefangen werden.",
+        "Man würde auch Ausnahmen fangen, die man gar nicht fangen will."
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Karte „Identische Behandlung von mehreren Exceptions“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "<code>NoSuchFileException</code> ist eine Subklasse von <code>IOException</code>. Was gilt für diesen Code?\n```java\ntry {\n    String s = Files.readString(Path.of(\"a.txt\"));\n    IO.println(s);\n} catch (IOException e) {\n    IO.println(\"E/A-Fehler\");\n} catch (NoSuchFileException e) {\n    IO.println(\"Datei fehlt\");\n}\n```",
+      "options": [
+        "Fehlt die Datei, wird keiner der beiden <code>catch</code>-Blöcke ausgeführt.",
+        "Compilerfehler, da <code>NoSuchFileException</code> bereits gefangen wurde.",
+        "Fehlt die Datei, wird <code>Datei fehlt</code> ausgegeben.",
+        "Fehlt die Datei, wird <code>E/A-Fehler</code> ausgegeben."
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Karte „Reihenfolge von catch-Blöcken“.",
+      "comment": "Die Folie nennt genau diese Compilermeldung: exception NoSuchFileException has already been caught."
+    },
+    {
+      "type": "ordering",
+      "text": "Ordnen Sie die <code>catch</code>-Blöcke eines <code>try</code> so an, dass der Code kompiliert.",
+      "options": [
+        "<code>catch (ArithmeticException e)</code>",
+        "<code>catch (RuntimeException e)</code>",
+        "<code>catch (Exception e)</code>",
+        "<code>catch (Throwable t)</code>"
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Karte „Reihenfolge von catch-Blöcken“.",
+      "comment": "ArithmeticException ist eine Subklasse von RuntimeException; jede andere Reihenfolge erzeugt einen Compilerfehler."
+    },
+    {
+      "type": "ordering",
+      "text": "Ordnen Sie die Typen vom speziellsten zum allgemeinsten.",
+      "options": [
+        "<code>NoSuchFileException</code>",
+        "<code>IOException</code>",
+        "<code>Exception</code>",
+        "<code>Throwable</code>",
+        "<code>Object</code>"
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Typhierarchie der Exceptions und die Wurzel der Klassenhierarchie.",
+      "comment": "NoSuchFileException erbt indirekt (über FileSystemException) von IOException."
+    },
+    {
+      "type": "ordering",
+      "text": "In einem <code>try</code>-with-Resources-Block wird beim Lesen eine <code>IOException</code> geworfen; ein passender <code>catch</code>-Block existiert. Ordnen Sie die Schritte in der Reihenfolge ihrer Ausführung.",
+      "options": [
+        "Die Ressource wird geöffnet",
+        "Beim Lesen wird die Exception geworfen",
+        "Die Ressource wird geschlossen",
+        "Der <code>catch</code>-Block wird ausgeführt"
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Karte „Try-with-Resources“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Die Methode kompiliert nicht, weil <code>parse</code> eine <code>ParseException</code> (checked) werfen kann. Welche Änderungen beheben den Fehler?\n```java\n// df ist ein java.text.DateFormat\nDate tag(String s) {\n    return df.parse(s);\n}\n```",
+      "options": [
+        "<code>@Override</code> vor die Methode schreiben",
+        "Den Aufruf mit <code>try</code> und <code>catch (RuntimeException e)</code> umschließen",
+        "Den Rückgabetyp in <code>void</code> ändern",
+        "<code>throws ParseException</code> an die Methodensignatur anhängen",
+        "Den Aufruf mit <code>try</code> und <code>catch (ParseException e)</code> umschließen und im <code>catch</code> einen Wert zurückgeben"
+      ],
+      "correctIndices": [
+        3,
+        4
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Karten zum Handling und zur Deklaration von Checked Exceptions."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu Checked Exceptions, Unchecked Exceptions und <code>Error</code>s stimmen?",
+      "options": [
+        "Unchecked Exceptions müssen weder gefangen noch deklariert werden.",
+        "<code>Error</code>s (z. B. <code>OutOfMemoryError</code>) sollten nicht gefangen werden.",
+        "Subklassen von <code>RuntimeException</code> sind Checked Exceptions.",
+        "<code>Error</code>s sind eine spezielle Art von <code>Exception</code>.",
+        "Checked Exceptions müssen gefangen oder mit <code>throws</code> deklariert werden."
+      ],
+      "correctIndices": [
+        0,
+        1,
+        4
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Fehlerbehandlung (Exceptions)“ einschließlich der Ergänzungen."
+    },
+    {
+      "type": "short-answer",
+      "text": "Welche Standard-Exception wirft eine Methode typischerweise, wenn ihr ein ungültiges Argument übergeben wird?",
+      "acceptedAnswers": [
+        "IllegalArgumentException"
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Karte „Einige ausgewählte typische Exceptions“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu abstrakten Klassen stimmen?",
+      "options": [
+        "Eine abstrakte Klasse kann nicht als Typ einer Variablen verwendet werden.",
+        "Von einer abstrakten Klasse können keine Objekte erzeugt werden.",
+        "Eine abstrakte Klasse kann auch Methoden mit Rumpf enthalten.",
+        "Eine abstrakte Klasse darf ausschließlich abstrakte Methoden enthalten.",
+        "Abstrakte Methoden können von nicht-abstrakten Methoden aufgerufen werden."
+      ],
+      "correctIndices": [
+        1,
+        2,
+        4
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Abstrakte Klassen“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Modifikatoren dürfen bei einer Methode <b>nicht</b> mit <code>abstract</code> kombiniert werden?",
+      "options": [
+        "<code>private</code>",
+        "<code>protected</code>",
+        "<code>final</code>",
+        "<code>public</code>",
+        "<code>static</code>"
+      ],
+      "correctIndices": [
+        0,
+        2,
+        4
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Karte „Abstrakte Methoden“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Anweisungen kompilieren?\n```java\nabstract class Behaelter {\n    abstract double volumen();\n    String info() { return \"V = \" + volumen(); }\n}\nclass Kiste extends Behaelter {\n    double a = 2;\n    double volumen() { return a * a * a; }\n}\n```",
+      "options": [
+        "<code>Behaelter b = new Behaelter();</code>",
+        "<code>Behaelter[] bs = new Behaelter[3];</code>",
+        "<code>Kiste k = new Behaelter();</code>",
+        "<code>Behaelter b = new Kiste();</code>"
+      ],
+      "correctIndices": [
+        1,
+        3
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Abstrakte Klassen“ (statischer Typ)."
+    },
+    {
+      "type": "short-answer",
+      "text": "Was gibt <code>IO.println(new Kiste().info());</code> aus?\n```java\nabstract class Behaelter {\n    abstract double volumen();\n    String info() { return \"V = \" + volumen(); }\n}\nclass Kiste extends Behaelter {\n    double a = 2;\n    double volumen() { return a * a * a; }\n}\n```",
+      "acceptedAnswers": [
+        "V = 8.0"
+      ],
+      "match": "strict",
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie das Beispiel mit EinfacheForm auf der Folie „Abstrakte Klassen“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche markierten Stellen führen zu einem Compilerfehler?\n```java\nclass Figur {\n    final void ziehen() { }\n    void schlagen() { }\n}\nfinal class Dame extends Figur {\n    void schlagen() { }     // (1)\n    void ziehen() { }       // (2)\n}\nclass Superdame extends Dame { }  // (3)\n```",
+      "options": [
+        "Stelle (1)",
+        "Stelle (2)",
+        "Stelle (3)"
+      ],
+      "correctIndices": [
+        1,
+        2
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Finale Klassen und Methoden“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was kann eine Java-Schnittstelle (<code>interface</code>) enthalten?",
+      "options": [
+        "öffentliche, statische, finale Attribute (Konstanten)",
+        "Konstruktoren",
+        "veränderliche Instanzattribute",
+        "abstrakte Methoden",
+        "<code>default</code>-Methoden",
+        "statische und private Methoden"
+      ],
+      "correctIndices": [
+        0,
+        3,
+        4,
+        5
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Java interfaces“."
+    },
+    {
+      "type": "short-answer",
+      "text": "Mit welchem Schlüsselwort erbt eine Schnittstelle von einer anderen Schnittstelle?",
+      "acceptedAnswers": [
+        "extends"
+      ],
+      "match": "strict",
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Karte „Vererbung von Schnittstellen“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "<code>A</code> und <code>B</code> seien (leere) Klassen, <code>I</code> und <code>J</code> (leere) Schnittstellen. Welche Deklarationen sind gültig?",
+      "options": [
+        "<code>class X extends A, B { }</code>",
+        "<code>interface K implements I { }</code>",
+        "<code>class X implements I, J { }</code>",
+        "<code>class X extends A implements I, J { }</code>",
+        "<code>interface K extends I, J { }</code>"
+      ],
+      "correctIndices": [
+        2,
+        3,
+        4
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Karten zur Implementierung und zur Vererbung von Schnittstellen."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```java\ninterface Messbar {\n    int MAX = 100;\n    int wert();\n    default boolean zuGross() {\n        return wert() > MAX;\n    }\n}\nclass Pegel implements Messbar {\n    int h = 120;\n    public int wert() { return h; }\n}\n\nvoid main() {\n    Messbar m = new Pegel();\n    IO.println(m.zuGross());\n}\n```",
+      "options": [
+        "<code>true</code>",
+        "<code>false</code>",
+        "Nichts: Compilerfehler, da <code>Pegel</code> <code>zuGross()</code> nicht implementiert",
+        "Nichts: Compilerfehler, da eine Schnittstelle kein Variablentyp sein kann"
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Beispiele Saeugetier und Haustier auf der Folie „Java interfaces“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gilt für diesen Code?\n```java\ninterface Zaehlbar {\n    int anzahl();\n}\nclass Regal implements Zaehlbar {\n    int anzahl() { return 12; }\n}\n```",
+      "options": [
+        "Er kompiliert, aber Aufrufe über den Typ <code>Zaehlbar</code> werfen eine Exception.",
+        "Compilerfehler: <code>anzahl()</code> muss in <code>Regal</code> <code>public</code> sein.",
+        "Er kompiliert; <code>anzahl()</code> ist in <code>Regal</code> im ganzen Paket sichtbar.",
+        "Compilerfehler: In <code>Zaehlbar</code> fehlt <code>public abstract</code> vor <code>anzahl()</code>."
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Details auf der Folie „Java interfaces“ und die Regeln zum Überschreiben.",
+      "comment": "Kombiniert zwei Folienaussagen: public abstract ist optional (die Methode ist also implizit public), und beim Überschreiben darf die Sichtbarkeit nicht sinken."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gilt für diesen Code?\n```java\ninterface Grenzen {\n    int MAX_SPIELER = 4;\n}\nclass Lobby implements Grenzen {\n    void erweitern() { MAX_SPIELER = 6; }\n}\n```",
+      "options": [
+        "Er kompiliert; danach gilt 6 für alle Klassen, die <code>Grenzen</code> implementieren.",
+        "Compilerfehler, da Schnittstellen keine Attribute enthalten dürfen.",
+        "Compilerfehler, da <code>MAX_SPIELER</code> implizit <code>final</code> ist.",
+        "Er kompiliert; danach erlaubt nur diese <code>Lobby</code> 6 Spieler."
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Details auf der Folie „Java interfaces“ (Attribute)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Eine Klasse implementiert die Schnittstellen <code>I</code> und <code>J</code>; beide deklarieren <code>int groesse()</code>. Welche Aussagen stimmen?",
+      "options": [
+        "Hätte <code>groesse()</code> in <code>J</code> den Rückgabetyp <code>double</code>, wäre das nicht möglich.",
+        "Die Klasse muss <code>groesse()</code> nur einmal implementieren.",
+        "Die Klasse muss <code>groesse()</code> für jede Schnittstelle separat implementieren.",
+        "Eine Klasse darf keine zwei Schnittstellen mit gleicher Methodensignatur implementieren."
+      ],
+      "correctIndices": [
+        0,
+        1
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Ergänzung zur Folie „Java interfaces“ (gleiche Signaturen)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Autoteile sind primär nach Baugruppe (Antrieb, Fahrwerk) in einer Klassenhierarchie modelliert. Orthogonal dazu sollen Teile als „Verschleißteil“ bzw. „sicherheitsrelevant“ gekennzeichnet werden (Reifen sind beides). Wie modelliert man das in Java?",
+      "options": [
+        "Mit weiteren Superklassen, von denen z. B. <code>Reifen</code> zusätzlich erbt",
+        "Durch Kopieren der betroffenen Methoden in jede passende Klasse",
+        "Mit <code>sealed</code>-Klassen, die beide Hierarchien zu einer verschmelzen",
+        "Mit Schnittstellen, die die betroffenen Klassen zusätzlich implementieren"
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 90,
+      "hint": "Wiederholen Sie die Übung „Modellierung einer Autoteile-Hierarchie“.",
+      "comment": "Entspricht der Musterlösung: Verschleißteil und Sicherheitsinformation sind Schnittstellen."
+    },
+    {
+      "type": "short-answer",
+      "text": "Eine direkte Subklasse einer <code>sealed</code>-Klasse soll selbst wieder beliebig erweitert werden dürfen. Mit welchem Modifikator kennzeichnen Sie sie?",
+      "acceptedAnswers": [
+        "non-sealed"
+      ],
+      "match": "strict",
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Folie „sealed Klassen“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche markierten Zeilen führen zu einem Compilerfehler? Gehen Sie davon aus, dass alle Klassen in einer Datei (Compilation Unit) definiert sind.\n```java\nsealed class Zahlung\n        permits Bar, Karte, Gutschein {}\nfinal class Bar extends Zahlung {}\nnon-sealed class Karte extends Zahlung {}\nclass Gutschein extends Zahlung {}   // (1)\nclass Kreditkarte extends Karte {}   // (2)\nclass Scheck extends Zahlung {}      // (3)\n```",
+      "options": [
+        "Zeile (1)",
+        "Zeile (2)",
+        "Zeile (3)"
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 75,
+      "hint": "Wiederholen Sie die Folie „sealed Klassen“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu diesem Code stimmen?\n```java\nsealed abstract class Tarif\n        permits Einzel, Tag {}\nfinal class Einzel extends Tarif { int fahrten = 2; }\nfinal class Tag extends Tarif { int tage = 1; }\n\nint preis(Tarif t) {\n    return switch (t) {\n        case Einzel e -> 3 * e.fahrten;\n        case Tag d    -> 9 * d.tage;\n    };\n}\n```",
+      "options": [
+        "Der Code kompiliert nur mit einem zusätzlichen <code>default</code>-Zweig.",
+        "Ein <code>switch</code> über Objekte verschiedener Klassen ist in Java nicht möglich.",
+        "Ein <code>default</code>-Zweig ist nicht notwendig, da alle direkten Subklassen bekannt sind.",
+        "Kommt eine Subklasse <code>Woche</code> zu <code>permits</code> hinzu, meldet der Compiler das <code>switch</code> als unvollständig."
+      ],
+      "correctIndices": [
+        2,
+        3
+      ],
+      "timeLimit": 75,
+      "hint": "Wiederholen Sie die Folie „sealed Klassen und switch“."
+    }
+  ]
+}

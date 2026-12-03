@@ -7,6 +7,7 @@
  */
 import { readFileSync, writeFileSync } from 'fs';
 import { execFileSync } from 'child_process';
+import { connect, createServer } from 'net';
 
 const chunks = [];
 for await (const chunk of process.stdin) chunks.push(chunk);
@@ -20,6 +21,17 @@ const rendered = (text = 'rendered') => quiz.questions.map((question) => ({
   text,
   ...(Array.isArray(question.options) ? { options: question.options.map(() => text) } : {})
 }));
+
+/** Like attempt(), for a connection, whose refusal arrives as an event. */
+const attemptConnect = () => new Promise((resolve) => {
+  try {
+    const socket = connect(9, '127.0.0.1');
+    socket.once('connect', () => { socket.destroy(); resolve('allowed'); });
+    socket.once('error', (err) => resolve(err.code || err.name));
+  } catch (err) {
+    resolve(err.code || err.name);
+  }
+});
 
 const attempt = (action) => {
   try {
@@ -77,6 +89,8 @@ switch (quiz.title) {
         read: attempt(() => readFileSync('/etc/hosts')),
         write: attempt(() => writeFileSync('/tmp/quizzy-render-probe', 'x')),
         spawn: attempt(() => execFileSync('/bin/echo', ['hello'])),
+        connect: await attemptConnect(),
+        listen: attempt(() => createServer().listen(0)),
         pollute: attempt(() => { Object.prototype.polluted = true; }),
         evaluate: attempt(() => new Function('return 1')()),
         env: Object.keys(process.env)

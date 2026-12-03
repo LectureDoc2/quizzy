@@ -58,7 +58,7 @@ describe('Render sandbox', () => {
     assert.deepStrictEqual(await sandbox.prepareQuiz({ questions: 'none' }), prepareQuiz({ questions: 'none' }));
   });
 
-  it('confines the worker: no files, no processes, no prototype pollution, no eval, no environment', async () => {
+  it('confines the worker: no files, no processes, no network, no prototype pollution, no eval, no environment', async () => {
     const result = await scripted().prepareQuiz(quiz('probe'));
     assert.strictEqual(result.valid, true);
     const { env, ...probe } = JSON.parse(result.quiz.questions[0].text);
@@ -66,6 +66,9 @@ describe('Render sandbox', () => {
       read: 'ERR_ACCESS_DENIED',
       write: 'ERR_ACCESS_DENIED',
       spawn: 'ERR_ACCESS_DENIED',
+      // Node 25+ denies the network under --permission unless --allow-net.
+      connect: 'ERR_ACCESS_DENIED',
+      listen: 'ERR_ACCESS_DENIED',
       pollute: 'TypeError',
       evaluate: 'EvalError'
     });
@@ -166,16 +169,18 @@ describe('Render sandbox', () => {
     let socketPath;
 
     /* Stands in for systemd's Accept=yes: one worker per connection, the
-       connection as its stdin and stdout. */
+       connected socket itself as its stdin and stdout (StandardInput=socket),
+       so the worker reads an inherited socket under --permission, which
+       denies it the network. */
     before(async () => {
       directory = mkdtempSync(join(tmpdir(), 'quizzy-render-'));
       socketPath = join(directory, 'render.sock');
       server = createServer({ allowHalfOpen: true }, (connection) => {
         const worker = spawn(process.execPath, workerArguments({
           memoryMb: DEFAULT_RENDER_OPTIONS.memoryMb, workerPath: REAL_WORKER
-        }), { env: {}, stdio: ['pipe', 'pipe', 'inherit'] });
-        connection.pipe(worker.stdin);
-        worker.stdout.pipe(connection);
+        }), { env: {}, stdio: [connection, connection, 'inherit'] });
+        // The worker holds its own copy of the socket; this one only waits.
+        worker.on('exit', () => connection.destroy());
       });
       await new Promise((done) => server.listen(socketPath, done));
     });

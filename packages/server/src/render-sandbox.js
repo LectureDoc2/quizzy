@@ -18,9 +18,12 @@
  * writes, no child processes, no workers, no native addons -- plus frozen
  * intrinsics (prototype pollution throws) and no code generation from strings.
  *
+ * Since Node 25 the permission model also denies the network (there is no
+ * --allow-net here); the worker needs none, since it talks over its stdin and
+ * stdout, which it inherits.
+ *
  * The Node permission model is a seat belt, not a wall: its documentation is
- * explicit that it does not stop code that is already malicious. And Node 24
- * cannot restrict the network at all. Socket mode (`RENDER_SOCKET`) is the
+ * explicit that it does not stop code that is already malicious. Socket mode (`RENDER_SOCKET`) is the
  * wall: the worker runs as its own systemd unit, under a throwaway user, with
  * no network and a file system that contains only its code. DEPLOY.md §11c.
  *

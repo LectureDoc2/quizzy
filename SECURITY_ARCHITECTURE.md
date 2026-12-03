@@ -205,7 +205,7 @@ so whatever happens to one worker cannot affect the next quiz.
 | Started by | The API server, `child_process.spawn` | systemd, one instance per connection |
 | File system | Node permission model: read access to the worker's sources and the two packages only; no writes | Only the server package and `node_modules` exist in its mount namespace; plus the same Node flags |
 | Processes, workers, addons | Denied by the permission model | Denied by the permission model; no capabilities |
-| Network | **Not restricted by Node 24.** Under the hardened backend unit: loopback only | None (`PrivateNetwork`) |
+| Network | Denied by the permission model (Node 26, no `--allow-net`). Under the hardened backend unit: loopback only, should that fail | None (`PrivateNetwork`); the permission model denies it too |
 | Prototype pollution | Impossible: `--frozen-intrinsics` | The same |
 | `eval`, `new Function` | Disabled | The same |
 | Environment | Empty (no `NODE_OPTIONS` to undo the flags) | systemd's minimal one |
@@ -375,7 +375,8 @@ the browser tests use Playwright.
   packages that parse quiz input are only ever loaded inside a worker.
 
 KaTeX's stylesheet and fonts and highlight.js's stylesheet are **vendored** in
-`packages/server/web/`. Updating either package means refreshing those copies too.
+`packages/server/web/`. Updating either package means refreshing those copies too;
+`test/vendored-assets.test.js` fails until they match the installed packages.
 
 ---
 
@@ -441,8 +442,7 @@ feedback is only sent once the question has closed.
 | Decks on other origins | The component renders quiz markup under the deck's own policy | Outside Quizzy's control |
 | One process holds every room | A bug in Quizzy's own code can still affect every lecture | Mitigated by validation and the stay-up policy (§8) |
 | Loopback is trusted for `X-Forwarded-For` | Any local process can choose its rate-limit bucket | Accepted; it buys nothing beyond the limits |
-| Known advisories | body-parser < 2.4.0 (unreachable: no body parsing); KaTeX < 0.18.2 (low; needs prototype pollution, which the worker's frozen intrinsics prevent) | body-parser: update from 2026-10-29. KaTeX: update together with its vendored stylesheet and fonts |
-| Release job installs `npm@latest` | An unpinned tool runs in the job that can publish | Open |
+| Known advisories | None (`pnpm audit`, 2026-12-03) | CI fails on new high or critical ones (§10) |
 
 ---
 

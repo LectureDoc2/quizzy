@@ -1,0 +1,54 @@
+/**
+ * The vendored stylesheets must belong to the installed packages.
+ *
+ * KaTeX's stylesheet and fonts and highlight.js's theme are copied into web/
+ * (SECURITY_ARCHITECTURE.md §10), so a dependency update does not change them.
+ * KaTeX renames its CSS classes between releases: markup rendered by one
+ * version, styled by another's stylesheet, lays out wrong. These tests fail
+ * until the copies are refreshed together with the package.
+ */
+import { describe, it } from 'node:test';
+import assert from 'node:assert';
+import { readFileSync, readdirSync } from 'fs';
+import { createRequire } from 'module';
+import { dirname, join } from 'path';
+import { fileURLToPath } from 'url';
+
+const require = createRequire(import.meta.url);
+const WEB = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
+
+const packageDirectory = (name) => dirname(require.resolve(`${name}/package.json`));
+const packageVersion = (name) => JSON.parse(readFileSync(join(packageDirectory(name), 'package.json'), 'utf8')).version;
+
+describe('Vendored assets', () => {
+  it('web/katex/katex.min.css is the installed KaTeX stylesheet', () => {
+    const installed = readFileSync(join(packageDirectory('katex'), 'dist', 'katex.min.css'), 'utf8');
+    const vendored = readFileSync(join(WEB, 'katex', 'katex.min.css'), 'utf8');
+    const version = (css) => /katex-version:after\{content:"([^"]+)"/.exec(css)?.[1];
+    assert.strictEqual(version(vendored), packageVersion('katex'),
+      'refresh it: cp node_modules/katex/dist/katex.min.css packages/server/web/katex/');
+    assert.ok(vendored === installed, 'web/katex/katex.min.css differs from the installed package\'s copy');
+  });
+
+  it('web/katex/fonts/ holds exactly the installed KaTeX fonts', () => {
+    const installedDirectory = join(packageDirectory('katex'), 'dist', 'fonts');
+    const vendoredDirectory = join(WEB, 'katex', 'fonts');
+    const installed = readdirSync(installedDirectory).sort();
+    assert.deepStrictEqual(readdirSync(vendoredDirectory).sort(), installed);
+    for (const name of installed) {
+      assert.ok(readFileSync(join(vendoredDirectory, name)).equals(readFileSync(join(installedDirectory, name))),
+        `web/katex/fonts/${name} differs from the installed package's copy`);
+    }
+  });
+
+  it('web/highlight/highlight.min.css is the installed highlight.js theme', () => {
+    const vendored = readFileSync(join(WEB, 'highlight', 'highlight.min.css'), 'utf8');
+    const header = /^\/\*! highlight\.js (\S+) -- theme "[^"]+" \((styles\/[^)]+)\)[\s\S]*?\*\/\n/.exec(vendored);
+    assert.ok(header, 'the header naming the version and the theme file is missing');
+    const [whole, version, themeFile] = header;
+    assert.strictEqual(version, packageVersion('highlight.js'), 'the theme was copied from another highlight.js release');
+    const installed = readFileSync(join(packageDirectory('highlight.js'), themeFile), 'utf8');
+    assert.strictEqual(vendored.slice(whole.length).trim(), installed.trim(),
+      `web/highlight/highlight.min.css differs from highlight.js's ${themeFile}`);
+  });
+});

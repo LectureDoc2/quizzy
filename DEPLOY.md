@@ -197,12 +197,12 @@ dig <HOST> AAAA +short
 
 ## 5. Install Node.js (system-wide)
 
-Install Node.js **24**, the LTS line the CI tests against:
+Install Node.js **26**, the LTS line the CI tests against:
 
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+curl -fsSL https://deb.nodesource.com/setup_26.x | sudo -E bash -
 sudo apt install -y nodejs
-node --version          # expect v24.x
+node --version          # expect v26.x
 command -v node         # expect /usr/bin/node  (matches the systemd unit in §11)
 ```
 
@@ -315,7 +315,8 @@ The repo is a **pnpm workspace**; install from the repository root.
 
 ```bash
 cd /srv/quizzy
-sudo corepack enable
+sudo npm install --global corepack   # Node.js 25+ no longer ships it
+sudo corepack enable                 # pnpm in the version package.json pins
 sudo pnpm install --frozen-lockfile
 sudo pnpm build            # writes dist/
 ```
@@ -615,8 +616,8 @@ Without this section the backend renders each quiz in a child process it spawns
 itself (§11a). That child runs under Node's permission model — it cannot read
 anything but its own code and the two libraries, cannot write, cannot start
 processes — but Node's documentation is explicit that the permission model does
-not hold against code that is already malicious, and Node 24 cannot restrict the
-network at all. The child also inherits the backend's view of the machine, the
+not hold against code that is already malicious; the same goes for the network,
+which it denies too. The child also inherits the backend's view of the machine, the
 quiz files included.
 
 These two units move rendering into a service of its own, started fresh for every

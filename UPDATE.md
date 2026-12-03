@@ -190,8 +190,25 @@ sudo systemctl restart quizzy-backend
 restarting anything.
 
 To move to another Node.js major version, run the NodeSource setup script of that
-line (DEPLOY.md §5, e.g. `setup_26.x` instead of `setup_24.x`), then
+line (DEPLOY.md §5, e.g. `setup_28.x` instead of `setup_26.x`), then
 `sudo apt install -y nodejs`, check `node --version`, and restart the backend.
+
+**A server still on Node.js 24** moves to 26, the line Quizzy now tests against, the
+same way, once, when no lecture is running. Node.js 25 and later no longer ship
+corepack, which provides pnpm (DEPLOY.md §9), so install it before the next update:
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_26.x | sudo -E bash -
+sudo apt install -y nodejs
+node --version                           # expect v26.x
+sudo npm install --global corepack
+sudo corepack enable
+cd /srv/quizzy && sudo pnpm install --frozen-lockfile && sudo pnpm build
+sudo systemctl restart quizzy-backend
+```
+
+The backend unit and the render worker units (DEPLOY.md §11) need no change: both
+start `/usr/bin/node`.
 
 **`dns-01` profile only:** Caddy runs as `/usr/local/bin/caddy`, which `apt` never
 touches (DEPLOY.md §6b). Rebuild it when a Caddy or Go release matters to you (§5b
@@ -231,7 +248,7 @@ What that means:
 
 - **Every release is installed, not only security fixes.** Neither repository has a
   separate security channel. For Node.js that stays within its major line: the
-  NodeSource repository of DEPLOY.md §5 holds only 24.x, and an LTS line takes no
+  NodeSource repository of DEPLOY.md §5 holds only 26.x, and an LTS line takes no
   breaking changes. Caddy gets every stable release. Moving to another Node.js major
   version stays a manual step (§5).
 - **It restarts the backend.** The run starts between 6:00 and 7:00
@@ -278,7 +295,7 @@ tell you when one of them needs you. All of them post rarely:
 
 | for | subscribe to | when it posts |
 |---|---|---|
-| Node.js | the announcement-only [nodejs-sec](https://groups.google.com/g/nodejs-sec) list, or the feed `https://nodejs.org/en/feed/vulnerability.xml` | Security releases are announced about a week ahead, with the highest severity for each release line. With §5a, the fixed 24.x release arrives within a day (`node --version`). A line past its end of life gets no fix: move to a supported one (§5) |
+| Node.js | the announcement-only [nodejs-sec](https://groups.google.com/g/nodejs-sec) list, or the feed `https://nodejs.org/en/feed/vulnerability.xml` | Security releases are announced about a week ahead, with the highest severity for each release line. With §5a, the fixed 26.x release arrives within a day (`node --version`). A line past its end of life gets no fix: move to a supported one (§5) |
 | Caddy | on GitHub, `caddyserver/caddy` → Watch → Custom → Releases; advisories are under its Security tab | `http-01`: nothing to do, §5a installs it. `dns-01`: rebuild (§5) |
 | Go (`dns-01` only) | [golang-announce](https://groups.google.com/g/golang-announce) | Fixes in Go's standard library (`net/http`, `crypto/tls`, …) reach a Caddy binary only when it is rebuilt with the fixed Go: rebuild (§5) |
 | Ubuntu, including the kernel | Ubuntu Security Notices: the [ubuntu-security-announce](https://lists.ubuntu.com/mailman/listinfo/ubuntu-security-announce) list, or the feed `https://ubuntu.com/security/notices/rss.xml` | Usually nothing, because §5a installed it. Reboot when one is due (§5a). Follow these, not upstream kernel CVEs: the kernel project publishes thousands a year, and a notice says which ones affect this release and how urgent they are |

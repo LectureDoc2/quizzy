@@ -12,10 +12,12 @@ exactly as production does.
 
 ## 1. Prerequisites
 
-- **Node.js 24**, the version CI tests against. Any installation works here, `nvm`
+- **Node.js 26**, the version CI tests against. Any installation works here, `nvm`
   included.
 - **pnpm**, in the version pinned by `packageManager` in `package.json`.
-  `corepack enable` provides it.
+  `npm install --global corepack && corepack enable` provides it (Node.js 25+ no
+  longer ships corepack). A standalone pnpm works too: it switches to the pinned
+  version by itself.
 - **Caddy** — on macOS `brew install caddy`.
 - **mkcert**, only for HTTPS (§4) — on macOS `brew install mkcert`.
 

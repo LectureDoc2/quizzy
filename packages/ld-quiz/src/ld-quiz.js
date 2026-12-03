@@ -639,8 +639,14 @@ class QuizHost extends HTMLElement {
         <div class="quiz-qr-container">
           <canvas id="qr-canvas"></canvas>
         </div>
-        <div class="quiz-join-url">${joinUrl}</div>
-        <div class="quiz-info">Room: ${this.roomId}</div>
+        <div class="quiz-join-url">
+          <a id="join-link" target="_blank" rel="noopener"></a>
+        </div>
+        <div class="quiz-info">
+          Room: <button type="button" class="quiz-room-code" id="room-code"
+                  title="Copy the room code"></button>
+          <span class="quiz-copy-status" id="copy-status" role="status"></span>
+        </div>
         <div class="quiz-controls">
           <button class="quiz-btn quiz-btn-secondary" id="btn-control">Open Control Window</button>
         </div>
@@ -656,8 +662,53 @@ class QuizHost extends HTMLElement {
       colorLight: "#ffffff",
     });
 
+    // Set through the DOM rather than interpolated above: the URL comes from
+    // the server's configuration, and an attribute value assembled by string
+    // concatenation is one stray quote away from being markup.
+    const joinLink = this.shadowRoot.getElementById("join-link");
+    joinLink.href = joinUrl;
+    joinLink.textContent = joinUrl;
+
+    const roomCode = this.shadowRoot.getElementById("room-code");
+    roomCode.textContent = this.roomId;
+    roomCode.addEventListener("click", () => this.copyRoomCode(roomCode));
+
     const btnControl = this.shadowRoot.getElementById("btn-control");
     btnControl.addEventListener("click", () => this.openControlWindow());
+  }
+
+  /**
+   * Copy the room code to the clipboard, for pasting into a chat or an
+   * announcement.
+   *
+   * The lobby is only ever shown in a secure context (connectedCallback
+   * refuses anything else), so the Clipboard API exists -- but the browser can
+   * still refuse the write: a deck embedded in a cross-origin iframe without
+   * `allow="clipboard-write"` is the usual case. Then the code is selected
+   * instead, so copying it by hand takes one keystroke.
+   */
+  async copyRoomCode(roomCodeEl) {
+    const statusEl = this.shadowRoot.getElementById("copy-status");
+    const say = (text, failed = false) => {
+      if (!statusEl) return;
+      statusEl.textContent = text;
+      statusEl.classList.toggle("quiz-copy-failed", failed);
+      clearTimeout(this.copyStatusTimer);
+      // The manual-copy hint stays longer: it asks the presenter to act.
+      this.copyStatusTimer = setTimeout(() => {
+        statusEl.textContent = "";
+      }, failed ? 5000 : 2000);
+    };
+
+    try {
+      await navigator.clipboard.writeText(this.roomId);
+      say("Copied");
+    } catch (e) {
+      console.warn("copying the room code to the clipboard failed", e);
+      const selection = window.getSelection();
+      selection?.selectAllChildren(roomCodeEl);
+      say("Press Ctrl+C or ⌘C to copy", true);
+    }
   }
 
   updateParticipantCount(count) {

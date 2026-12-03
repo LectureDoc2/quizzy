@@ -14,6 +14,13 @@ field; `PROTOCOL_VERSION` is unchanged, as servers ignore fields they do not kno
 
 ### Changed
 
+- **The lobby's join URL is a link, and the room code copies on click.** The
+  address under the QR code opens the join page in a new tab, so the
+  presenter's page (and its room) stays where it is. Clicking the room code,
+  or pressing Enter on it, copies it to the clipboard and says "Copied". Where
+  the browser refuses the write -- a deck in a cross-origin iframe without
+  `allow="clipboard-write"` -- the code is selected instead, with a hint to
+  copy it by hand.
 - **`create_room` carries the presenter name as `presenterName`.** The server
   keeps it with the room and puts it at the top of the results CSV, next to
   the date and time the quiz was played, so a lecturer who starts each

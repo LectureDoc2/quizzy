@@ -183,6 +183,55 @@ export const quizStyles = css`
     color: var(--quiz-text-secondary);
     margin-top: var(--quiz-space-xs);
     word-break: break-all;
+
+    a {
+        color: var(--quiz-primary);
+        text-underline-offset: 0.15em;
+
+        &:hover {
+            color: var(--quiz-primary-dark);
+        }
+    }
+}
+
+.quiz-room-code {
+    font: inherit;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--quiz-text);
+    background: var(--quiz-surface-alt);
+    border: 1px dashed var(--quiz-border-strong);
+    border-radius: var(--quiz-radius-sm);
+    padding: 0.1em 0.4em;
+    cursor: copy;
+    /* A button's text is not selectable by default; the fallback in
+       copyRoomCode() selects it for a manual copy. */
+    user-select: text;
+    -webkit-user-select: text;
+
+    &:hover {
+        border-color: var(--quiz-primary);
+    }
+
+    &:focus-visible {
+        outline: none;
+        border-color: var(--quiz-primary);
+        box-shadow: var(--quiz-focus-ring);
+    }
+}
+
+.quiz-copy-status {
+    color: var(--quiz-success);
+    margin-left: var(--quiz-space-xs);
+
+    &.quiz-copy-failed {
+        color: var(--quiz-text-secondary);
+    }
+
+    &:empty {
+        display: none;
+    }
 }
 
 .quiz-participant-count {

@@ -65,6 +65,18 @@
       "category": "Programming",
       "file": "practice/programming/java-konzepte-quiz.de.json",
       "description": "Java - grundlegende Konzepte (Selbstlernquiz für Programmierung 1 und Programmierung 2 - Prof. Dr. Michael Eichberg)"
+    },
+    {
+      "id": "html-konzepte",
+      "category": "Programming",
+      "file": "practice/programming/html-grundlagen-quiz.de.json",
+      "description": "HTML - grundlegende Konzepte (Selbstlernquiz zur Vorlesung Web-Engineering - Prof. Dr. Michael Eichberg)"
+    },
+    {
+      "id": "css-konzepte",
+      "category": "Programming",
+      "file": "practice/programming/css-grundlagen-quiz.de.json",
+      "description": "CSS - ausgewählte, grundlegende Konzepte (Selbstlernquiz zur Vorlesung Web-Engineering - Prof. Dr. Michael Eichberg)"
     }
   ]
 }

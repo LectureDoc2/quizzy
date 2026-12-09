@@ -1,0 +1,270 @@
+{
+  "title": "CSS – Grundlegende Konzepte (Web-Programmierung – Prof. Dr. Michael Eichberg)",
+  "description": "Quiz zu den grundlegenden Konzepten von CSS.",
+  "author": "Dieses Quiz wurde von Prof. Dr. Michael Eichberg mit Hilfe von Claude Opus 5.5 am 2026-12-03 erstellt. Quelle: Foliensatz „Cascading Style Sheets (CSS)“ (Version 1.6.0).",
+  "secret": "DM89HkbyklxCizx+H9lHED052TT//Qs4",
+  "showCorrectAnswers": true,
+  "questions": [
+    {
+      "type": "short-answer",
+      "text": "Wie heißt der Teil einer CSS-Regel, der festlegt, auf welche Elemente die Regel angewendet wird?",
+      "acceptedAnswers": [
+        "[CSS-]Selektor",
+        "[CSS-]Selector"
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Grundlagen“ zum Aufbau von CSS-Regeln."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu Selektoren treffen zu?",
+      "options": [
+        "<code>::first-line</code> wählt das erste Element der Seite aus.",
+        "<code>.todo</code> wählt alle Elemente mit der Klasse <code>todo</code> aus.",
+        "<code>#main</code> wählt das Element mit der id <code>main</code> aus.",
+        "<code>:hover</code> wählt Elemente aufgrund ihres Zustands aus."
+      ],
+      "correctIndices": [
+        1,
+        2,
+        3
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Übersicht über Selektoren“.",
+      "comment": "::first-line ist ein Pseudoelement: Es bezieht sich auf einen Teil eines Elements (die erste Zeile), nicht auf das erste Element."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Absätze färbt <code>div &gt; p { color: red; }</code> rot?\n```html\n<div>\n  <p>A</p>\n  <section><p>B</p></section>\n  <p>C</p>\n</div>\n<p>D</p>\n```",
+      "options": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "correctIndices": [
+        0,
+        2
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folien zu Kombinatoren.",
+      "comment": "> wählt nur direkte Kinder; der Nachfahren-Selektor div p würde zusätzlich B wählen."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was wählt der Selektor <code>li:first-child</code> aus?",
+      "options": [
+        "Das erste Kindelement jedes <code>li</code>-Elements",
+        "Jedes <code>li</code>, das das erste Kind seines Elternelements ist",
+        "Nur das allererste <code>li</code> im ganzen Dokument",
+        "Das erste Element, das direkt auf ein <code>li</code> folgt"
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folien zu Pseudo-class Selektoren und das Beispiel dazu.",
+      "comment": "Pseudoklassen beziehen sich immer auf das aktuelle Element (Beispiel .papa:first-child auf den Folien)."
+    },
+    {
+      "type": "ordering",
+      "text": "Ordnen Sie die Selektoren nach ihrer Spezifität, die niedrigste zuerst.",
+      "options": [
+        "<code>*</code>",
+        "<code>p</code>",
+        "<code>section p</code>",
+        "<code>p.warning</code>",
+        "<code>#main</code>"
+      ],
+      "timeLimit": 75,
+      "hint": "Wiederholen Sie die Folie „Spezifität von Selektoren“.",
+      "comment": "(0,0,0) < (0,0,1) < (0,0,2) < (0,1,1) < (1,0,0)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Farbe hat der Text „Hallo“?\n```html\n<style>\n  * { color: black; }\n  #intro { color: red; }\n</style>\n<div id=\"intro\"><p>Hallo</p></div>\n```",
+      "options": [
+        "Rot, da der ID-Selektor die höchste Spezifität hat",
+        "Rot, da vererbte Werte Vorrang vor <code>*</code> haben",
+        "Das hängt von der Reihenfolge der beiden Regeln ab",
+        "Schwarz, da vererbte Werte keine Spezifität haben"
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Vererbung von CSS Eigenschaften“.",
+      "comment": "Das p erhält über * direkt color: black; der von #intro geerbte Wert hat keine Spezifität und verliert (Folie „Vererbung von CSS Eigenschaften“)."
+    },
+    {
+      "type": "ordering",
+      "text": "In welcher Reihenfolge berücksichtigt die Kaskade diese Kriterien? Das zuerst angewandte zuerst.",
+      "options": [
+        "Cascade Layer",
+        "Spezifität",
+        "Reihenfolge der Deklarationen"
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Kaskadierung“.",
+      "comment": "Auswahl aus den acht Schritten der Folie; Gewicht (Schritt 2) und Herkunft (Schritt 3) sind zusammengefasst, da die Spezifikation sie als ein Kriterium behandelt."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu CSS Layers (<code>@layer</code>) treffen zu?",
+      "options": [
+        "Innerhalb eines Layers spielt die Spezifität keine Rolle mehr.",
+        "Bei normalen Deklarationen gewinnt eine später deklarierte Schicht, unabhängig von der Spezifität.",
+        "Layers lassen sich nur innerhalb einer einzigen CSS-Datei verwenden.",
+        "Layers helfen, einen Wettlauf um immer höhere Spezifität zu vermeiden."
+      ],
+      "correctIndices": [
+        1,
+        3
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folien zu CSS-Layers.",
+      "comment": "„Normale Deklarationen“, weil sich die Reihenfolge der Layer bei !important umkehrt. CSS-Dateien lassen sich per @import … layer(name) einer Schicht zuordnen."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was passiert in einem Browser, der die Einheit <code>svh</code> nicht kennt?\n```css\ndiv {\n  height: 100vh;\n  height: 100svh;\n}\n```",
+      "options": [
+        "Er ignoriert nur die zweite Deklaration und nutzt <code>100vh</code>",
+        "Er ignoriert die gesamte Regel für <code>div</code>",
+        "Er bricht die Verarbeitung des Stylesheets ab",
+        "Er setzt die Höhe auf den Standardwert <code>auto</code>"
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „CSS und nicht-unterstützte Eigenschaften“."
+    },
+    {
+      "type": "short-answer",
+      "text": "Welche relative Längeneinheit bezieht sich auf die Schriftgröße des Wurzelelements (<code>&lt;html&gt;</code>)?",
+      "acceptedAnswers": [
+        "rem"
+      ],
+      "match": "strict",
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Grundlagen“ im Abschnitt „Werte und Einheiten“."
+    },
+    {
+      "type": "estimation",
+      "text": "Wie viele CSS-Pixel (<code>px</code>) entsprechen per Definition einem Zoll (<code>in</code>)?",
+      "correctAnswer": 96,
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Erläuterungen zu absoluten Längen im Abschnitt „Werte und Einheiten“.",
+      "comment": "Zeigt, dass ein CSS-Pixel unabhängig von der Größe eines physischen Bildschirmpixels ist."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu benutzerdefinierten Eigenschaften (CSS-Variablen) treffen zu?",
+      "options": [
+        "Sie werden mit zwei Bindestrichen deklariert, z. B. <code>--main-color: red</code>.",
+        "Ihr Gültigkeitsbereich ergibt sich aus dem Element, in dem sie definiert sind.",
+        "Bei <code>var(--main-color, black)</code> ist <code>black</code> der Fallback-Wert.",
+        "Bei der Verwendung wird der Wert textuell eingesetzt."
+      ],
+      "correctIndices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "timeLimit": 75,
+      "hint": "Wiederholen Sie die Folie „Grundlagen“ im Abschnitt „Werte und Einheiten“.",
+      "comment": "Alle vier Aussagen sind richtig."
+    },
+    {
+      "type": "ordering",
+      "text": "Ordnen Sie die Bereiche des Box-Modells von innen nach außen.",
+      "options": [
+        "Content",
+        "Padding",
+        "Border",
+        "Margin"
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Darstellung des Box-Modells“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was bewirkt <code>box-sizing: border-box</code>?",
+      "options": [
+        "<code>width</code> und <code>height</code> umfassen auch den Margin",
+        "Der Rahmen wird zusätzlich außerhalb der Box gezeichnet",
+        "<code>width</code> und <code>height</code> umfassen auch Padding und Border",
+        "Die Box erhält automatisch einen sichtbaren Rahmen"
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Box-Modell – Einführung“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu Block- und Inline-Boxen treffen zu?",
+      "options": [
+        "Eine Block-Box füllt den Inhaltsbereich ihres Elternelements aus.",
+        "Ob ein Element block oder inline ist, legt HTML unveränderlich fest.",
+        "Eine Inline-Box unterbricht den Fluss der Zeile nicht.",
+        "Bei nicht ersetzten Inline-Elementen wie <code>&lt;span&gt;</code> wird <code>width</code> ignoriert."
+      ],
+      "correctIndices": [
+        0,
+        2,
+        3
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folien „Elemente“ und „Box-Modell – Einführung“.",
+      "comment": "Der Formatierungskontext lässt sich per CSS (display) ändern; die Größe wird bei Non-Replaced Inline Elements ignoriert."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Worauf bezieht sich die Position eines Elements mit <code>position: absolute</code>?",
+      "options": [
+        "Immer auf den Viewport",
+        "Auf den nächsten positionierten Vorfahren",
+        "Auf seine eigene Position im normalen Fluss",
+        "Immer auf das direkte Elternelement"
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folien zum Positioning.",
+      "comment": "Gibt es keinen positionierten Vorfahren, gilt der Initial Containing Block. „Viewport“ beschreibt fixed, „eigene Position im Fluss“ beschreibt relative."
+    },
+    {
+      "type": "short-answer",
+      "text": "Welchen Wert muss die Eigenschaft <code>display</code> haben, damit ein Element seine Kinder als Flexbox-Container anordnet?",
+      "acceptedAnswers": [
+        "[display:]flex",
+        "[display:]inline-flex"
+      ],
+      "match": "strict",
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Folie zum Layout-Modell im Abschnitt „Grundlegende Formatierung“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu Media Queries und Container Queries treffen zu?",
+      "options": [
+        "Container Queries reagieren auf die Größe eines übergeordneten Containers.",
+        "Container Queries wirken auch auf Elemente außerhalb des Containers.",
+        "Jedes Element ist automatisch ein Container für Container Queries.",
+        "Media Queries reagieren z. B. auf die Breite des Viewports."
+      ],
+      "correctIndices": [
+        0,
+        3
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folien im Abschnitt „Responsive Design“.",
+      "comment": "Ein Element wird erst durch container-type zum Container; Container Queries wirken nur auf Elemente innerhalb des Containers."
+    }
+  ]
+}

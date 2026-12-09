@@ -1,0 +1,224 @@
+{
+  "title": "HTML – Grundlegende Konzepte (Web-Programmierung – Prof. Dr. Michael Eichberg)",
+  "description": "Live-Abfrage des Wissensstands zu den grundlegenden Konzepten von HTML. In Multiple-Choice-Fragen können beliebig viele Optionen richtig sein.",
+  "author": "Dieses Quiz wurde von Prof. Dr. Michael Eichberg mit Hilfe von Claude Opus 5.5 am 2026-12-03 erstellt. Quelle: Foliensatz „HTML(5) – Grundlegende Konzepte von HTML“ (Version 2.2.0).",
+  "secret": "drH8TaTcamG6yqjZvwnUOhMVlUihboR2",
+  "showCorrectAnswers": true,
+  "questions": [
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen beschreiben HTML zutreffend?",
+      "options": [
+        "HTML ist eine Auszeichnungssprache (Markup Language).",
+        "HTML ist eine Programmiersprache zur Steuerung von Abläufen.",
+        "Mit HTML beschriebene Inhalte sind über Links verknüpft (Hypertext).",
+        "HTML ist ein Dialekt von XML."
+      ],
+      "correctIndices": [
+        0,
+        2
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie „HTML(5)“ in der Einführung.",
+      "comment": "HTML ist aus SGML abgeleitet; XML ist nur eine (heute nicht mehr verwendete) konkrete Syntax für HTML-Dokumente (XHTML)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Wie wird HTML heute spezifiziert?",
+      "options": [
+        "In nummerierten Versionen; die letzte ist HTML 5.0.",
+        "Als XML-Anwendung (XHTML), die HTML abgelöst hat.",
+        "Von jedem Browserhersteller separat, ohne gemeinsamen Standard.",
+        "Als Living Standard, der fortlaufend weiterentwickelt wird."
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie zur Historie von HTML.",
+      "comment": "Folie „HTML – Historie“: seit 2019 HTML(5) von W3C und WHATWG als Living Standard; XHTML 1.0/1.1 sind seit 2018 obsolet."
+    },
+    {
+      "type": "short-answer",
+      "text": "Wie heißt die In-Memory-Darstellung eines HTML-Dokuments, die zugleich als API zur Manipulation des Dokuments dient?",
+      "acceptedAnswers": [
+        "DOM",
+        "Document Object Model"
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Folien zur Verarbeitung von HTML-Dokumenten im Browser."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zum Verhältnis von HTML-Quelltext und DOM treffen zu?",
+      "options": [
+        "Der DOM enthält die Tags genau so, wie sie im Quelltext stehen.",
+        "Verschiedene Quelltexte können auf denselben DOM abgebildet werden.",
+        "Ein fehlendes optionales End-Tag ist im DOM nicht mehr erkennbar.",
+        "JavaScript kann den DOM verändern, sodass er vom Quelltext abweicht."
+      ],
+      "correctIndices": [
+        1,
+        2,
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „HTML in a Nutshell“ und die Übung dazu."
+    },
+    {
+      "type": "ordering",
+      "text": "Wie verarbeitet ein Browser ein HTML-Dokument? Ordnen Sie die Stationen vom Quelltext bis zur Ausgabe.",
+      "options": [
+        "HTML-Quelltext",
+        "Parser",
+        "DOM",
+        "Renderer",
+        "Ausgabe (Bildschirm oder Sprache)"
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „HTML – Verarbeitung“."
+    },
+    {
+      "type": "ordering",
+      "text": "Ordnen Sie die Bestandteile so, wie sie in einem HTML-Dokument aufeinander folgen, den ersten zuerst.",
+      "options": [
+        "<code>&lt;!DOCTYPE html&gt;</code>",
+        "<code>&lt;html&gt;</code>",
+        "<code>&lt;head&gt;</code>",
+        "<code>&lt;title&gt;</code>",
+        "<code>&lt;body&gt;</code>"
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folien „HTML-Dokumente“ und „HTML-Grundgerüst“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zum Aufbau von HTML-Elementen treffen zu?",
+      "options": [
+        "Ein Element besteht in der Regel aus Start-Tag, Inhalt und End-Tag.",
+        "Attribute stehen ausschließlich im Start-Tag.",
+        "Die Spezifikation verlangt nicht in allen Fällen ein End-Tag.",
+        "<i>Void Elements</i> wie <code>&lt;br&gt;</code> dürfen kein End-Tag haben."
+      ],
+      "correctIndices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folien zum allgemeinen Aufbau und zu den Typen von HTML-Elementen.",
+      "comment": "Alle vier Aussagen sind richtig (Folien „Allgemeiner Aufbau von HTML Elementen“, „Typen von HTML Elementen“, „Attribute in HTML“)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Schreibweisen sind jeweils gleichwertig?",
+      "options": [
+        "<code>&lt;input type='text'&gt;</code> und <code>&lt;input type='TEXT'&gt;</code>",
+        "<code>&lt;div id='text'&gt;</code> und <code>&lt;div id='Text'&gt;</code>",
+        "<code>&lt;p class='note'&gt;</code> und <code>&lt;p class='Note'&gt;</code>",
+        "<code>&lt;HTML&gt;</code> und <code>&lt;html&gt;</code>"
+      ],
+      "correctIndices": [
+        0,
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Attribute in HTML“ und die Fußnote zu „HTML-Dokumente“.",
+      "comment": "Tag-Namen und von der Spezifikation festgelegte Attributwerte sind case-insensitive, frei gewählte Werte wie id und class nicht (Selektoren in CSS/JS sind case-sensitive)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "<code>&lt;input type='checkbox' checked&gt;</code><br>Wann ist ein boolesches Attribut wie <code>checked</code> wahr?",
+      "options": [
+        "Wenn es angegeben ist; fehlt es, ist es falsch.",
+        "Nur wenn es den Wert <code>true</code> hat.",
+        "Nur wenn es den Wert <code>checked</code> hat.",
+        "Wenn es fehlt, da <code>true</code> der Default ist."
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie „Attribute – Typen“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Vorteile hat semantisches HTML gegenüber einer Struktur nur aus <code>&lt;div&gt;</code> und <code>&lt;span&gt;</code>?",
+      "options": [
+        "Bessere Zugänglichkeit, z. B. für Screenreader",
+        "Bessere Suchmaschinenoptimierung",
+        "Kein CSS nötig, da die Elemente das Aussehen festlegen",
+        "Die Bedeutung des Inhalts ist im DOM erkennbar"
+      ],
+      "correctIndices": [
+        0,
+        1,
+        3
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folien zu semantischem und generischem HTML."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Die Abschnittsüberschriften einer Seite sollen kleiner und grau erscheinen. Wie gehen Sie vor?",
+      "options": [
+        "<code>&lt;small&gt;</code> verwenden, da es die Schrift verkleinert",
+        "Statt <code>&lt;h2&gt;</code> ein <code>&lt;h5&gt;</code> nehmen, da es kleiner ist",
+        "Passende Überschriften nutzen und das Aussehen per CSS festlegen",
+        "<code>&lt;font&gt;</code> verwenden und Größe und Farbe angeben"
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folien zur Strukturierung von Dokumenten.",
+      "comment": "HTML strukturiert, CSS gestaltet; Überschriften in der richtigen Reihenfolge; <small> steht für Randbemerkungen, nicht für die Schriftgröße; <font> wird nicht mehr unterstützt."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aufgabe hat das <code>&lt;head&gt;</code>-Element?",
+      "options": [
+        "Es enthält den sichtbaren Seitenkopf mit Logo und Navigation.",
+        "Es enthält Metadaten, z. B. Titel, Zeichensatz und Stylesheets.",
+        "Es enthält die Hauptüberschrift und die Einleitung der Seite.",
+        "Es enthält Inhalte, die nur auf Mobilgeräten angezeigt werden."
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folien zum HTML-Grundgerüst und zum Head-Element.",
+      "comment": "Der erste Distraktor beschreibt das semantische Element <header>, eine häufige Verwechslung."
+    },
+    {
+      "type": "short-answer",
+      "text": "Welches Attribut des <code>&lt;img&gt;</code>-Elements enthält eine Textbeschreibung des Bildes (z. B. für Screenreader oder falls das Bild nicht lädt)?",
+      "acceptedAnswers": [
+        "alt[-Attribut]"
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Folie „HTML – Bilder“."
+    },
+    {
+      "type": "short-answer",
+      "text": "Wie schreiben Sie das Zeichen <code>&lt;</code> im Text eines HTML-Dokuments als HTML-Entity?",
+      "acceptedAnswers": [
+        "&lt;",
+        "&#60;"
+      ],
+      "match": "exact",
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Folie „HTML Entities“.",
+      "comment": "Akzeptiert werden die benannte (&lt;) und die numerische Form (&#60;), jeweils mit Semikolon."
+    },
+    {
+      "type": "estimation",
+      "text": "Wie hoch ist das maximale Bußgeld (in Euro) bei Verstößen gegen das Barrierefreiheitsstärkungsgesetz (BFSG, in Kraft seit 28. Juni 2025)?",
+      "correctAnswer": 100000,
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie „Barrierefreiheit ist verpflichtend“.",
+      "comment": "Wert aus dem Golem-Zitat auf der Folie; die Frage soll vor allem die Bedeutung der Barrierefreiheit unterstreichen."
+    }
+  ]
+}

@@ -7,7 +7,8 @@
     The documentation for quiz authors. English only, and written for
     lecturers rather than developers: keep the language plain.
 
-    It also hosts the authoring tools (check, encrypt, generate a secret),
+    It also hosts the authoring tools (check, encrypt, generate a secret,
+    prepare source code, prepare formulas),
     which handle a lecturer's quiz file and, for encryption, their password.
     Both stay in the tab: there is no form action, no fetch, and no endpoint
     behind any panel. The policy below makes that checkable rather than merely
@@ -65,7 +66,15 @@
             <li><a href="#combined">Combined example</a></li>
           </ol>
         </li>
-        <li><a href="#tools">Check, encrypt, secret</a></li>
+        <li><a href="#tools">Tools</a>
+         <ol>
+            <li><a href="#tool-check">Check a quiz</a></li>
+            <li><a href="#tool-encrypt">Encrypt a quiz</a></li>
+            <li><a href="#tool-secret">Generate secret</a></li>
+            <li><a href="#tool-code">Prepare source code</a></li>
+            <li><a href="#tool-math">Prepare formulas</a></li>
+          </ol>
+        </li>
         <li><a href="#slides">Quizzes in your slides</a></li>
         <li><a href="#privacy">Privacy</a></li>
       </ol>
@@ -86,7 +95,7 @@
 
       <!-- ============================================================ tutorial -->
       <section class="section" id="tutorial">
-        <h2>Your first quiz with an AI</h2>
+        <h2>Your first quiz (with an AI)</h2>
         <ol class="steps">
           <li>
             <b>Decide how the quiz will be used:</b> by students on their own,
@@ -97,26 +106,24 @@
           <li>
             <b>Download the instructions for the AI:</b>
             <a href="/quizzy-system-prompt.md" download>quizzy-system-prompt.md</a>.
-            They teach an AI assistant the quiz format and the mistakes to avoid.
+            They teach an AI assistant the quiz format and the common mistakes to avoid.
           </li>
           <li>
             <b>Ask the AI.</b> Open a chat with an AI assistant of your choice.
             Either choose a local AI or make sure that you are allowed to upload
-            your lecture material to the AI. Attach the instructions and your slides (for example as a
-            PDF, markdown or latex file), and send a request like this one, with the parts in brackets
+            your lecture material to the AI. Attach the downloaded instructions and your slides (for example as a
+            PDF, markdown or latex file), and send a request like the following one, with the parts in brackets
             filled in:
             <pre class="copyable">Follow the attached instructions (quizzy-system-prompt.md) and create a quiz from the attached slides.
 Usage: [self-study / check during the lecture / bonus points]
-Number of questions: [15]
-Language: [English]
 My name, for the author note: [Prof. Jane Doe]</pre>
             If something is unclear, the AI should ask you before it starts.
           </li>
           <li>
             <b>Save the quiz</b> as a plain text file with a name like
             <code>block-ciphers-quiz.en.json</code>. If the AI offers a
-            download, use it. Otherwise paste its answer into a plain text
-            editor (Notepad, or TextEdit in plain-text mode), not into Word.
+            download, use it. Otherwise paste its answer into a <emph>plain text
+            editor</emph>emph> (Notepad, CotEditor, or TextEdit in plain-text mode), not into Word.
           </li>
           <li>
             <b>Check it</b> with <a href="#tools">Check a quiz</a> below. If it
@@ -124,25 +131,27 @@ My name, for the author note: [Prof. Jane Doe]</pre>
             fix them.
           </li>
           <li>
-            <b>Read every question yourself.</b> AI assistants make mistakes: a
-            wrong answer marked as correct, a term that is not in your slides, a
-            hint that gives the answer away. You are the expert; fix or delete
-            whatever you do not like.
+            <b>Read every question and answer yourself.</b>Fix or delete
+            whatever you do not like. If you edit the answers make sure to adapt
+            the correct indices in case of multiple choice questions.
           </li>
           <li>
             <b>Replace the secret.</b> Use <a href="#tool-secret">Generate a
             secret</a> below and paste the result into the file as the value of
             <code>"secret"</code>. An AI often cannot produce truly random text;
             for quizzes that will grant bonus points, this step is a must.
+            The secret ensures that students cannot intervene with your quiz and
+            therefore has to have a high enough entropy. In case of doubt
+            use the tool below to generate one.
           </li>
           <li>
             <b>Try it.</b> On the <a href="/">start page</a>, choose your file
-            under “Upload Your Quiz” and start it. A control window opens. Join
-            with your phone through the QR code and play the quiz once, as your
-            students will.
+            under “Upload Your Quiz” and start it. You can then open the control
+            window. It is recommended to join with your phone to check that code
+            and math also looks good on a restricted devices. Use the QR code.
           </li>
           <li>
-            <b>Use it:</b> You can now use your quiz by simply setting up the quiz as
+            <b>Use it:</b> You can now use your quiz by setting up the quiz as
             done in the previous step or <a href="#tool-encrypt">encrypt</a> it and
             <a href="#slides">put it into your slides</a>. For self-study quizzes, ask the
             administrator of your Quizzy server to list it on the practice page
@@ -155,9 +164,8 @@ My name, for the author note: [Prof. Jane Doe]</pre>
       <section class="section" id="scenarios">
         <h2>Usage scenarios</h2>
         <p>
-          Tell the AI which of the three you have in mind; it then uses these
-          settings. Each setting is optional, and you can change it in the file
-          at any time.
+          Tell the AI which of the three you have in mind; it then uses the respective
+          settings which you can change at any time.
         </p>
         <div class="table-scroll scenarios-box">
           <table class="scenarios">
@@ -168,20 +176,24 @@ My name, for the author note: [Prof. Jane Doe]</pre>
               <tr>
                 <th>How it runs</th>
                 <td data-label="Self-study">Students play alone on the <a href="/practice.html">practice page</a>, whenever they like.</td>
-                <td data-label="Check during a lecture">You run it live; students join with their phones, tablets or notebooks under a name of their choice.</td>
-                <td data-label="Bonus points">You run it live; students join with their real name or matriculation number.</td>
+                <td data-label="Check during a lecture">You run it live; students join with their devices under a name of their choice.</td>
+                <td data-label="Bonus points">You run it live; students join with their real name or matriculation number.
+                    <p>
+                        <b>If you use Quizzy for grading purposes we, recommend that the students use provided hardware to avoid cheating.</b> The students should in particular have no access to a any AI.
+                    </p>
+                </td>
               </tr>
               <tr>
                 <th>Students see</th>
                 <td data-label="Self-study">After each question, whether they were right, and the correct answer.</td>
-                <td data-label="Check during a lecture">The correct answer, and a leaderboard with everybody's name and score.</td>
+                <td data-label="Check during a lecture">The correct answer, and a leaderboard with everybody's "name" and score.</td>
                 <td data-label="Bonus points">The correct answer, and only their own score and place.</td>
               </tr>
               <tr>
                 <th>You get</th>
                 <td data-label="Self-study">Nothing per student. (Anonymous statistics are still collected.)</td>
                 <td data-label="Check during a lecture">A results file with an anonymous summary per question.</td>
-                <td data-label="Bonus points">A results file with every name and every answer.</td>
+                <td data-label="Bonus points">A results file with every name/matriculation number and every answer.</td>
               </tr>
               <tr>
                 <th>Settings</th>
@@ -193,7 +205,7 @@ My name, for the author note: [Prof. Jane Doe]</pre>
                 <th>Good to know</th>
                 <td data-label="Self-study">Hints help most here.</td>
                 <td data-label="Check during a lecture">With <code>"recordResults": "named"</code>, students can agree to have their name and final score in your results file.</td>
-                <td data-label="Bonus points">No estimation questions. Always encrypt the quiz and replace the secret.</td>
+                <td data-label="Bonus points">No estimation questions. Ensure the secret is a true secret.</td>
               </tr>
             </tbody>
           </table>
@@ -230,9 +242,9 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         <h3>Settings for the whole quiz</h3>
         <dl class="props">
           <dt><code>title</code></dt><dd>Shown when the quiz starts.</dd>
-          <dt><code>description</code></dt><dd>What the quiz is for, in one or two sentences. <span class="future">Not shown yet; future versions will use it.</span></dd>
-          <dt><code>author</code></dt><dd>One sentence: who created the quiz, with which help, when, and from which material. <span class="future">Not shown yet.</span></dd>
-          <dt><code>secret</code></dt><dd>32 random characters that protect your quiz against misuse. Always include one, from <a href="#tool-secret">Generate a secret</a>.</dd>
+          <dt><code>description</code></dt><dd>What the quiz is for.</dd>
+          <dt><code>author</code></dt><dd>One sentence: who created the quiz, with which help, when, and from which material.</dd>
+          <dt><code>secret</code></dt><dd>A random string that protects your quiz against misuse. Always include one, from <a href="#tool-secret">Generate a secret</a>.</dd>
           <dt><code>recordResults</code></dt><dd><code>"none"</code> (default), <code>"named"</code> or <code>"all"</code>: what your results file says about individual students; see <a href="#scenarios">usage scenarios</a>.</dd>
           <dt><code>leaderboard</code></dt><dd><code>"complete"</code> (default), <code>"rank-only"</code> or <code>"none"</code>: what students see of the others' scores.</dd>
           <dt><code>showCorrectAnswers</code></dt><dd><code>true</code> or <code>false</code> (default): show students the correct answer after each question.</dd>
@@ -242,9 +254,9 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         <h3>Settings for each question</h3>
         <dl class="props">
           <dt><code>type</code></dt><dd><code>"multiple-choice"</code>, <code>"short-answer"</code>, <code>"estimation"</code> or <code>"ordering"</code>; see <a href="#types">question types</a>.</dd>
-          <dt><code>text</code></dt><dd>The question. It may contain formatting, math, code and pictures.</dd>
-          <dt><code>timeLimit</code></dt><dd>Seconds until the question closes by itself. Leave it out to close each question yourself.</dd>
-          <dt><code>hint</code></dt><dd>One short sentence that tells students what to revisit, such as “Revisit the slides on CBC mode.” Never the answer. <span class="future">Not shown yet; future versions will offer it to students.</span></dd>
+          <dt><code>text</code></dt><dd>The question. It may contain formatting, math, code and simple SVG-based pictures.</dd>
+          <dt><code>timeLimit</code></dt><dd>Seconds until the question closes by itself.</dd>
+          <dt><code>hint</code></dt><dd>One short sentence that tells students what to revisit, such as “Revisit the slides on CBC mode.” Never the answer.</dd>
           <dt><code>comment</code></dt><dd>Notes for yourself, for example why an answer is right or which slide it comes from. Never shown to students.</dd>
         </dl>
 
@@ -256,7 +268,7 @@ My name, for the author note: [Prof. Jane Doe]</pre>
             <li>A backslash is written twice: <code>\\</code>. This matters for math.</li>
             <li>A line break inside a text is written <code>\n</code>, a double quote <code>\"</code>.</li>
           </ul>
-          <p><a href="#tools">Check a quiz</a> finds every slip and shows you the line.</p>
+          <p><a href="#tools">Check a quiz</a> finds many issues and shows you the line.</p>
         </aside>
       </section>
 
@@ -267,8 +279,9 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         <h3 id="multiple-choice">Multiple choice</h3>
         <p>
           Students tick the options they think are correct. Any number of
-          options can be correct (one, several, all, or even none), and students
-          are not told how many. A question scores only if exactly the correct
+          options can be correct (one, several, all, or even none). Quizzy does not tell students
+          how many are correct. If student should get the information write it
+          down as part of the question. A question scores only if exactly the correct
           options are ticked. <code>correctIndices</code> lists the correct
           options, counting from 0; here the second and the third:
         </p>
@@ -287,8 +300,7 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           option is correct, that blank answer scores full points. If your quiz
           has questions with several or no correct options, tell students so in
           the same way for every question: say it when you start the quiz, or add
-          the same note to every multiple-choice question. A note on only some
-          questions gives the answer away.
+          the same note to every multiple-choice question.
         </p>
 
         <h3 id="short-answer">Short answer</h3>
@@ -297,9 +309,9 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           <code>acceptedAnswers</code>. Parts in square brackets are optional:
           <code>"Overloading [of Methods]"</code> accepts both “Overloading” and
           “Overloading of Methods”. List synonyms and spellings in other
-          languages: an answer you did not foresee scores 0, although during a
-          live quiz you can still accept it with one click. Typing takes time;
-          allow 30–45 seconds.
+          languages: an answer you did not foresee scores 0. However, during a
+          live quiz you can still accept it with one click and the student will
+          immediately get the points.
         </p>
         <script type="application/json" class="snippet" data-kind="question" data-label="Short answer">
 {
@@ -377,6 +389,10 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           error message: <code>"\frac"</code> turns into an invisible control
           character followed by “rac”.
         </p>
+        <p>
+          <a href="#tool-math">Prepare formulas</a> doubles the backslashes for
+          you, and finds the ones that are missing in a quiz file.
+        </p>
         <script type="application/json" class="snippet" data-kind="question" data-label="Math">
 {
   "type": "multiple-choice",
@@ -402,6 +418,10 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           YAML. For a few characters of code within a sentence, use
           <code>&lt;code&gt;…&lt;/code&gt;</code>.
         </p>
+        <p>
+          Writing a quiz by hand? <a href="#tool-code">Prepare source code</a>
+          turns your code into this form, and back.
+        </p>
         <script type="application/json" class="snippet" data-kind="question" data-label="Source code">
 {
   "type": "multiple-choice",
@@ -417,14 +437,45 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         <p>
           Simple drawings can be part of a question or an option, as SVG: the
           drawing format of the web, which many drawing programs can export and
-          AI assistants can write. Keep the drawing small and self-contained:
+          AI assistants can write. The options of multiple-choice and ordering
+          questions may be drawings, too, so students can pick or order
+          pictures. The answers of short-answer and estimation questions cannot:
+          students type them. Keep the drawing small and self-contained:
         </p>
         <ul>
           <li>give it a <code>viewBox</code>, a <code>width</code> and a <code>height</code>;</li>
           <li>write its attributes in single quotes (<code>fill='none'</code>), so no quote needs a backslash;</li>
           <li>use <code>currentColor</code> for lines and text, so the drawing takes the colour of the text;</li>
-          <li>no <code>&lt;style&gt;</code> (it is removed), no scripts, and no images from other websites. The whole quiz file must stay under 1 MB.</li>
+          <li>no <code>&lt;style&gt;</code> (it is removed), no scripts, and no images from other websites.</li>
         </ul>
+        <p>
+          Quizzy draws a picture at exactly the <code>width</code> and
+          <code>height</code> you give it and never shrinks it. Students
+          answer on phones, so a picture that is too wide sticks out of the
+          screen and the page has to be scrolled sideways. On a small phone
+          (360 pixels wide) there is room for:
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Picture in</th><th>Width at most</th></tr></thead>
+            <tbody>
+              <tr><td>the question's <code>text</code></td><td>290 pixels</td></tr>
+              <tr><td>an option of a multiple-choice question</td><td>260 pixels</td></tr>
+              <tr><td>an option of an ordering question</td><td>140 pixels</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Keep the height of a picture in the question under about 250
+          pixels, so the options still fit on the screen below it. To make a
+          picture smaller, lower <code>width</code> and <code>height</code> and
+          keep the <code>viewBox</code>: the drawing is scaled to fit.
+        </p>
+        <p>
+          A picture counts as part of the text it is in: a question's
+          <code>text</code> may have at most 20,000 characters, each option at
+          most 5,000, and the whole quiz file must stay under 1 MB.
+        </p>
         <script type="application/json" class="snippet" data-kind="question" data-label="Picture (SVG)">
 {
   "type": "short-answer",
@@ -498,11 +549,12 @@ My name, for the author note: [Prof. Jane Doe]</pre>
 
       <!-- =============================================================== tools -->
       <section class="section" id="tools">
-        <h2>Check, encrypt, secret</h2>
+        <h2>Tools</h2>
         <p>
-          These tools run entirely in your browser: your quiz file and your
-          password are not uploaded anywhere. The check applies the same rules
-          as the Quizzy server.
+          Check a quiz, encrypt it, generate a secret, and prepare source code
+          and formulas for a question. These tools run entirely in your browser: your quiz
+          file and your password are not uploaded anywhere. The check applies
+          the same rules as the Quizzy server.
         </p>
 
         <p id="insecure-context" class="message message--error" hidden>
@@ -574,6 +626,73 @@ My name, for the author note: [Prof. Jane Doe]</pre>
             <button class="btn btn--secondary" type="button" id="secret-copy" disabled>Copy</button>
           </div>
           <div class="output" id="secret-output" aria-live="polite"></div>
+        </div>
+
+        <div class="tool" id="tool-code">
+          <h3>Prepare source code</h3>
+          <p>
+            For writing a quiz by hand. Paste your code in the upper box: the
+            lower box shows it as the quiz file needs it, with its line breaks
+            written <code>\n</code> and between three backticks. Copy that to
+            the end of your question, before its closing quote:
+            <code>"text": "What does this print?<i>[paste here]</i>"</code>.
+          </p>
+          <p>
+            It also works the other way round: paste a text from a quiz file
+            in the lower box to see its code in the upper one.
+          </p>
+          <label class="field-label" for="code-language">Language</label>
+          <select class="input" id="code-language">
+            <option value="bash">Bash, shell, console</option>
+            <option value="c">C</option>
+            <option value="cpp">C++</option>
+            <option value="css">CSS</option>
+            <option value="go">Go</option>
+            <option value="html">HTML</option>
+            <option value="java" selected>Java</option>
+            <option value="javascript">JavaScript</option>
+            <option value="json">JSON</option>
+            <option value="markdown">Markdown</option>
+            <option value="python">Python</option>
+            <option value="rust">Rust</option>
+            <option value="typescript">TypeScript</option>
+            <option value="xml">XML, SVG</option>
+            <option value="yaml">YAML</option>
+            <option value="text">Plain text (no colours)</option>
+          </select>
+          <label class="field-label" for="code-source">Source code</label>
+          <textarea class="input code-box" id="code-source" rows="10" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+          <label class="field-label" for="code-encoded">For the quiz file</label>
+          <textarea class="input code-box" id="code-encoded" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+          <div class="button-row">
+            <button class="btn btn--primary" type="button" id="code-copy" disabled>Copy</button>
+          </div>
+          <div class="output" id="code-output" aria-live="polite"></div>
+        </div>
+
+        <div class="tool" id="tool-math">
+          <h3>Prepare formulas</h3>
+          <p>
+            For writing a quiz by hand. Write your text in the upper box, with
+            formulas as in LaTeX: <code>What is $\frac{1}{2} + \sqrt{x}$?</code>
+            The lower box shows it as the quiz file needs it, with every
+            backslash doubled. Copy that between the quotes of
+            <code>"text": "…"</code> or of an option.
+          </p>
+          <p>
+            It also works the other way round: paste a text from a quiz file in
+            the lower box. If a backslash is missing, the tool tells you which
+            command needs a second one and can correct it.
+          </p>
+          <label class="field-label" for="math-source">Text with formulas</label>
+          <textarea class="input code-box" id="math-source" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+          <label class="field-label" for="math-encoded">For the quiz file</label>
+          <textarea class="input code-box" id="math-encoded" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+          <div class="button-row">
+            <button class="btn btn--primary" type="button" id="math-copy" disabled>Copy</button>
+            <button class="btn btn--secondary" type="button" id="math-fix" hidden>Correct the backslashes</button>
+          </div>
+          <div class="output" id="math-output" aria-live="polite"></div>
         </div>
       </section>
 

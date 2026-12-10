@@ -500,6 +500,23 @@
     user-select: all;
   }
 
+  /* .btn sets a display, which would otherwise win over the attribute. */
+  .btn[hidden] {
+    display: none;
+  }
+
+  /* The boxes of "Prepare source code" and "Prepare formulas": shown as typed, unwrapped. */
+  .code-box {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    white-space: pre;
+    overflow-x: auto;
+    tab-size: 4;
+    resize: vertical;
+  }
+
   /* ------------------------------------------------------ narrow screens */
 
   @media (max-width: 959px) {

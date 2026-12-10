@@ -13,3 +13,6 @@ package-lock.json
 
 # Scratch: this bridge cannot delete files, so removals land here
 _to_delete/
+
+# Coverage report written by `pnpm test`
+coverage/

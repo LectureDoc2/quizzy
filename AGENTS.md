@@ -49,3 +49,34 @@ Rules for the documentation page:
   sections.
 - **Embedding in slides is described generically**, not for a particular slide
   tool.
+
+## Keep statement coverage at 100 %
+
+`pnpm test` measures coverage and fails unless every line of
+`packages/server/src`, `packages/ld-quiz/src/protocol.js`,
+`tools/validate-quiz.js` and `tools/encrypt-quiz.js` is run by some test. The
+pages and the rest of the component are not part of this check. At the end, it
+prints each line no test reached as `file:lines`, and a file no test loads at
+all as "never loaded".
+
+- **Every new line gets a test.** Most failure paths can be reached by
+  configuring `createQuizServer()` (limits, intervals, an injected
+  `roomManager` or `prepareQuiz`), by mocking with `t.mock`, or by running a
+  file as a child process (`test/server-process.test.js`,
+  `test/cli-tools.test.js`).
+- **Exceptions are for crude failure cases only**: a race no test can time, a
+  broken installation, a catch that only a bug elsewhere reaches. Mark one with
+  Node's directive. The line directly above it gives the reason:
+
+  ```js
+  // coverage: flush() reports its own errors; this only catches a bug in it
+  /* node:coverage ignore next 3 */
+  ```
+
+  The check fails if the reason is missing, and lists every exception on
+  every run. Put the two lines where the code still runs (at the end of a
+  `try` block, never after a `return`): Node counts comments in code that
+  never runs as uncovered lines.
+- **Delete dead code** instead of marking it.
+- **Never weaken the check** (its file list, its threshold, the directive
+  rule in `packages/server/test/coverage.js`) without asking first.

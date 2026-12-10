@@ -170,6 +170,27 @@ describe('Practice statistics: files', () => {
     assert.strictEqual(read(QUESTIONS_FILE).trim().split('\n').length, 2);
   });
 
+  it('starts afresh from a pending file that is JSON but not its own', (t) => {
+    const errors = t.mock.method(console, 'error', () => {});
+    writeFileSync(join(dir, PENDING_FILE), JSON.stringify({ version: 'other', games: {}, questions: {} }));
+    const { stats } = openPracticeStats(dir, { now: () => new Date(2026, 9, 28) });
+    assert.deepStrictEqual(stats.games, {});
+    assert.match(String(errors.mock.calls[0].arguments[0]), /not a practice statistics file/);
+  });
+
+  it('carries on, counting in memory, when the directory cannot be created', (t) => {
+    const errors = t.mock.method(console, 'error', () => {});
+    // A file where a parent directory should be.
+    writeFileSync(join(dir, 'file'), '');
+    const { stats, flush } = openPracticeStats(join(dir, 'file', 'stats'), { now: () => new Date(2026, 9, 28) });
+    stats.gameStarted(ENTRY);
+    assert.doesNotThrow(flush);
+    const messages = errors.mock.calls.map((call) => String(call.arguments[0]));
+    assert.ok(messages.some((m) => m.startsWith('practice statistics: cannot create')), messages.join('\n'));
+    assert.ok(messages.some((m) => m.startsWith(`practice statistics: cannot write ${PENDING_FILE}`)), messages.join('\n'));
+    assert.strictEqual(stats.changed, true);
+  });
+
   it('starts afresh from a pending file it cannot read', (t) => {
     const errors = t.mock.method(console, 'error', () => {});
     writeFileSync(join(dir, PENDING_FILE), '{ not json');

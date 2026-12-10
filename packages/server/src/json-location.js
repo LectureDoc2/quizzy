@@ -282,8 +282,12 @@ function locateJsonError(text) {
     return null;
   } catch (err) {
     if (err instanceof Found) return { offset: err.offset, reason: err.reason };
-    if (err instanceof RangeError) return null; // nested too deeply to scan
-    throw err;
+    // coverage: the scanner throws nothing else; only a bug in it gets here
+    /* node:coverage ignore next 3 */
+    if (!(err instanceof RangeError)) {
+      throw err;
+    }
+    return null; // nested too deeply to scan
   }
 }
 

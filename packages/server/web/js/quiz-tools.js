@@ -1,5 +1,6 @@
 /**
- * The authoring tools: validate a quiz, encrypt a quiz, generate a secret.
+ * The authoring tools: validate a quiz, encrypt a quiz, generate a secret,
+ * prepare source code and formulas for a question (and read them back out of one).
  * They are part of the documentation page for quiz authors,
  * web/documentation.html (tools.html only redirects there).
  *
@@ -37,6 +38,8 @@ import { checkSecret, generateSecret } from '../../src/quiz-secret-advice.js';
 import { checkAuthoring } from '../../src/quiz-authoring-advice.js';
 import { encryptQuiz, PBKDF2_ITERATIONS } from '../../src/quiz-encryption.js';
 import { parseJson, formatJsonError } from '../../src/json-location.js';
+import { ALIASES, PLAIN_LANGUAGES, encodeCodeBlock, decodeCodeBlock } from '../../src/code-fence.js';
+import { encodeText, decodeText, adviseOnText } from '../../src/formula-escape.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -232,6 +235,183 @@ async function copySecret() {
   }
 }
 
+/* -------------------------------------------------------------------- code */
+
+/*
+ * Two boxes kept in step: the code as written, and the same code as the
+ * content of a JSON string. Typing in either rewrites the other, so a lecturer
+ * can also read a code block back out of an existing quiz. Setting `.value`
+ * fires no input event, so the two handlers cannot chase each other.
+ *
+ * The fence syntax comes from code-fence.js, which the server's renderer uses
+ * too: what this tool writes is what the server reads.
+ */
+
+function encodeSource() {
+  const code = $('code-source').value;
+  $('code-output').replaceChildren();
+  $('code-encoded').value = code.trim() === '' ? '' : encodeCodeBlock(code, $('code-language').value);
+  $('code-copy').disabled = $('code-encoded').value === '';
+}
+
+/** Selects the language of a decoded block; returns a warning, or null. */
+function selectLanguage(label) {
+  const select = $('code-language');
+  const offered = new Set([...select.options].map((option) => option.value));
+  let value = label;
+  if (label === '' || PLAIN_LANGUAGES.has(label)) value = 'text';
+  else if (!offered.has(label) && offered.has(ALIASES.get(label))) value = ALIASES.get(label);
+
+  if (offered.has(value)) {
+    select.value = value;
+    return null;
+  }
+  select.value = 'text';
+  return `Quizzy does not colour the language "${label}"; it shows the code as plain text.`;
+}
+
+function decodeEncoded() {
+  const output = $('code-output');
+  const encoded = $('code-encoded').value;
+  output.replaceChildren();
+  $('code-copy').disabled = encoded.trim() === '';
+  if (encoded.trim() === '') {
+    $('code-source').value = '';
+    return;
+  }
+
+  let decoded;
+  try {
+    decoded = decodeCodeBlock(encoded);
+  } catch {
+    renderMessage(
+      output,
+      'error',
+      'This is not text as a quiz file writes it. Look for\n' +
+        '  - a double quote without a backslash before it (write \\"),\n' +
+        '  - a single backslash (write \\\\, or \\n for a line break),\n' +
+        '  - a real line break (write \\n).',
+    );
+    return;
+  }
+
+  $('code-source').value = decoded.code;
+  if (decoded.language === null) {
+    renderMessage(output, 'info', 'This text has no code block (```); the upper box shows all of it.');
+    return;
+  }
+  const warning = selectLanguage(decoded.language);
+  if (warning) renderMessage(output, 'warning', warning);
+  if (decoded.blocks > 1) {
+    renderMessage(output, 'info', `This text has ${decoded.blocks} code blocks; the upper box shows the first.`);
+  }
+}
+
+async function copyEncoded() {
+  const output = $('code-output');
+  output.replaceChildren();
+  try {
+    await navigator.clipboard.writeText($('code-encoded').value);
+    renderMessage(output, 'ok', 'Copied.');
+  } catch {
+    $('code-encoded').select();
+    renderMessage(output, 'warning', 'The browser refused clipboard access — press Ctrl+C / ⌘C to copy the selection.');
+  }
+}
+
+/* ----------------------------------------------------------------- formulas */
+
+/*
+ * The same two-box arrangement as the code tool, for text with LaTeX. The
+ * reading direction is the useful one when something is wrong: decodeText
+ * reads a backslash that can only have been meant for LaTeX as LaTeX and
+ * reports it, so the upper box shows what the author meant and "Correct the
+ * backslashes" rewrites the lower box from it.
+ */
+
+function encodeFormulas() {
+  const output = $('math-output');
+  const text = $('math-source').value;
+  output.replaceChildren();
+  $('math-fix').hidden = true;
+  $('math-encoded').value = text === '' ? '' : encodeText(text);
+  $('math-copy').disabled = text === '';
+
+  const { unclosed, doubled } = adviseOnText(text);
+  if (unclosed) {
+    renderMessage(output, 'warning', 'A formula has no closing $; Quizzy would show it as plain text.');
+  }
+  if (doubled) {
+    renderMessage(
+      output,
+      'warning',
+      `${doubled} has two backslashes. In this box, write formulas as in LaTeX, with one;\n` +
+        'text copied from a quiz file goes in the lower box.',
+    );
+  }
+}
+
+function decodeFormulas() {
+  const output = $('math-output');
+  const encoded = $('math-encoded').value;
+  output.replaceChildren();
+  $('math-fix').hidden = true;
+  $('math-copy').disabled = encoded.trim() === '';
+  if (encoded.trim() === '') {
+    $('math-source').value = '';
+    return;
+  }
+
+  let decoded;
+  try {
+    decoded = decodeText(encoded);
+  } catch {
+    renderMessage(
+      output,
+      'error',
+      'This is not text as a quiz file writes it. Look for\n' +
+        '  - a double quote without a backslash before it (write \\"),\n' +
+        '  - a real line break (write \\n).',
+    );
+    return;
+  }
+
+  $('math-source').value = decoded.text;
+  if (decoded.lost.length > 0) {
+    const commands = [...new Set(decoded.lost)].join(' ');
+    renderMessage(
+      output,
+      'warning',
+      `Written with one backslash: ${commands}\n` +
+        'A quiz file needs two, or the formula is shown wrongly.',
+    );
+    $('math-fix').hidden = false;
+  }
+}
+
+function fixFormulas() {
+  // Pasted with its quotes, given back with them: it goes straight back into the file.
+  const quoted = /^\s*".*"\s*$/s.test($('math-encoded').value);
+  const encoded = encodeText($('math-source').value);
+  $('math-encoded').value = quoted ? `"${encoded}"` : encoded;
+  $('math-fix').hidden = true;
+  $('math-output').replaceChildren();
+  renderMessage($('math-output'), 'ok', 'Corrected. Copy the lower box back into your quiz file.');
+}
+
+async function copyFormulas() {
+  const output = $('math-output');
+  // Keep a warning about missing backslashes in view; replace only an earlier "Copied."
+  output.querySelectorAll('.message--ok').forEach((message) => message.remove());
+  try {
+    await navigator.clipboard.writeText($('math-encoded').value);
+    renderMessage(output, 'ok', 'Copied.');
+  } catch {
+    $('math-encoded').select();
+    renderMessage(output, 'warning', 'The browser refused clipboard access — press Ctrl+C / ⌘C to copy the selection.');
+  }
+}
+
 /* --------------------------------------------------------------------- init */
 
 /**
@@ -252,5 +432,13 @@ $('validate-run').addEventListener('click', runValidation);
 $('encrypt-run').addEventListener('click', runEncryption);
 $('secret-run').addEventListener('click', runSecretGeneration);
 $('secret-copy').addEventListener('click', copySecret);
+$('code-source').addEventListener('input', encodeSource);
+$('code-language').addEventListener('change', encodeSource);
+$('code-encoded').addEventListener('input', decodeEncoded);
+$('code-copy').addEventListener('click', copyEncoded);
+$('math-source').addEventListener('input', encodeFormulas);
+$('math-encoded').addEventListener('input', decodeFormulas);
+$('math-fix').addEventListener('click', fixFormulas);
+$('math-copy').addEventListener('click', copyFormulas);
 $('iterations').textContent = PBKDF2_ITERATIONS.toLocaleString('en');
 applySecureContextState();

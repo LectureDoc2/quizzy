@@ -39,6 +39,8 @@
 
 import hljs from 'highlight.js/lib/core';
 
+import { ALIASES, PLAIN_LANGUAGES, FENCE_PATTERN, languageLabel } from './code-fence.js';
+
 import bash from 'highlight.js/lib/languages/bash';
 import c from 'highlight.js/lib/languages/c';
 import cpp from 'highlight.js/lib/languages/cpp';
@@ -71,49 +73,8 @@ for (const [name, definition] of Object.entries(LANGUAGES)) {
   hljs.registerLanguage(name, definition);
 }
 
-/**
- * Spellings a lecturer is likely to type, mapped to the grammar that handles
- * them. Everything here is an *author-facing* convenience; the canonical names
- * are the keys of LANGUAGES.
- */
-const ALIASES = new Map(Object.entries({
-  sh: 'bash',
-  shell: 'bash',
-  zsh: 'bash',
-  console: 'bash',
-  'c++': 'cpp',
-  cxx: 'cpp',
-  cc: 'cpp',
-  h: 'c',
-  hpp: 'cpp',
-  js: 'javascript',
-  mjs: 'javascript',
-  node: 'javascript',
-  ts: 'typescript',
-  tsx: 'typescript',
-  jsx: 'javascript',
-  py: 'python',
-  python3: 'python',
-  golang: 'go',
-  rs: 'rust',
-  md: 'markdown',
-  yml: 'yaml',
-  html: 'xml',
-  xhtml: 'xml',
-  svg: 'xml',
-  jsonc: 'json'
-}));
-
-/** Language labels that explicitly mean "do not highlight this". */
-const PLAIN_LANGUAGES = new Set(['text', 'plain', 'plaintext', 'txt', 'none', 'nohighlight']);
-
-/**
- * A fenced block: an opening fence at the start of a line, an optional info
- * string, the body, and a closing fence of at least the same length. An
- * unterminated fence runs to the end of the text -- the same forgiving reading
- * Markdown gives it, and the one that loses the least of the author's content.
- */
-const FENCE_PATTERN = /^([ \t]*)(`{3,})[ \t]*([^\n`]*)\n([\s\S]*?)(?:^[ \t]*\2`*[ \t]*$|(?![\s\S]))/gm;
+/* ALIASES, PLAIN_LANGUAGES and FENCE_PATTERN live in code-fence.js, which the
+   "Prepare source code" tool on the documentation page shares. */
 
 /** Escape text that will sit inside an element, never inside an attribute. */
 function escapeHtml(text) {
@@ -134,7 +95,7 @@ function escapeHtml(text) {
 function resolveLanguage(info) {
   /* Markdown allows attributes after the language ("```js {highlight=2}").
      Only the first word is the language; the rest is not ours to interpret. */
-  const label = info.trim().split(/[\s,{]/, 1)[0].toLowerCase();
+  const label = languageLabel(info);
 
   if (label === '') return { language: null, unknown: null };
   if (PLAIN_LANGUAGES.has(label)) return { language: null, unknown: null };

@@ -199,6 +199,19 @@ describe('Practice mode (server, real sockets)', () => {
     assert.strictEqual(ended.summary.score, 0);
   });
 
+  it('logs a failure while moving a game on, and keeps the server running', async (t) => {
+    const errors = t.mock.method(console, 'error', () => {});
+    t.mock.method(practiceStats, 'gameFinished', () => { throw new Error('statistics broke'); });
+    const { ws } = await startPractice('timed');
+    await waitFor(ws, 'results');
+    for (let waited = 0; errors.mock.callCount() === 0 && waited < 3000; waited += 20) await sleep(20);
+    assert.match(String(errors.mock.calls[0]?.arguments[0]), /^advancing practice game \S+ failed:/);
+    // The next student is not affected.
+    t.mock.restoreAll();
+    const next = await startPractice('timed');
+    assert.strictEqual(next.question.questionIndex, 0);
+  });
+
   it('lets the student skip the rest of the countdown', async () => {
     quizServer.setPracticeCatalog(await catalog(LONG));
     const { ws } = await startPractice();

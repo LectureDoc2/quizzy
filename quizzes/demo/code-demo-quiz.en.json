@@ -184,6 +184,20 @@
       "timeLimit": 45
     },
     {
+      "type": "multiple-choice",
+      "text": "Which UML class diagram shows this code?\n```java\nclass Shape { }\nclass Circle extends Shape { }\n```",
+      "options": [
+        "<svg viewBox='0 0 220 40' width='220' height='40' role='img' aria-label='Circle and Shape, joined by a line with a filled diamond at Shape'><rect x='2' y='7' width='64' height='26' fill='none' stroke='currentColor'/><text x='34' y='24' font-size='12' text-anchor='middle' fill='currentColor'>Circle</text><rect x='154' y='7' width='64' height='26' fill='none' stroke='currentColor'/><text x='186' y='24' font-size='12' text-anchor='middle' fill='currentColor'>Shape</text><polygon points='154,20 142,14 130,20 142,26' fill='currentColor'/><line x1='66' y1='20' x2='130' y2='20' stroke='currentColor'/></svg>",
+        "<svg viewBox='0 0 220 40' width='220' height='40' role='img' aria-label='Circle and Shape, joined by a line with a hollow triangle pointing to Shape'><rect x='2' y='7' width='64' height='26' fill='none' stroke='currentColor'/><text x='34' y='24' font-size='12' text-anchor='middle' fill='currentColor'>Circle</text><rect x='154' y='7' width='64' height='26' fill='none' stroke='currentColor'/><text x='186' y='24' font-size='12' text-anchor='middle' fill='currentColor'>Shape</text><polygon points='154,20 136,11 136,29' fill='none' stroke='currentColor'/><line x1='66' y1='20' x2='136' y2='20' stroke='currentColor'/></svg>",
+        "<svg viewBox='0 0 220 40' width='220' height='40' role='img' aria-label='Circle and Shape, joined by a line with a hollow triangle pointing to Circle'><rect x='2' y='7' width='64' height='26' fill='none' stroke='currentColor'/><text x='34' y='24' font-size='12' text-anchor='middle' fill='currentColor'>Circle</text><rect x='154' y='7' width='64' height='26' fill='none' stroke='currentColor'/><text x='186' y='24' font-size='12' text-anchor='middle' fill='currentColor'>Shape</text><polygon points='66,20 84,11 84,29' fill='none' stroke='currentColor'/><line x1='84' y1='20' x2='154' y2='20' stroke='currentColor'/></svg>",
+        "<svg viewBox='0 0 220 40' width='220' height='40' role='img' aria-label='Circle and Shape, joined by a line with an open arrowhead pointing to Shape'><rect x='2' y='7' width='64' height='26' fill='none' stroke='currentColor'/><text x='34' y='24' font-size='12' text-anchor='middle' fill='currentColor'>Circle</text><rect x='154' y='7' width='64' height='26' fill='none' stroke='currentColor'/><text x='186' y='24' font-size='12' text-anchor='middle' fill='currentColor'>Shape</text><polyline points='142,13 154,20 142,27' fill='none' stroke='currentColor'/><line x1='66' y1='20' x2='154' y2='20' stroke='currentColor'/></svg>"
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 45
+    },
+    {
       "type": "ordering",
       "text": "Order the Java data types by their value range (smallest first).",
       "options": [

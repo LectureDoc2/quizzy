@@ -2211,3 +2211,55 @@ describe('Ordering questions', () => {
     assert.ok(Array.isArray(room.currentOrder));
   });
 });
+
+/* Guards that a validated quiz and a well-behaved server never reach. They are
+   tested by putting a room into the state each guard is for. */
+describe('Room: defensive guards', () => {
+  const mcQuestion = { type: 'multiple-choice', text: 'Q', options: ['A', 'B'], correctIndices: [0], timeLimit: 5 };
+
+  it('removeParticipant of a socket it does not know returns null', () => {
+    const room = new Room('ABC123', 'token', { title: 'Test', questions: [] });
+    assert.strictEqual(room.removeParticipant({ readyState: 1 }), null);
+  });
+
+  it('a question timer that throws is logged, not passed on to the process', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const errors = t.mock.method(console, 'error', () => {});
+    const room = new Room('ABC123', 'token', { title: 'Test', questions: [mcQuestion] });
+    room.onAutoEnd = () => {};
+    room.autoEndQuestion = () => { throw new Error('half-updated room'); };
+    room.startGame();
+    assert.doesNotThrow(() => t.mock.timers.tick(5000));
+    assert.match(String(errors.mock.calls[0].arguments[0]), /auto-ending a question in room ABC123 failed/);
+  });
+
+  it('refuses an answer while no question exists at the current index', () => {
+    const room = new Room('ABC123', 'token', { title: 'Test', questions: [] });
+    room.startGame();
+    assert.strictEqual(room.state, 'question');
+    assert.strictEqual(room.validateAnswer(0).code, 'no_open_question');
+  });
+
+  it('refuses an answer to a question of a type it does not know', () => {
+    const room = new Room('ABC123', 'token', { title: 'Test', questions: [{ ...mcQuestion, type: 'essay' }] });
+    room.startGame();
+    assert.deepStrictEqual(room.validateAnswer(0),
+      { valid: false, code: 'invalid_answer', error: 'Unsupported question type' });
+    assert.strictEqual(room.getExpectedAnswer({ type: 'essay' }), null);
+  });
+
+  it('records the statistics of a question only once', () => {
+    const room = new Room('ABC123', 'token', { title: 'Test', questions: [mcQuestion] });
+    room.startGame();
+    const recorded = { questionIndex: 0 };
+    room.questionStats.push(recorded);
+    room.recordQuestionStatistics(mcQuestion, {});
+    assert.deepStrictEqual(room.questionStats, [recorded]);
+  });
+
+  it('gives up allocating a room id rather than looping forever', (t) => {
+    const manager = new RoomManager();
+    t.mock.method(manager.rooms, 'has', () => true);
+    assert.throws(() => manager.generateRoomId(), /Unable to allocate a room id/);
+  });
+});

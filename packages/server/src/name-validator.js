@@ -13,6 +13,8 @@ function loadBlacklist() {
         const blacklistPath = path.join(__dirname, 'name-blacklist.json');
         const data = JSON.parse(fs.readFileSync(blacklistPath, 'utf8'));
         blacklist = new Set(data.blacklist.map(name => name.toLowerCase()));
+    // coverage: name-blacklist.json ships next to this file; only a broken installation lacks it
+    /* node:coverage ignore next 4 */
     } catch (err) {
         console.error('Failed to load name blacklist:', err.message);
         blacklist = new Set();

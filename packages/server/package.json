@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node --test test/*.test.js",
+    "test": "node test/coverage.js",
     "test:watch": "node --test --watch test/*.test.js",
     "test:browser": "node --test test/browser/*.test.js",
     "test:all": "npm run test && npm run test:browser"

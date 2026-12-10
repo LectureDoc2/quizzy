@@ -1,0 +1,153 @@
+/**
+ * `node src/server.js` as a process: what it reads from the environment, what
+ * it logs at startup, and how it answers signals (SIGHUP reloads the practice
+ * catalog, SIGTERM flushes the practice statistics) -- and that an uncaught
+ * exception does not end it.
+ *
+ * Everything else about the server is tested in-process through
+ * createQuizServer(); this is the part that only runs when the file is the
+ * entry point. server-process-hooks.js is preloaded to plant the exceptions
+ * and to let the process exit cleanly, so that its coverage is recorded.
+ */
+import { describe, it, before, after } from 'node:test';
+import assert from 'node:assert';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { loopbackHost, originFor } from './loopback.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const SERVER = join(here, '../src/server.js');
+const HOOKS = pathToFileURL(join(here, 'server-process-hooks.js')).href;
+const host = loopbackHost();
+
+/** A port nobody listens on right now. PORT=0 would mean the default, 3000. */
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once('error', reject);
+    probe.listen(0, host, () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
+}
+
+/** Starts the server with `env` on top of a clean environment. */
+function start(env) {
+  const inherited = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
+    !/^(PORT|HOST|PRACTICE_|RENDER_|ALLOWED_ORIGINS|TRUST_PROXY|MAX_)/.test(name)));
+  const child = spawn(process.execPath, ['--import', HOOKS, SERVER], {
+    env: { ...inherited, ...env },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  child.output = { stdout: '', stderr: '' };
+  child.stdout.on('data', (chunk) => { child.output.stdout += chunk; });
+  child.stderr.on('data', (chunk) => { child.output.stderr += chunk; });
+  child.exited = new Promise((resolve) => child.once('exit', (code, signal) => resolve({ code, signal })));
+  return child;
+}
+
+/** Resolves once `stream` has printed text matching `pattern` `times` times. */
+async function printed(child, stream, pattern, { times = 1, timeoutMs = 10_000 } = {}) {
+  const global = new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`);
+  const count = () => (child.output[stream].match(global) ?? []).length;
+  for (let waited = 0; count() < times; waited += 20) {
+    if (waited > timeoutMs || child.exitCode !== null) {
+      throw new Error(`no ${pattern} on ${stream}:\n--- stdout\n${child.output.stdout}\n--- stderr\n${child.output.stderr}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
+const QUIZ = {
+  title: 'Process Quiz',
+  questions: [{ type: 'estimation', text: 'How many?', correctAnswer: 42 }]
+};
+
+describe('The server process', () => {
+  let dir;
+  before(() => {
+    dir = mkdtempSync(join(tmpdir(), 'quizzy-process-'));
+    writeFileSync(join(dir, 'quiz.json'), JSON.stringify(QUIZ));
+    writeFileSync(join(dir, 'warned.json'), JSON.stringify({
+      ...QUIZ, questions: [{ ...QUIZ.questions[0], text: '```cobol\nDISPLAY "HI".\n```' }]
+    }));
+    // Enough quizzes that a reload takes a moment: a second SIGHUP must find it running.
+    writeFileSync(join(dir, 'practice.json'), JSON.stringify({
+      quizzes: [
+        ...['one', 'two', 'three', 'four'].map((id) => ({ id, file: 'quiz.json' })),
+        { id: 'warned', file: 'warned.json' },
+        { id: 'Not Valid', file: 'quiz.json' }
+      ]
+    }));
+  });
+  after(() => rmSync(dir, { recursive: true, force: true }));
+
+  it('as deployed: bound to one host, with practice catalog and statistics, signals and all', async () => {
+    const port = await freePort();
+    const child = start({
+      PORT: String(port),
+      HOST: host,
+      PRACTICE_CATALOG: join(dir, 'practice.json'),
+      PRACTICE_STATS_DIR: join(dir, 'stats')
+    });
+    try {
+      await printed(child, 'stdout', /Quizzy backend listening on /);
+      const { stdout, stderr } = child.output;
+      assert.match(stdout, /^Quizzes are rendered in sandboxed child processes\.$/m);
+      assert.match(stdout, /: 5 quiz\(zes\) available\.$/m);
+      assert.match(stdout, /^Practice statistics are kept in .*stats\.$/m);
+      assert.match(stdout, new RegExp(`listening on ${host.replace(/[.]/g, '\\.')}:${port}\n`));
+      assert.match(stdout, /backend: bound to this host only/);
+      assert.match(stderr, /practice catalog: entry 6 \("Not Valid"\): id must be/);
+      assert.match(stderr, /practice catalog: entry 5 \("warned"\): .*cobol/);
+
+      const practice = await (await fetch(`${originFor('http', host, port)}/api/practice`)).json();
+      assert.strictEqual(practice.quizzes.length, 5);
+
+      // An exception nobody catches is logged; the lectures go on.
+      child.kill('SIGUSR2');
+      await printed(child, 'stderr', /uncaught exception -- the server is staying up: Error: planted exception/);
+      await printed(child, 'stderr', /unhandled promise rejection -- the server is staying up: Error: planted rejection/);
+      assert.strictEqual((await fetch(`${originFor('http', host, port)}/api/config`)).status, 200);
+
+      // SIGHUP reloads the catalog; a second one meanwhile does not race it.
+      child.kill('SIGHUP');
+      await printed(child, 'stdout', /SIGHUP: reloading the practice catalog\./);
+      child.kill('SIGHUP');
+      await printed(child, 'stdout', /SIGHUP: a reload of the practice catalog is already running\./);
+      await printed(child, 'stdout', /: 5 quiz\(zes\) available\./, { times: 2 });
+
+      // SIGTERM flushes the statistics and exits cleanly.
+      child.kill('SIGTERM');
+      assert.deepStrictEqual(await child.exited, { code: 0, signal: null });
+    } finally {
+      child.kill('SIGKILL');
+    }
+  });
+
+  it('as started by `pnpm dev`: every interface, no catalog, no statistics, a render service', async () => {
+    const port = await freePort();
+    const child = start({
+      PORT: String(port),
+      PRACTICE_CATALOG: join(dir, 'missing.json'),
+      RENDER_SOCKET: join(dir, 'render.sock')
+    });
+    try {
+      await printed(child, 'stdout', /Caddy \(or another reverse proxy\) should be the public entry point\./);
+      const { stdout } = child.output;
+      assert.match(stdout, /^Quizzes are rendered by the worker service at .*render\.sock\.$/m);
+      assert.match(stdout, /^No practice catalog at .*missing\.json; practice mode is off\.$/m);
+      assert.match(stdout, /^Practice statistics are off \(PRACTICE_STATS_DIR is not set\)\.$/m);
+      assert.match(stdout, new RegExp(`listening on port ${port}\n`));
+      child.kill('SIGTERM');
+      assert.deepStrictEqual(await child.exited, { code: 0, signal: null });
+    } finally {
+      child.kill('SIGKILL');
+    }
+  });
+});

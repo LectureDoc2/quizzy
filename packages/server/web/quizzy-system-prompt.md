@@ -177,11 +177,18 @@ nothing.
   `go`, `html`, `xml`, `java`, `javascript`, `json`, `markdown`, `python`,
   `rust`, `typescript`, `yaml`. Code inside a sentence or an option:
   `<code>…</code>`, with `&lt;` for `<`.
-- **Pictures**: simple inline SVG, in the text or an option. Give it a `viewBox`,
+- **Pictures**: simple inline SVG, in the text or in an option of a
+  multiple-choice or ordering question (students can pick or order pictures).
+  Not in `acceptedAnswers`, which are plain text. Give it a `viewBox`,
   a `width` and a `height`; write attributes in **single quotes**
   (`fill='none'`), so no quote needs escaping in JSON; use `currentColor` for
-  lines and text; no `<style>`, no scripts, no external images. Keep drawings
-  small: the whole file must stay under 1 MB.
+  lines and text; no `<style>`, no scripts, no external images.
+  A drawing is shown at exactly its `width` and `height`, never shrunk, and
+  students answer on phones: make it at most **290 px wide in `text`, 260 px in
+  a multiple-choice option, 140 px in an ordering option**, and at most about
+  250 px high in `text`. To shrink a drawing, lower `width` and `height` and
+  keep the `viewBox`. It counts toward its field's length (`text` at most
+  20,000 characters, an option 5,000); the whole file must stay under 1 MB.
 
   ```json
   {

@@ -275,3 +275,26 @@ describe('locateQuizMessages', () => {
     assert.deepStrictEqual(locateQuizMessages('{', ['question 1: odd.']), ['question 1: odd.']);
   });
 });
+
+describe('validateQuiz: lengths', () => {
+  const mcQuiz = (overrides = {}, question = {}) => ({
+    title: 'T',
+    ...overrides,
+    questions: [{ type: 'multiple-choice', text: 'Pick', options: ['A', 'B'], correctIndices: [0], ...question }]
+  });
+
+  it('accepts each text at its limit and refuses it one character longer', () => {
+    const { maxTitleLength, maxTextLength, maxOptionLength } = QUIZ_LIMITS;
+    assert.strictEqual(validateQuiz(mcQuiz({ title: 'x'.repeat(maxTitleLength) })).valid, true);
+    assert.deepStrictEqual(validateQuiz(mcQuiz({ title: 'x'.repeat(maxTitleLength + 1) })).errors,
+      [`title is longer than ${maxTitleLength} characters.`]);
+
+    assert.strictEqual(validateQuiz(mcQuiz({}, { text: 'x'.repeat(maxTextLength) })).valid, true);
+    assert.deepStrictEqual(validateQuiz(mcQuiz({}, { text: 'x'.repeat(maxTextLength + 1) })).errors,
+      [`question 1: text is longer than ${maxTextLength} characters.`]);
+
+    assert.strictEqual(validateQuiz(mcQuiz({}, { options: ['A', 'x'.repeat(maxOptionLength)] })).valid, true);
+    assert.deepStrictEqual(validateQuiz(mcQuiz({}, { options: ['A', 'x'.repeat(maxOptionLength + 1)] })).errors,
+      [`question 1, option 2: is longer than ${maxOptionLength} characters.`]);
+  });
+});

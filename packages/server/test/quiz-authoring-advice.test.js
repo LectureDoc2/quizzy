@@ -155,6 +155,17 @@ test('a "several answers" note on only some questions is found', () => {
   assert.deepStrictEqual(matching(quiz, /several options can be correct/), []);
 });
 
+test('the questions with the note are listed, and a long list is cut short', () => {
+  const two = [mc('One? (several answers possible)', ['a', 'b'], [0]), mc('Two? (several answers possible)', ['a', 'b'], [1]),
+    mc('Three?', ['a', 'b'], [0]), mc('Four?', ['a', 'b'], [1])];
+  assert.match(matching({ questions: two }, /several options can be correct/)[0],
+    /^Questions 1 and 2 say that several options can be correct, but the other 2 multiple-choice\s+questions do not/);
+
+  const noted = Array.from({ length: 9 }, (_, i) => mc(`Question ${i}? (several answers possible)`, ['a', 'b', 'c'], [i % 3]));
+  const [warning] = matching({ questions: [...noted, mc('Plain?', ['a', 'b', 'c'], [1])] }, /several options can be correct/);
+  assert.match(warning, /^Questions 1, 2, 3, 4, 5, 6, 7, 8, … say that several options can be correct, but the other 1 multiple-choice\s+question does not/);
+});
+
 test('the note is recognised in its usual English and German forms', () => {
   for (const note of [
     '(Select all that apply)', 'More than one answer may be correct.', 'Multiple correct answers.',

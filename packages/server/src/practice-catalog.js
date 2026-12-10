@@ -12,7 +12,7 @@ import { locateQuizMessages } from './quiz-validator.js';
  * The catalog is a JSON file the operator keeps on the Quizzy server:
  *
  *   {
- *     "resultsSeconds": 30,
+ *     "resultsSeconds": 120,
  *     "quizzes": [
  *       { "id": "germany", "category": "Geography", "file": "demo/germany-quiz.en.json",
  *         "description": "Warm-up" }
@@ -36,7 +36,7 @@ const DEFAULT_PRACTICE_CATALOG_PATH = fileURLToPath(
 );
 
 /** How long a practice results screen stays up before the game moves on. */
-const DEFAULT_RESULTS_SECONDS = 30;
+const DEFAULT_RESULTS_SECONDS = 120;
 const MAX_RESULTS_SECONDS = 600;
 
 /** Ids end up in URLs (`join.html?practice=<id>`), so they are kept plain. */

@@ -123,7 +123,7 @@ machine trusts.
   Mode" in the README). After editing the catalog, restart the backend or send it
   `kill -HUP <pid>` to make it read the catalog again.
 - **`/documentation.html`** is the documentation for quiz authors, with the
-  authoring tools (check, encrypt, generate a secret); the tools and their
+  authoring tools (check, encrypt, generate a secret, prepare source code, prepare formulas); the tools and their
   command-line counterparts are described under "Validate and Encrypt the Quiz"
   in the README. `/tools.html` only redirects there.
 
@@ -138,7 +138,7 @@ from §3 or §4. With the default `ALLOWED_ORIGINS` nothing else needs configuri
 The server package uses Node's built-in test runner:
 
 ```bash
-pnpm test                                   # unit and integration tests
+pnpm test                                   # unit and integration tests, coverage gate
 pnpm --filter ld-quiz-server test:watch     # the same, re-run on change
 pnpm test:browser                           # Playwright tests of the pages
 pnpm test:all                               # both suites
@@ -169,6 +169,28 @@ PLAYWRIGHT_CHROMIUM_PATH=/path/to/chrome pnpm test:browser
 Neither suite needs Caddy or a running backend; the tests start their own servers.
 CI (`.github/workflows/ci.yml`) runs both suites and the build on every push to
 `main` and on every pull request.
+
+### Coverage
+
+`pnpm test` runs the unit and integration tests with Node's built-in coverage
+(`packages/server/test/coverage.js`). It fails unless every line of the server
+(`packages/server/src`), of `packages/ld-quiz/src/protocol.js` and of the two
+command-line tools in `tools/` was run. The summary at the end lists the lines
+no test reached, and every line that is marked as an exception, with its reason
+(see AGENTS.md, "Keep statement coverage at 100 %"). The browser tests do not
+count towards it.
+
+```bash
+pnpm --filter ld-quiz-server exec node test/coverage.js test/rooms.test.js
+```
+
+runs only the given test files. It lists what they leave uncovered without
+failing. The full report is written to `packages/server/coverage/lcov.info`,
+which editors and `genhtml` can show line by line:
+
+```bash
+genhtml packages/server/coverage/lcov.info -o packages/server/coverage/html
+```
 
 ---
 

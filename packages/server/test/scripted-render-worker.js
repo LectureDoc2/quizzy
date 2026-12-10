@@ -57,6 +57,9 @@ switch (quiz.title) {
     pump();
     break;
   }
+  case 'complain': // says why on stderr, then replies with nonsense
+    process.stderr.write('grammar exploded\n', () => reply('<html>'));
+    break;
   case 'not-json':
     reply('<html>');
     break;

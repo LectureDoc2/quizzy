@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
+import hljs from 'highlight.js/lib/core';
 import { renderCode, renderCodeInQuestion, renderCodeInQuiz, LANGUAGES } from '../src/code-renderer.js';
 import { sanitizeHtml, sanitizeQuiz } from '../src/quiz-sanitizer.js';
 import { renderMath } from '../src/math-renderer.js';
@@ -324,5 +325,14 @@ describe('Render pipeline order', () => {
     assert.ok(question.text.includes('&lt;'), 'the < in the for-loop was not escaped');
     assert.deepStrictEqual(question.correctIndices, [0]);
     assert.strictEqual(sanitized.quiz.title, 'Mixed');
+  });
+});
+
+describe('Code Renderer: a grammar that throws', () => {
+  it('renders the block as plain text and says so', (t) => {
+    t.mock.method(hljs, 'highlight', () => { throw new Error('grammar bug'); });
+    const { text, warnings } = renderCode('```python\nx = 1 < 2\n```');
+    assert.strictEqual(text, '<pre class="quiz-code"><code class="hljs">x = 1 &lt; 2</code></pre>');
+    assert.deepStrictEqual(warnings, ['code block labelled "python" could not be highlighted; rendered as plain text']);
   });
 });

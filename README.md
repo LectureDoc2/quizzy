@@ -215,7 +215,11 @@ QUIZ_PASSWORD='the quiz password' \
 
 …or in a browser, in the tools section of
 **`https://<host>/documentation.html#tools`** (`/tools.html` redirects there),
-which does the same two things plus generating a `secret`. Both run entirely on the author's machine;
+which does the same two things plus generating a `secret` and preparing source
+code (see [Code blocks](#code-blocks)) and formulas for a question. "Prepare
+formulas" doubles the backslashes of LaTeX written as usual, and reads a quiz
+text back leniently: a command written with one backslash (`\frac`, `\sqrt`) is
+named, and the corrected string offered. Both run entirely on the author's machine;
 [ARCHITECTURE.md](ARCHITECTURE.md#authoring-runs-in-the-browser-not-on-the-server)
 explains why, and why the page needs HTTPS or `localhost`.
 
@@ -291,11 +295,20 @@ component asks of the host page.
 }
 ```
 
-- `text`: Question text. Rendered as HTML, and preprocessed on the server for
-  KaTeX math (`\(...\)`, `\[...\]`, `$...$`, `$$...$$`) and for fenced code
-  blocks — see [Code blocks](#code-blocks) below.
-- `options`: Array of strings (for multiple-choice), or for ordering 2–10
-  distinct strings **in the correct order** — participants get them shuffled
+- `text`: Question text, at most 20,000 characters. Rendered as HTML, and
+  preprocessed on the server for KaTeX math (`\(...\)`, `\[...\]`, `$...$`,
+  `$$...$$`) and for fenced code blocks — see [Code blocks](#code-blocks) below.
+- `options`: Array of 2–26 strings (for multiple-choice), or for ordering 2–10
+  distinct strings **in the correct order** — participants get them shuffled.
+  Each at most 5,000 characters, rendered as HTML like `text`.
+- Inline SVG drawings may appear in `text` and in `options` (so participants can
+  pick or order pictures), not in `acceptedAnswers`. A drawing is rendered at
+  exactly its `width` and `height` attributes; no stylesheet scales it down, so
+  one wider than the space on a phone overflows and the page scrolls sideways.
+  On a 360 px wide phone the space is about 290 px in `text`, 260 px in a
+  multiple-choice option and 140 px in an ordering option (measured on the join
+  page). A drawing counts toward the length of its field, and the whole quiz must
+  stay under 1 MB.
 - `correctIndices`: Array of zero-based indices of correct options (for multiple-choice). Single-answer questions use a one-element array, e.g. `[0]`. Multi-select questions use multiple indices, e.g. `[0, 2]`.
 - `correctAnswer`: Numeric value (for estimation)
 - `acceptedAnswers`: Array of 1–50 strings (for short-answer), each at most 200
@@ -401,6 +414,11 @@ Supported languages, by the name you write after the opening fence:
 
 HTML and XML share one grammar; `html` is an alias of `xml`, not a separate
 language.
+
+Writing the escapes by hand is tedious; "Prepare source code" in the tools
+section of `/documentation.html` turns pasted code into the finished string
+(fence, language, `\n`, `\t`, `\"`, `\\`) and reads a code block back out of an
+existing quiz text.
 
 Three rules are worth knowing before a lecture rather than during one:
 

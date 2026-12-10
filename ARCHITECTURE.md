@@ -179,8 +179,9 @@ yet. Both fields are additive, so the protocol version did not change.
 ## Authoring runs in the browser, not on the server
 
 The tools section of `/documentation.html` (the documentation for quiz
-authors; `/tools.html` redirects there) validates a quiz, encrypts one, and
-generates a `secret`. All three run in the author's tab. The API server gained no route for any of them,
+authors; `/tools.html` redirects there) validates a quiz, encrypts one,
+generates a `secret`, and turns source code and formulas into a quiz string and
+back. All five run in the author's tab. The API server gained no route for any of them,
 and that is the design rather than an omission.
 
 Validation needs only the file. Encryption needs the file **and the password** —

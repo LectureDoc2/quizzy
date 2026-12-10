@@ -496,7 +496,8 @@ function createQuizServer(options = {}) {
     ws.on('pong', () => { ws.isAlive = true; });
     ws.on('close', () => handleDisconnect(ws));
     ws.on('error', (err) => {
-      if (err.message?.includes('Payload')) {
+      // A frame over maxPayload; ws closes the socket with 1009 itself.
+      if (err.code === 'WS_ERR_UNSUPPORTED_MESSAGE_LENGTH') {
         console.warn('WebSocket payload too large');
         return;
       }
@@ -543,11 +544,13 @@ function createQuizServer(options = {}) {
     if (ws.readyState !== ws.OPEN) return false;
     try {
       ws.send(typeof payload === 'string' ? payload : JSON.stringify(payload));
-      return true;
+      // coverage: ws 8 reports a failed send to its callback; nothing a test can arrange makes it throw on an open socket
+      /* node:coverage ignore next 4 */
     } catch (err) {
       console.warn('dropping a message to a socket that went away:', err.message);
       return false;
     }
+    return true;
   }
 
   /** Give back a room slot reserved by openRoomOnce() that no room took. */
@@ -713,13 +716,9 @@ function createQuizServer(options = {}) {
     });
   }
 
+  // No size check here: the WebSocketServer's maxPayload (MAX_QUIZ_SIZE)
+  // refuses a larger frame before it becomes a message.
   function handleMessage(ws, data) {
-    const dataSize = Buffer.byteLength(data);
-    if (dataSize > MAX_QUIZ_SIZE) {
-      ws.send(JSON.stringify({ type: 'error', message: 'Quiz data exceeds maximum size of 1MB' }));
-      return;
-    }
-
     if (!withinMessageRate(ws)) {
       ws.send(JSON.stringify({ type: 'error', code: 'too_many_messages', message: 'Too many messages. Slowing you down.' }));
       ws.close();
@@ -1629,6 +1628,8 @@ function createQuizServer(options = {}) {
         ws.isAlive = false;
         ws.ping();
       });
+      // coverage: a ping to a socket that closed during this very loop; a race no test can time
+      /* node:coverage ignore next 3 */
     } catch (err) {
       console.error('heartbeat failed:', err);
     }
@@ -1781,6 +1782,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const flushPracticeStats = () => {
       try {
         practiceStatsStore.flush();
+        // coverage: flush() reports its own errors; this only catches a bug in it
+        /* node:coverage ignore next 3 */
       } catch (err) {
         console.error('flushing the practice statistics failed:', err);
       }

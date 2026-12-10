@@ -50,6 +50,12 @@ describe('sanitizeHtml', () => {
     assert.ok(html.includes('<circle r="4" />'));
   });
 
+  it('removes unbalanced and self-closing forbidden tags on their own', () => {
+    const { html, warnings } = sanitizeHtml('a<script src="x.js">b</iframe>c<embed/>d');
+    assert.strictEqual(html, 'abcd');
+    assert.deepStrictEqual(warnings, ['removed <script> element', 'removed <iframe> element', 'removed <embed> element']);
+  });
+
   it('removes javascript: URLs, including obfuscated ones', () => {
     for (const url of [
       'javascript:alert(1)',

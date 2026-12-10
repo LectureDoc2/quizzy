@@ -132,6 +132,8 @@ function packagePaths(name) {
   for (let directory = SOURCE_DIRECTORY; ; directory = dirname(directory)) {
     const candidate = join(directory, 'node_modules', name);
     if (existsSync(candidate)) return [candidate, realpathSync(candidate)];
+    // coverage: katex and highlight.js are dependencies of this package; only a broken installation lacks them
+    /* node:coverage ignore next 3 */
     if (dirname(directory) === directory) {
       throw new Error(`render sandbox: cannot locate the ${name} package`);
     }

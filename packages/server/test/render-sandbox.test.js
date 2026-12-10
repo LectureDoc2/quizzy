@@ -73,7 +73,9 @@ describe('Render sandbox', () => {
       evaluate: 'EvalError'
     });
     // macOS hands every process __CF_USER_TEXT_ENCODING; nothing of ours.
-    assert.deepStrictEqual(env.filter((name) => !name.startsWith('__CF_')), []);
+    // Node adds NODE_V8_COVERAGE to every child while `pnpm test` measures
+    // coverage, whatever `env` the spawn asked for.
+    assert.deepStrictEqual(env.filter((name) => !name.startsWith('__CF_') && name !== 'NODE_V8_COVERAGE'), []);
   });
 
   it('kills a worker that never answers, without stalling this process', async () => {
@@ -104,6 +106,13 @@ describe('Render sandbox', () => {
       });
     });
   }
+
+  it("copies the worker's stderr into the operator's log, not to the presenter", async (t) => {
+    const warnings = t.mock.method(console, 'warn', () => {});
+    const result = await scripted().prepareQuiz(quiz('complain'));
+    assert.deepStrictEqual(result.errors, ['The quiz could not be prepared for display. Please try again.']);
+    assert.match(String(warnings.mock.calls[0].arguments[0]), /worker stderr: grammar exploded/);
+  });
 
   it('carries the quiz options through to the room, and refuses anything but their values', async () => {
     const sandbox = createRenderSandbox();

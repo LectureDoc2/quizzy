@@ -106,6 +106,33 @@ describe('Practice catalog', () => {
     assert.ok(errors.every((e) => e.split('\n')[0].endsWith('skipped.')), errors.join('\n'));
   });
 
+  it('skips an entry whose description is not a string or too long', async () => {
+    const { catalog, errors } = await load({
+      quizzes: [
+        { id: 'number', description: 7, file: 'quiz.json' },
+        { id: 'long', description: 'x'.repeat(501), file: 'quiz.json' }
+      ]
+    });
+    assert.strictEqual(catalog.size, 0);
+    assert.strictEqual(errors.length, 2);
+    assert.ok(errors.every((e) => e.includes('description must be a string of at most 500 characters')), errors.join('\n'));
+  });
+
+  it('loads only the first 500 entries, and says so', async () => {
+    const { errors } = await load({ quizzes: Array(501).fill('not an object') });
+    assert.strictEqual(errors[0], 'only the first 500 of 501 quizzes are loaded.');
+    assert.strictEqual(errors.length, 1 + 500);
+  });
+
+  it('refuses a catalog that is not an object with a "quizzes" array', async () => {
+    for (const definition of [[], { quizzes: {} }, 'null']) {
+      const { catalog, errors } = await load(definition);
+      assert.strictEqual(catalog.size, 0);
+      assert.deepStrictEqual(errors.map((e) => e.replace(/^.*?: /, '')),
+        ['the catalog must be a JSON object with a "quizzes" array.']);
+    }
+  });
+
   it('refuses a quiz file outside the catalog directory', async () => {
     const { catalog, errors } = await load({
       quizzes: [

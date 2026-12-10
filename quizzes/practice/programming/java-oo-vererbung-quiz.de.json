@@ -1,6 +1,6 @@
 {
   "title": "Java – Objektorientierte Programmierung: Klassen, Objekte, Vererbung und Polymorphie (Programmierung 1 – Prof. Eichberg)",
-  "description": "Selbstlernquiz zu den Foliensätzen „Einführung in die objektorientierte Programmierung“ und „Vererbung und Polymorphie“ (Klassen, Objekte, Kapselung, Vererbung, Typkonvertierung, Polymorphie, Exceptions, abstrakte und finale Klassen, Schnittstellen, sealed). In Multiple-Choice-Fragen können beliebig viele Optionen richtig sein.",
+  "description": "Selbstlernquiz zu den Foliensätzen „Einführung in die objektorientierte Programmierung“ und „Vererbung und Polymorphie“ (Klassen, Objekte, Kapselung, Vererbung, Typkonvertierung, Polymorphie, Exceptions, abstrakte und finale Klassen, Schnittstellen, sealed).",
   "author": "Dieses Quiz wurde von Prof. Dr. Michael Eichberg mit Hilfe von Claude Opus 5.5 am 2026-12-01 erstellt. Quelle: die Foliensätze prog-java-oo/folien.de.md und prog-java-oo-inheritance/folien.de.md (Lectures-Myst).",
   "secret": "WXg5JJzlkr-FDkgFExdj9SgnvSBTOUua",
   "showCorrectAnswers": true,

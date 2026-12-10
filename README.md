@@ -73,7 +73,7 @@ A real-time, embeddable quiz application designed for integration with any HTML-
 `/practice.html` lists the quizzes the Quizzy server offers for practice,
 grouped by category. A student picks one and plays it alone: each question runs
 on its own `timeLimit` (or until they answer), the results screen shows their
-verdict for 30 seconds with a *Next question* button to skip the wait, and the
+verdict for two minutes with a *Next question* button to skip the wait, and the
 game ends with their score. There is no name to enter, no room code and no
 leaderboard. As in a lecture, the results screen says whether an answer was
 right but never what the correct answer is.
@@ -83,7 +83,7 @@ The catalog is a JSON file on the server, `quizzes/practice.json` by default
 
 ```json
 {
-  "resultsSeconds": 30,
+  "resultsSeconds": 120,
   "quizzes": [
     { "id": "germany", "category": "Geography", "file": "demo/germany-quiz.en.json",
       "description": "Capitals, rivers, mountains and states." },
@@ -100,7 +100,8 @@ The catalog is a JSON file on the server, `quizzes/practice.json` by default
 - `file` — a plain (unencrypted) quiz JSON file, relative to the catalog and
   inside its directory; subdirectories are fine.
 - `description` — optional, shown under the title.
-- `resultsSeconds` — how long each results screen stays up (default 30).
+- `resultsSeconds` — how long each results screen stays up (default 120, at
+  most 600). When it runs out the game moves on, so a game always ends.
 
 Every quiz is validated and rendered once when the catalog is loaded; an entry
 that fails is skipped and logged. List only quizzes meant for practice: students

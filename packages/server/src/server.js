@@ -198,7 +198,7 @@ const PRACTICE_STATS_FLUSH_INTERVAL_MS = 5 * 60 * 1000;
  *   is the entry point's job, so that a test server never picks up the
  *   deployment's catalog.
  * @param {number} [options.practiceResultsMs] Overrides the catalog's
- *   `resultsSeconds`, so that tests need not wait thirty seconds.
+ *   `resultsSeconds`, so that tests need not wait two minutes.
  * @param {import('./practice-stats.js').PracticeStats} [options.practiceStats]
  *   Where practice games are counted. None unless given, for the same reason
  *   as the catalog: a test server must not count into the deployment's

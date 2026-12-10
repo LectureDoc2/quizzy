@@ -15,7 +15,7 @@
     },
     {
       "type": "multiple-choice",
-      "text": "Was ist laut Folien ein <i>Citizen Developer</i>?",
+      "text": "Was ist ein <i>Citizen Developer</i>?",
       "options": [
         "Ein professioneller Programmierer, der Code in einer echten Programmiersprache schreibt",
         "Eine Person mit technischem Verständnis, die mit mächtigen Werkzeugen (z. B. KI) selbst Geschäftsanwendungen erstellt",

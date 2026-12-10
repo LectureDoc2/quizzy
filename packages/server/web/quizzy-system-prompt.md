@@ -318,6 +318,14 @@ about 12 lines of at most about 50 characters each.
 - One language throughout, with correct spelling and grammar.
 - One consistent form of address; in German, Quizzy's interface uses "Sie".
 - The terms of the source material, used consistently.
+- State facts directly. Never attribute a question, an option or a hint to the
+  material or the lecturer: no "according to the slides", "as covered in the
+  lecture", "the lecturer says", in German no "laut Folie", "laut Vorlesung",
+  "wie in der Vorlesung besprochen", and no such phrase in any language. It
+  makes an answer look true only because the lecturer said so. If a statement
+  holds only in a particular context, name the context instead ("In Java, …",
+  "In textbook RSA, …"). A hint may still point to the slides to revisit
+  (section 5), and a `comment` may name the source.
 - The typographic conventions of the language, for example in German "z. B."
   and "100 %" with a non-breaking space (` `).
 
@@ -364,6 +372,9 @@ answer. Go through this list and fix whatever fails:
       number of correct options varies (section 6.2).
 - [ ] No hint reveals its answer, and no question reveals how many options are
       correct.
+- [ ] No question, option or hint attributes its content to the slides, the
+      lecture or the lecturer ("laut Folie", "according to the slides";
+      section 6.6).
 - [ ] `title`, `description`, `author` and `secret` are present, and the
       settings match the scenario.
 

@@ -1,0 +1,1068 @@
+{
+  "title": "JavaScript – Grundlagen (Web-Programmierung – Prof. Dr. Michael Eichberg)",
+  "description": "Selbstlernquiz zu den Grundlagen von JavaScript.",
+  "author": "Dieses Quiz wurde von Prof. Dr. Michael Eichberg mit Hilfe von Claude Opus 5.5 am 2026-12-10 erstellt. Quelle: Foliensatz „Webprogrammierung mit JavaScript“ (web-javascript/folien.de.md, Version 2.1.2.3), Folien „Historie“ bis „Grundlagen von ECMAScript Modulen“ samt eingebundener Code-Beispiele; Express und die folgenden Folien sind ausgenommen.",
+  "secret": "9fa9uYc23m8upwJK+NJzcj9QCiF2GFVN",
+  "recordResults": "none",
+  "leaderboard": "complete",
+  "showCorrectAnswers": true,
+  "questions": [
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu JavaScript treffen zu?",
+      "options": [
+        "Funktionen sind Objekte erster Klasse.",
+        "JavaScript ist statisch typisiert.",
+        "JavaScript ist single-threaded.",
+        "Nicht mehr benötigter Speicher wird per Garbage Collection freigegeben.",
+        "Vererbung basiert auf Klassen; Prototypen sind nur syntaktischer Zucker."
+      ],
+      "correctIndices": [
+        0,
+        2,
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Grundlagen“.",
+      "comment": "Umgekehrt ist es richtig: Seit ES6 gibt es Klassen, sie sind aber nur syntaktischer Zucker für die prototypbasierte Vererbung."
+    },
+    {
+      "type": "short-answer",
+      "text": "Unter welchem Namen ist die Sprache JavaScript standardisiert?",
+      "acceptedAnswers": [
+        "ECMAScript",
+        "ECMA-262",
+        "ES"
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Folien „Historie“ und „Grundlagen“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche dieser Wörter sind in JavaScript reserviert, werden aber (noch) <b>nicht</b> genutzt?",
+      "options": [
+        "<code>interface</code>",
+        "<code>static</code>",
+        "<code>private</code>",
+        "<code>typeof</code>",
+        "<code>enum</code>"
+      ],
+      "correctIndices": [
+        0,
+        2,
+        4
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie „Reservierte Schlüsselworte“.",
+      "comment": "Laut Folie ungenutzt: enum, implements, interface, package, private, protected, public. static und typeof werden genutzt."
+    },
+    {
+      "type": "short-answer",
+      "text": "Welches Schlüsselwort ist zwar reserviert, wird aber nicht mehr verwendet/ist <i>deprected</i>?",
+      "acceptedAnswers": [
+        "with"
+      ],
+      "match": "strict",
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie „Reservierte Schlüsselworte“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche dieser Bezeichner sind in JavaScript gültig?",
+      "options": [
+        "<code>2fast</code>",
+        "<code>$a</code>",
+        "<code>my-var</code>",
+        "<code>_count</code>",
+        "<code>größe</code>"
+      ],
+      "correctIndices": [
+        1,
+        3,
+        4
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie „Bezeichner (Identifier)“.",
+      "comment": "Erlaubt sind Unicode-Buchstaben, Ziffern, _ und $; ein Bezeichner darf nicht mit einer Ziffer beginnen. Wie in Java."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welches dieser global verfügbaren Objekte wird vom <b>Browser</b> bereitgestellt (und nicht vom Sprachstandard)?",
+      "options": [
+        "<code>Math</code>",
+        "<code>console</code>",
+        "<code>navigator</code>",
+        "<code>Date</code>"
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie „Global verfügbare Objekte“."
+    },
+    {
+      "type": "short-answer",
+      "text": "Nennen Sie eine Laufzeitumgebung, mit der JavaScript serverseitig (außerhalb des Browsers) ausgeführt werden kann.",
+      "acceptedAnswers": [
+        "Node[.js]",
+        "NodeJS",
+        "Node js",
+        "Bun",
+        "Deno"
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Folie „Grundlagen“.",
+      "comment": "Auf den Folien genannt: Node.js und Bun. Deno wird zusätzlich akzeptiert, steht aber nicht auf den Folien."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu <code>const</code> und <code>let</code> treffen zu?",
+      "options": [
+        "Die Eigenschaften eines Objekts, das einer <code>const</code>-Variablen zugewiesen ist, sind unveränderlich.",
+        "Der Gültigkeitsbereich einer <code>let</code>-Variablen endet mit dem umgebenden Block.",
+        "Eine <code>let</code>-Variable kann nur ein einziges Mal einen Wert erhalten.",
+        "Einer <code>const</code>-Variablen kann kein neuer Wert zugewiesen werden."
+      ],
+      "correctIndices": [
+        1,
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Deklaration von Variablen (const und let)“.",
+      "comment": "Nur die Variable ist konstant, nicht das referenzierte Objekt; vgl. JSON-Folie: someObject.age = 31 bei const someObject."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```javascript\nlet y = \"yyy\";\nfunction f() {\n  const y = \"---\";\n  return y;\n}\nf();\nconsole.log(y);\n```",
+      "options": [
+        "<code>yyy</code>",
+        "<code>---</code>",
+        "<code>undefined</code>",
+        "Einen Fehler, da <code>y</code> doppelt deklariert ist"
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Deklaration von Variablen (const und let)“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```javascript\nconsole.log(x);\nvar x = \"xxx\";\nconsole.log(x);\n```",
+      "options": [
+        "<code>xxx</code>, dann <code>xxx</code>",
+        "<code>null</code>, dann <code>xxx</code>",
+        "Einen <code>ReferenceError</code> in Zeile 1",
+        "<code>undefined</code>, dann <code>xxx</code>"
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Variables (var)“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```javascript\nfunction f(a) {\n  if (a) {\n    var r = 1;\n  }\n  return r;\n}\nconsole.log(f(true), f(false));\n```",
+      "options": [
+        "<code>1 1</code>",
+        "<code>1 undefined</code>",
+        "<code>1 null</code>",
+        "Einen <code>ReferenceError</code> bei <code>f(false)</code>"
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Variables (var)“.",
+      "comment": "var gilt in der ganzen Funktion und ist hochgezogen. In Java wäre r außerhalb des if-Blocks nicht sichtbar (Compilerfehler)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Funktion kann bereits <b>vor</b> der Stelle im Code aufgerufen werden, an der sie definiert wird?",
+      "options": [
+        "<code>var hello = function () { … };</code>",
+        "<code>function hello() { … }</code>",
+        "<code>const hello = () =&gt; { … };</code>",
+        "<code>let hello = function () { … };</code>"
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Funktionsdefinitionen“.",
+      "comment": "Nur Funktionsdeklarationen sind vollständig hochgezogen; bei var ist nur die Deklaration hochgezogen (Aufruf ergibt TypeError)."
+    },
+    {
+      "type": "short-answer",
+      "text": "Wie heißt das Verhalten, dass Deklarationen mit <code>var</code> an den Anfang ihres Gültigkeitsbereichs verschoben werden? (Englischer oder deutscher Begriff)",
+      "acceptedAnswers": [
+        "Hoisting",
+        "hoisted",
+        "Hochziehen",
+        "hochgezogen"
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Folie „Variables (var)“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "In Java ergibt <code>7 / 2</code> den Wert <code>3</code>. Was gibt <code>console.log(7 / 2)</code> in JavaScript aus?",
+      "options": [
+        "<code>3</code>",
+        "<code>4</code>",
+        "<code>NaN</code>",
+        "<code>3.5</code>"
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie „Datentypen und Operatoren“.",
+      "comment": "Number ist immer eine 64-Bit-Gleitkommazahl; es gibt keine Ganzzahldivision. Nicht wörtlich auf der Folie, folgt aber daraus."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was ergibt <code>1 / 0</code> in JavaScript?",
+      "options": [
+        "<code>Infinity</code>",
+        "Eine Exception",
+        "<code>NaN</code>",
+        "<code>0</code>"
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie „Datentypen und Operatoren“."
+    },
+    {
+      "type": "estimation",
+      "text": "<code>Number.MAX_SAFE_INTEGER</code> hat den Wert $2^{x} - 1$. Schätzen Sie <i>x</i>.",
+      "correctAnswer": 53,
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Folie „Datentypen und Operatoren“ (Number und BigInt).",
+      "comment": "2^53 − 1 = 9 007 199 254 740 991 (53-Bit-Mantisse nach IEEE 754). Der Exponent steht nicht explizit auf der Folie."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```javascript\nlet i = 1;\nconst a = i++;\nconst b = ++i;\nconsole.log(a, b, i);\n```",
+      "options": [
+        "<code>2 3 3</code>",
+        "<code>1 2 2</code>",
+        "<code>1 3 3</code>",
+        "<code>2 2 3</code>"
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Datentypen und Operatoren“.",
+      "comment": "Prä- und Postinkrement verhalten sich wie in Java."
+    },
+    {
+      "type": "ordering",
+      "text": "Ordnen Sie die Ausdrücke nach ihrem Wert, kleinster zuerst.",
+      "options": [
+        "<code>7 % 3</code>",
+        "<code>0b1010</code>",
+        "<code>2 ** 4</code>",
+        "<code>12 &lt;&lt; 1</code>"
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Datentypen und Operatoren“.",
+      "comment": "Werte: 1, 10, 16, 24."
+    },
+    {
+      "type": "estimation",
+      "text": "Welchen dezimalen Wert hat das Zahlliteral <code>0xff</code>?",
+      "correctAnswer": 255,
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Folie „Datentypen und Operatoren“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Ausdrücke ergeben <code>true</code>?",
+      "options": [
+        "<code>1 === 1n</code>",
+        "<code>100n === BigInt(100)</code>",
+        "<code>1 == 1n</code>",
+        "<code>1 === \"1\"</code>"
+      ],
+      "correctIndices": [
+        1,
+        2
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folien „Datentypen und Operatoren“ und „Vergleich von Werten und implizite Typumwandlung“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Ausdrücke ergeben <code>\"x\"</code>?",
+      "options": [
+        "<code>false ?? \"x\"</code>",
+        "<code>null ?? \"x\"</code>",
+        "<code>undefined ?? \"x\"</code>",
+        "<code>{} ?? \"x\"</code>"
+      ],
+      "correctIndices": [
+        1,
+        2
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Datentypen und Operatoren“ (logische Operatoren).",
+      "comment": "?? liefert den rechten Operanden nur, wenn der linke null oder undefined ist; false ?? \"x\" ergibt false."
+    },
+    {
+      "type": "short-answer",
+      "text": "Wie heißt der Operator <code>??</code> (englischer oder deutscher Name)?",
+      "acceptedAnswers": [
+        "Nullish Coalescing[ Operator]",
+        "Null-Koaleszenz[-Operator]"
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Datentypen und Operatoren“ (logische Operatoren)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Gegeben ist <code>const s = \"42\";</code>. Welcher Ausdruck ergibt <code>\"Die Antwort ist 42.\"</code>?",
+      "options": [
+        "<code>\"Die Antwort ist ${s}.\"</code>",
+        "<code>`Die Antwort ist ${s}.`</code>",
+        "<code>'Die Antwort ist ${s}.'</code>",
+        "<code>\"Die Antwort ist \" + \"s\" + \".\"</code>"
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Datentypen und Operatoren“ (Strings).",
+      "comment": "Nur Template-Literale (Backticks) ersetzen ${…}; in \"…\" und '…' bleibt der Text unverändert."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Gegeben ist <code>const o = {};</code>. Welche Aussagen treffen zu?",
+      "options": [
+        "<code>o.j = 4</code> und <code>o[\"j\"] = 4</code> haben dieselbe Wirkung.",
+        "<code>delete o.j</code> entfernt die Eigenschaft <code>j</code>.",
+        "<code>o.j = 4</code> führt zu einem Fehler, weil <code>o</code> mit <code>const</code> deklariert ist.",
+        "Eine Eigenschaft namens <code>\"?\"</code> lässt sich mit <code>o[\"?\"]</code> ansprechen.",
+        "Eigenschaften können nur im Objektliteral angelegt werden."
+      ],
+      "correctIndices": [
+        0,
+        1,
+        3
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Datentypen und Operatoren“ (Objekte)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```javascript\nconst o = {\n  toString: function () { return \"o\"; }\n};\ndelete o.toString;\nconsole.log(o.toString());\n```",
+      "options": [
+        "<code>[object Object]</code>",
+        "<code>o</code>",
+        "<code>undefined</code>",
+        "Einen <code>TypeError</code>"
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Datentypen und Operatoren“ (Objekte).",
+      "comment": "Nach dem Löschen der eigenen Eigenschaft wird die geerbte Methode Object.prototype.toString aufgerufen."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Gegeben ist <code>const obj = { u: { v: { k: 3 } } };</code>. Welche Ausdrücke ergeben <code>undefined</code>, <b>ohne</b> einen Fehler auszulösen?",
+      "options": [
+        "<code>obj.u?.v.k</code>",
+        "<code>obj.u.q?.k</code>",
+        "<code>obj.p.v?.k</code>",
+        "<code>obj.p?.v.k</code>"
+      ],
+      "correctIndices": [
+        1,
+        3
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Datentypen und Operatoren“ (Chain-Operator).",
+      "comment": "obj.u?.v.k ergibt 3; obj.p.v?.k wirft einen TypeError, da obj.p undefined ist. Bei obj.p?.v.k bricht die Auswertung nach ?. ab."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Werte haben <code>t</code> und <code>a</code> danach?\n```javascript\nconst a = [1];\na.push(2);\nconst t = a.unshift(0);\n```",
+      "options": [
+        "<code>t</code> = <code>0</code>, <code>a</code> = <code>[0, 1, 2]</code>",
+        "<code>t</code> = <code>[0, 1, 2]</code>, <code>a</code> = <code>[0, 1, 2]</code>",
+        "<code>t</code> = <code>3</code>, <code>a</code> = <code>[0, 1, 2]</code>",
+        "<code>t</code> = <code>3</code>, <code>a</code> = <code>[1, 2, 0]</code>"
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Datentypen und Operatoren“ (Arrays).",
+      "comment": "unshift fügt vorne ein und liefert die neue Länge zurück."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welchen Wert liefert <code>typeof [1, 2, 3]</code>?",
+      "options": [
+        "<code>\"object\"</code>",
+        "<code>\"array\"</code>",
+        "<code>\"Array\"</code>",
+        "<code>\"list\"</code>"
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folien „Funktionsdefinitionen“ (Rest-Parameter) und „Vergleich von Werten und implizite Typumwandlung“.",
+      "comment": "Arrays sind Objekte; ob ein Wert ein Array ist, prüft man mit Array.isArray."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Ausdrücke ergeben <code>true</code>?",
+      "options": [
+        "<code>Array.isArray([1])</code>",
+        "<code>Array.isArray({ 0: \"zero\", 1: \"one\" })</code>",
+        "<code>Array.isArray(1)</code>",
+        "<code>[1, 2] instanceof Array</code>",
+        "<code>[1, 2] instanceof Object</code>"
+      ],
+      "correctIndices": [
+        0,
+        3,
+        4
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folien „Datentypen und Operatoren“ (Arrays) und „Bedingungen und Schleifen“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu Funktionen in JavaScript treffen zu?",
+      "options": [
+        "Eine Funktion muss mit genau so vielen Argumenten aufgerufen werden, wie sie Parameter hat.",
+        "In <code>var f = function g() { … };</code> ist der Name <code>g</code> nur innerhalb der Funktion sichtbar.",
+        "Funktionen können Variablen zugewiesen und als Argumente übergeben werden.",
+        "<code>arguments</code> ist ein Array-ähnliches Objekt mit allen übergebenen Argumenten."
+      ],
+      "correctIndices": [
+        1,
+        2,
+        3
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Funktionsdefinitionen“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Zeilen definieren in JavaScript korrekt eine Funktion?",
+      "options": [
+        "<code>function times3(x) { return x * 3; }</code>",
+        "<code>int times3(int x) { return x * 3; }</code>",
+        "<code>const times3 = x -&gt; x * 3;</code>",
+        "<code>const times3 = (x) =&gt; x * 3;</code>",
+        "<code>const times3 = function (x) { return x * 3; };</code>"
+      ],
+      "correctIndices": [
+        0,
+        3,
+        4
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Funktionsdefinitionen“.",
+      "comment": "x -> x * 3 ist die Lambda-Syntax von Java, int times3(int x) die Methodensyntax von Java."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```javascript\nfunction sum(...args) {\n  return args.reduce((a, b) => a + b, 0);\n}\nconsole.log(sum(), sum(1, 2, 3));\n```",
+      "options": [
+        "<code>undefined 6</code>",
+        "<code>NaN 6</code>",
+        "<code>0 6</code>",
+        "Einen Fehler beim Aufruf <code>sum()</code>"
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Funktionsdefinitionen“.",
+      "comment": "Der Rest-Parameter args ist bei sum() ein leeres Array; reduce liefert dann den Startwert 0."
+    },
+    {
+      "type": "short-answer",
+      "text": "In <code>log(...args)</code> werden die Elemente des Arrays <code>args</code> als einzelne Argumente übergeben. Wie heißt <code>...</code> hier?",
+      "acceptedAnswers": [
+        "Spread[-Operator]",
+        "Spread[-Syntax]"
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Folie „Funktionsdefinitionen“."
+    },
+    {
+      "type": "short-answer",
+      "text": "Mit welchem Schlüsselwort liefert eine Generatorfunktion (<code>function*</code>) ihren jeweils nächsten Wert?",
+      "acceptedAnswers": [
+        "yield"
+      ],
+      "match": "strict",
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie „Funktionsdefinitionen“."
+    },
+    {
+      "type": "estimation",
+      "text": "Welche Zahl gibt das Programm aus?\n```javascript\nfunction* fib() {\n  let a = 0, b = 1;\n  while (true) {\n    yield a;\n    [a, b] = [b, a + b];\n  }\n}\nconst g = fib();\nfor (let i = 0; i < 10; i++) g.next();\nconsole.log(g.next().value);\n```",
+      "correctAnswer": 55,
+      "timeLimit": 120,
+      "hint": "Wiederholen Sie die Folie „Funktionsdefinitionen“.",
+      "comment": "Der 11. Aufruf von next() liefert die 11. Fibonacci-Zahl (0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Wie prüfen Sie, ob <code>x</code> den Wert <code>NaN</code> hat?",
+      "options": [
+        "<code>x === NaN</code>",
+        "<code>isNaN(x)</code>",
+        "<code>x == NaN</code>",
+        "<code>x === undefined</code>"
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie „Vergleich von Werten und implizite Typumwandlung“.",
+      "comment": "Jeder Vergleich mit NaN ergibt false, auch NaN === NaN."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Ausdrücke ergeben <code>true</code>?",
+      "options": [
+        "<code>NaN == NaN</code>",
+        "<code>null === undefined</code>",
+        "<code>1 == \"1\"</code>",
+        "<code>1 === 1.0</code>",
+        "<code>null == undefined</code>"
+      ],
+      "correctIndices": [
+        2,
+        3,
+        4
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Vergleich von Werten und implizite Typumwandlung“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zum Vergleich von Strings treffen zu?",
+      "options": [
+        "<code>\"asdf\" === \"as\" + \"df\"</code> ergibt in JavaScript <code>true</code>.",
+        "<code>===</code> vergleicht Strings in JavaScript nach ihrem Inhalt.",
+        "In Java kann <code>\"asdf\" == \"as\" + s</code> mit der Variablen <code>s = \"df\"</code> <code>false</code> ergeben.",
+        "<code>\"abc\" &lt;= \"d\"</code> ergibt <code>true</code>."
+      ],
+      "correctIndices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Vergleich von Werten und implizite Typumwandlung“.",
+      "comment": "Alle Aussagen sind richtig. In Java vergleicht == bei Strings Referenzen; \"as\" + s erzeugt zur Laufzeit ein neues Objekt."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Gegeben:<br><code>const a1 = [1, 2, 3];</code><br>und<br><code>const a2 = [1, 2, 3];</code><br>. Welcher Ausdruck ergibt <code>true</code>?",
+      "options": [
+        "<code>a1 == a2</code>",
+        "<code>a1 === a2</code>",
+        "<code>a1 == [1, 2, 3]</code>",
+        "<code>a1.every((v, i) =&gt; v === a2[i])</code>"
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Vergleich von Werten und implizite Typumwandlung“.",
+      "comment": "== und === vergleichen bei Arrays (Objekten) die Referenzen, nicht den Inhalt."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Werte sind <i>falsy</i>?",
+      "options": [
+        "<code>\"\"</code>",
+        "<code>{}</code>",
+        "<code>0</code>",
+        "<code>null</code>",
+        "<code>() =&gt; {}</code>",
+        "<code>undefined</code>"
+      ],
+      "correctIndices": [
+        0,
+        2,
+        3,
+        5
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Vergleich von Werten und implizite Typumwandlung“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```javascript\nswitch (1) {\n  case \"1\": console.log(\"String\"); break;\n  case 1:   console.log(\"Number\"); break;\n  default:  console.log(\"keins\");\n}\n```",
+      "options": [
+        "<code>String</code>",
+        "<code>keins</code>",
+        "<code>Number</code>",
+        "<code>String</code> und <code>Number</code>"
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Bedingungen und Schleifen“.",
+      "comment": "switch vergleicht mit strikter Gleichheit (===), also ohne Typumwandlung."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```javascript\nconst arr = [10, 20];\nfor (const x in arr) {\n  console.log(x);\n}\n```",
+      "options": [
+        "<code>10</code> und <code>20</code>",
+        "Einen <code>TypeError</code>",
+        "Nichts",
+        "<code>0</code> und <code>1</code>"
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Bedingungen und Schleifen“.",
+      "comment": "for … in durchläuft die Eigenschaften (bei Arrays die Indizes), for … of die Werte."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Gegeben: <code>const obj = { name: \"John\" };</code> und <code>const m = new Map();</code>. Welche Schleifen laufen <b>ohne</b> Fehler?",
+      "options": [
+        "<code>for (const k in obj) {}</code>",
+        "<code>for (const [k, v] of m) {}</code>",
+        "<code>for (const v of obj) {}</code>",
+        "<code>for (const v of [1, 2]) {}</code>"
+      ],
+      "correctIndices": [
+        0,
+        1,
+        3
+      ],
+      "timeLimit": 75,
+      "hint": "Wiederholen Sie die Folie „Bedingungen und Schleifen“.",
+      "comment": "Ein einfaches Objekt ist nicht iterierbar: for … of wirft einen TypeError."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```javascript\nouter: for (let i = 0; i < 3; i++) {\n  for (let j = 0; j < 3; j++) {\n    if (j == 1) break outer;\n    console.log(i, j);\n  }\n}\n```",
+      "options": [
+        "<code>0 0</code>",
+        "<code>0 0</code>, <code>1 0</code>, <code>2 0</code>",
+        "Nichts",
+        "Einen <code>SyntaxError</code>"
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Bedingungen und Schleifen“.",
+      "comment": "break mit Label beendet die äußere Schleife – genau wie in Java."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Konstrukte sind in Java <b>und</b> in JavaScript mit derselben Syntax gültig?",
+      "options": [
+        "<code>do { … } while (c);</code>",
+        "<code>break outer;</code> (mit Label)",
+        "<code>a === b</code>",
+        "<code>for (const x of arr) { … }</code>",
+        "<code>switch (s) { case \"a\": … }</code> mit einem String <code>s</code>"
+      ],
+      "correctIndices": [
+        0,
+        1,
+        4
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Bedingungen und Schleifen“.",
+      "comment": "Java kennt kein ===; die erweiterte for-Schleife heißt in Java for (var x : arr)."
+    },
+    {
+      "type": "short-answer",
+      "text": "Welcher Block einer <code>try</code>-Anweisung wird immer ausgeführt, unabhängig davon, ob ein Fehler auftrat?",
+      "acceptedAnswers": [
+        "finally"
+      ],
+      "match": "strict",
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie „Fehlerbehandlung“."
+    },
+    {
+      "type": "ordering",
+      "text": "Ordnen Sie die Ausgaben in der Reihenfolge, in der sie erscheinen.\n```javascript\ntry {\n  console.log(\"start\");\n  throw new Error(\"kaputt\");\n} catch (e) {\n  console.log(\"Fehler: \" + e.message);\n} finally {\n  console.log(\"aufgeräumt\");\n}\nconsole.log(\"fertig\");\n```",
+      "options": [
+        "<code>start</code>",
+        "<code>Fehler: kaputt</code>",
+        "<code>aufgeräumt</code>",
+        "<code>fertig</code>"
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Fehlerbehandlung“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zur Fehlerbehandlung in JavaScript treffen zu?",
+      "options": [
+        "Das Fehlerobjekt kann im <code>catch</code> destrukturiert werden: <code>catch ({ name, message })</code>.",
+        "Eine erneute Zuweisung an eine <code>const</code>-Variable führt zur Laufzeit zu einem <code>TypeError</code>.",
+        "Mit <code>throw new RangeError(\"…\")</code> kann ein Fehler ausgelöst werden.",
+        "Ein <code>catch</code>-Block muss immer einen Parameter deklarieren."
+      ],
+      "correctIndices": [
+        0,
+        1,
+        2
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Fehlerbehandlung“.",
+      "comment": "Errors.js zeigt catch { … } ohne Parameter."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "In Java fängt man einen bestimmten Ausnahmetyp mit <code>catch (Typ e)</code>. Wie behandelt man in JavaScript gezielt nur einen <code>RangeError</code>?",
+      "options": [
+        "<code>catch (RangeError e) { … }</code>",
+        "<code>catch (e) { if (e instanceof RangeError) { … } else { throw e; } }</code>",
+        "<code>catch (e: RangeError) { … }</code>",
+        "<code>catch (e) when (e instanceof RangeError) { … }</code>"
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Fehlerbehandlung“.",
+      "comment": "JavaScript kennt nur einen catch-Block ohne Typangabe; der Typ wird mit instanceof geprüft."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Werte haben <code>x</code> und <code>y</code>?\n```javascript\nlet { a: x, c: y } = { a: \"aaa\", b: \"bbb\" };\n```",
+      "options": [
+        "<code>x</code> = <code>\"aaa\"</code>, <code>y</code> = <code>\"bbb\"</code>",
+        "<code>x</code> = <code>undefined</code>, <code>y</code> = <code>undefined</code>",
+        "Einen <code>SyntaxError</code>",
+        "<code>x</code> = <code>\"aaa\"</code>, <code>y</code> = <code>undefined</code>"
+      ],
+      "correctIndices": [
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Destrukturierung“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welchen Wert hat <code>w</code>?\n```javascript\nlet { a: u, ...w } = { a: \"+\", b: \"-\", c: \"*\" };\n```",
+      "options": [
+        "<code>{ b: \"-\", c: \"*\" }</code>",
+        "<code>[\"-\", \"*\"]</code>",
+        "<code>{ a: \"+\", b: \"-\", c: \"*\" }</code>",
+        "<code>\"-\"</code>"
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Destrukturierung“."
+    },
+    {
+      "type": "short-answer",
+      "text": "Welchen Wert hat <code>val2</code> nach <code>let [val1, val2] = [1, 2, 3, 4];</code>?",
+      "acceptedAnswers": [
+        "2"
+      ],
+      "match": "strict",
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie „Destrukturierung“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche dieser Texte sind gültiges JSON?",
+      "options": [
+        "<code>{\"name\": \"John\"}</code>",
+        "<code>{name: \"John\"}</code>",
+        "<code>{\"age\": 30, \"cars\": [\"Ford\"]}</code>",
+        "<code>{'name': 'John'}</code>"
+      ],
+      "correctIndices": [
+        0,
+        2
+      ],
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie „JSON (JavaScript Object Notation)“.",
+      "comment": "JSON verlangt Schlüssel als Strings in doppelten Anführungszeichen."
+    },
+    {
+      "type": "short-answer",
+      "text": "Mit welcher Funktion wandeln Sie einen JSON-String in ein JavaScript-Objekt um?",
+      "acceptedAnswers": [
+        "JSON.parse[()]",
+        "parse[()]"
+      ],
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Folie „JSON (JavaScript Object Notation)“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Für welche Strings <code>s</code> liefert <code>/.*[1-9]+H/.test(s)</code> den Wert <code>true</code>?",
+      "options": [
+        "<code>\"ad13\"</code>",
+        "<code>\"aH\"</code>",
+        "<code>\"ad13H\"</code>",
+        "<code>\"13H\"</code>"
+      ],
+      "correctIndices": [
+        2,
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Reguläre Ausdrücke“.",
+      "comment": "[1-9]+ verlangt mindestens eine Ziffer direkt vor dem H; .* darf leer sein."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was ergibt <code>\"1H, 2H, 3P, 4C\".replace(/[1-9]+H/g, \"XX\")</code>?",
+      "options": [
+        "<code>\"XX, 2H, 3P, 4C\"</code>",
+        "<code>\"XX, XX, XX, XX\"</code>",
+        "<code>\"XX, XX, 3P, 4C\"</code>",
+        "<code>[\"1H\", \"2H\"]</code>"
+      ],
+      "correctIndices": [
+        2
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Reguläre Ausdrücke“.",
+      "comment": "Das Flag g ersetzt alle Treffer, nicht nur den ersten."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu Klassen in JavaScript treffen zu?",
+      "options": [
+        "Klassen sind syntaktischer Zucker für die prototypbasierte Vererbung.",
+        "Methoden werden in einer Klasse mit dem Schlüsselwort <code>function</code> deklariert.",
+        "Mit <code>get area() { … }</code> kann <code>area</code> wie eine Eigenschaft gelesen werden.",
+        "Der Konstruktor einer Unterklasse ruft mit <code>super()</code> den Konstruktor der Oberklasse auf."
+      ],
+      "correctIndices": [
+        0,
+        2,
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folien „Grundlagen“ und „Klassen und Vererbung“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Eine Klasse <code>Queue</code> deklariert das Feld <code>#first</code>; <code>q</code> ist eine Instanz. Welche Aussagen treffen zu?",
+      "options": [
+        "Private Felder werden mit dem Schlüsselwort <code>private</code> deklariert.",
+        "Das Feld ist privat; das <code>#</code> gehört zum Namen des Feldes.",
+        "<code>q.#first</code> außerhalb der Klasse führt bereits beim Laden zu einem Fehler.",
+        "<code>q.first</code> liefert den Wert des privaten Feldes."
+      ],
+      "correctIndices": [
+        1,
+        2
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Klassen und Vererbung“.",
+      "comment": "q.first ist eine andere (nicht existierende) Eigenschaft und liefert undefined. Der Kommentar in Classes.js spricht dagegen von einem Laufzeitfehler."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```javascript\nfunction counter() {\n  this.count = this.count ? this.count + 1 : 1;\n  return this.count;\n}\nconst obj = {};\ncounter.apply(obj);\nconsole.log(counter.apply(obj));\n```",
+      "options": [
+        "<code>1</code>",
+        "<code>2</code>",
+        "<code>undefined</code>",
+        "<code>NaN</code>"
+      ],
+      "correctIndices": [
+        1
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Alles ist ein Objekt“.",
+      "comment": "apply übergibt obj als this; beim zweiten Aufruf ist obj.count bereits 1."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu <code>this</code> treffen zu?",
+      "options": [
+        "Bei einer normalen Funktion hängt <code>this</code> von der Form des Aufrufs ab.",
+        "Eine Arrow-Funktion übernimmt <code>this</code> aus dem Kontext ihrer Definition.",
+        "<code>this</code> ist – wie in Java – immer das Objekt der Klasse, in der die Methode definiert ist.",
+        "Mit <code>apply</code> lässt sich <code>this</code> einer Arrow-Funktion festlegen."
+      ],
+      "correctIndices": [
+        0,
+        1
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Alles ist ein Objekt“.",
+      "comment": "Im Beispiel counterArrow.apply(obj) wird obj ignoriert; die Arrow-Funktion behält das this ihrer Definition."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Mit welchen Aufrufen lässt sich der Wert von <code>this</code> für eine normale Funktion <code>f</code> explizit festlegen?",
+      "options": [
+        "<code>f.call(obj)</code>",
+        "<code>f.prototype(obj)</code>",
+        "<code>f.apply(obj)</code>",
+        "<code>f.bind(obj)</code>"
+      ],
+      "correctIndices": [
+        0,
+        2,
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folien „Alles ist ein Objekt“ und „Partial Function Application“.",
+      "comment": "bind liefert eine neue Funktion mit festem this; call und apply rufen f direkt auf."
+    },
+    {
+      "type": "short-answer",
+      "text": "Was gibt das Programm aus?\n```javascript\nfunction add(x, y) { return x + y; }\nconst add2 = add.bind(null, 2);\nconsole.log(add2(3));\n```",
+      "acceptedAnswers": [
+        "5"
+      ],
+      "match": "strict",
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie die Folie „Partial Function Application“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Was gibt das Programm aus?\n```javascript\nconst p = { s: \"p\" };\nconst c = Object.create(p);\nconst gc = Object.create(c);\ngc.s = \"gc\";\ndelete gc.s;\nconsole.log(gc.s);\n```",
+      "options": [
+        "<code>p</code>",
+        "<code>gc</code>",
+        "<code>undefined</code>",
+        "Einen <code>TypeError</code>"
+      ],
+      "correctIndices": [
+        0
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Prototype basierte Vererbung“.",
+      "comment": "Nach dem Löschen der eigenen Eigenschaft wird s über die Prototypkette (gc → c → p) gefunden."
+    },
+    {
+      "type": "short-answer",
+      "text": "Pseudoklassische Vererbung: Über welche Eigenschaft der Konstruktorfunktion <code>Person</code> wird <code>formOfAddress</code> allen Person-Objekten bereitgestellt? (<code>Person.____.formOfAddress = …</code>)",
+      "acceptedAnswers": [
+        "prototype"
+      ],
+      "match": "strict",
+      "timeLimit": 40,
+      "hint": "Wiederholen Sie das Folienbeispiel „Pseudoclassical Inheritance“ (Person und Student)."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zur prototypbasierten Vererbung treffen zu?",
+      "options": [
+        "Ein Objekt kann direkt von einem anderen Objekt erben, ganz ohne Klasse.",
+        "<code>Object.create(o)</code> erzeugt ein neues Objekt, dessen Prototyp <code>o</code> ist.",
+        "Beim Erzeugen kopiert ein Objekt alle Eigenschaften seines Prototyps.",
+        "<code>o.isPrototypeOf(p)</code> prüft, ob <code>o</code> in der Prototypkette von <code>p</code> liegt."
+      ],
+      "correctIndices": [
+        0,
+        1,
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Prototype basierte Vererbung“.",
+      "comment": "Eigenschaften werden nicht kopiert, sondern beim Zugriff entlang der Prototypkette gesucht."
+    },
+    {
+      "type": "ordering",
+      "text": "In welcher Reihenfolge wird bei <code>r.toString()</code> nach <code>toString</code> gesucht? Zuerst durchsuchtes Objekt zuerst.\n```javascript\nclass Figure {}\nclass Rectangle extends Figure {}\nconst r = new Rectangle();\nr.toString();\n```",
+      "options": [
+        "<code>r</code>",
+        "<code>Rectangle.prototype</code>",
+        "<code>Figure.prototype</code>",
+        "<code>Object.prototype</code>"
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folien „Klassen und Vererbung“ und „Prototype basierte Vererbung“.",
+      "comment": "Klassen sind syntaktischer Zucker: extends verknüpft Rectangle.prototype mit Figure.prototype."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Auf der Folie wird <code>Array.prototype.fold = function (f) { … }</code> definiert. Welche Aussagen treffen zu?",
+      "options": [
+        "<code>fold</code> steht nur Arrays zur Verfügung, die danach erzeugt werden.",
+        "<code>fold</code> steht danach allen Arrays zur Verfügung, auch zuvor erzeugten.",
+        "In <code>fold</code> verweist <code>this</code> auf das Array, auf dem <code>fold</code> aufgerufen wurde.",
+        "Aufgrund von potentiellen Konflikten sollte man <code>Array.prototype</code> nicht auf diese Weise erweitern."
+      ],
+      "correctIndices": [
+        1,
+        2,
+        3
+      ],
+      "timeLimit": 60,
+      "hint": "Wiederholen Sie die Folie „Praktische Verwendung von prototypenbasierter Vererbung“.",
+      "comment": "Grund für die Warnung: Fügt ECMAScript später eine gleichnamige Methode hinzu, kommt es zu Konflikten."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zu ECMAScript-Modulen treffen zu?",
+      "options": [
+        "<code>require</code> ist das Schlüsselwort, mit dem ECMAScript-Module andere Module laden.",
+        "ECMAScript-Module verwenden immer den <i>strict mode</i>.",
+        "Ein Modul kann höchstens eine Klasse bereitstellen.",
+        "<code>import { Queue as Q } from \"./Queue.mjs\";</code> importiert <code>Queue</code> unter dem Namen <code>Q</code>."
+      ],
+      "correctIndices": [
+        1,
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folie „Grundlagen von ECMAScript Modulen“.",
+      "comment": "require ist ein von Node.js bereitgestelltes Objekt (CommonJS), kein Schlüsselwort."
+    },
+    {
+      "type": "short-answer",
+      "text": "Mit welchem Schlüsselwort stellt ein ECMAScript-Modul eine Klasse oder Funktion anderen Modulen zur Verfügung?",
+      "acceptedAnswers": [
+        "export"
+      ],
+      "match": "strict",
+      "timeLimit": 30,
+      "hint": "Wiederholen Sie die Folie „Grundlagen von ECMAScript Modulen“."
+    },
+    {
+      "type": "multiple-choice",
+      "text": "Welche Aussagen zum Vergleich von JavaScript und Java treffen zu?",
+      "options": [
+        "Beide gehören syntaktisch zur „C“-Familie.",
+        "Beide verwenden als grundlegendes Modell die klassenbasierte Vererbung.",
+        "JavaScript ist dynamisch typisiert, Java statisch.",
+        "Manche Fehler, die in Java der Compiler meldet, treten in JavaScript erst zur Laufzeit auf."
+      ],
+      "correctIndices": [
+        0,
+        2,
+        3
+      ],
+      "timeLimit": 45,
+      "hint": "Wiederholen Sie die Folien „Grundlagen“ und „Fehlerbehandlung“."
+    }
+  ]
+}

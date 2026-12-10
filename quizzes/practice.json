@@ -77,6 +77,12 @@
       "category": "Programming",
       "file": "practice/programming/css-grundlagen-quiz.de.json",
       "description": "CSS - ausgewählte, grundlegende Konzepte (Selbstlernquiz zur Vorlesung Web-Engineering - Prof. Dr. Michael Eichberg)"
+    },
+    {
+      "id": "javascript-konzepte",
+      "category": "Programming",
+      "file": "practice/programming/javascript-grundlagen-quiz.de.json",
+      "description": "JavaScript - ausgewählte, grundlegende Konzepte (Selbstlernquiz zur Vorlesung Web-Engineering - Prof. Dr. Michael Eichberg)"
     }
   ]
 }

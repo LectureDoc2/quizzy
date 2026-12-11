@@ -319,19 +319,22 @@ component asks of the host page.
   `"int\\[\\]"`).
 - `match`: Optional, for short-answer: how an answer is compared with the
   accepted ones.
-  - `"fuzzy"` (default): ignores case, spacing, hyphens, underscores, slashes,
-    quotes and diacritics, treats `ue` like `ü`, and forgives one typo in a term
-    of eight characters or more.
+  - `"fuzzy"` (default): ignores case, quotes and diacritics, treats hyphens,
+    underscores and slashes like a space, treats `ue` like `ü`, and forgives
+    one typo in a term of eight characters or more.
   - `"strict"`: the same without the typo, for terms that differ from a wrong
     answer by a single letter (`"break"`, `"12"`).
-  - `"exact"`: only spacing is ignored; case, hyphens, slashes and quotes count.
-    For answers made of symbols (`"//"`, `"/*"`) — which the other modes reduce
-    to nothing, or to something else — and for answers whose case matters
-    (`"hashCode"`).
+  - `"exact"`: only spacing may differ; case, hyphens, slashes and quotes
+    count. For answers made of symbols (`"//"`, `"/*"`) — which the other modes
+    reduce to nothing, or to something else — and for answers whose case
+    matters (`"hashCode"`).
 
   Every mode first undoes what keyboards substitute on their own: typographic
   quotes and dashes (iOS and macOS "smart punctuation"), `…`, and no-break or
-  zero-width spaces.
+  zero-width spaces. Then leading and trailing spaces are dropped and runs of
+  spaces collapse to one; a space between two characters is kept, so `"div >
+  span"` does not accept `div>span`, nor `"Copy-Konstruktor"` `CopyKonstruktor`
+  (except as fuzzy's one typo). List both spellings if both are right.
 - `timeLimit`: Optional countdown timer in seconds
 - `hint`: Optional, per question: one short sentence telling students what to revisit, never the
   answer. Not shown yet; reserved for a future version.

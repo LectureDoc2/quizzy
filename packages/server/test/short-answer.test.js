@@ -198,6 +198,19 @@ describe('matchesAcceptedAnswer', () => {
     assert.ok(!matchesAcceptedAnswer(identifier, 'hashCod'));
   });
 
+  it('collapses spacing in every mode, but keeps a space between two characters', () => {
+    for (const match of ['fuzzy', 'strict', 'exact']) {
+      const selector = { type: 'short-answer', acceptedAnswers: ['div > span'], match };
+      assert.ok(matchesAcceptedAnswer(selector, '  div   >  span '), match);
+      assert.ok(!matchesAcceptedAnswer(selector, 'div>span'), match);
+    }
+
+    const term = { type: 'short-answer', acceptedAnswers: ['Copy-Konstruktor'], match: 'strict' };
+    assert.ok(matchesAcceptedAnswer(term, 'Copy Konstruktor'));
+    assert.ok(!matchesAcceptedAnswer(term, 'CopyKonstruktor'));
+    assert.ok(matchesAcceptedAnswer({ ...term, match: 'fuzzy' }, 'CopyKonstruktor'), 'as its one typo');
+  });
+
   it('undoes keyboard substitutions in exact mode too', () => {
     const question = { type: 'short-answer', acceptedAnswers: ['"a" -- b...'], match: 'exact' };
     // iOS smart punctuation, a pasted no-break space and a zero-width space.

@@ -116,14 +116,20 @@ nothing.
   JSON**: a literal `[` is `"\\["`, a literal `]` is `"\\]"`, and a literal `\`
   is `"\\\\"`. `int[]` is written `"int\\[\\]"`.
 - `match` (optional) sets how strictly answers are compared:
-  - `"fuzzy"` (default): ignores case, spaces, hyphens, underscores, slashes,
-    quotes and accents, treats `ue` like `ü` (and `ae`, `oe`, `ss` alike), and
-    forgives one typo in terms of 8 or more characters.
+  - `"fuzzy"` (default): ignores case, quotes and accents, treats hyphens,
+    underscores and slashes like a space, treats `ue` like `ü` (and `ae`, `oe`,
+    `ss` alike), and forgives one typo in terms of 8 or more characters.
   - `"strict"`: like fuzzy, but forgives no typo. For numbers and keywords that
     differ from a wrong answer by one letter (`"12"`, `"break"`).
-  - `"exact"`: ignores only spaces. For symbols (`"//"`, `"/*"`), which the
-    other modes reduce to nothing, and for answers whose case matters
-    (`"hashCode"`).
+  - `"exact"`: only spacing may differ (see below). For symbols (`"//"`,
+    `"/*"`), which the other modes reduce to nothing, and for answers whose
+    case matters (`"hashCode"`).
+- Spacing, in every mode: spaces at the start and end do not count, and several
+  spaces count as one. **Whether** there is a space between two characters
+  does count: `"div > span"` does not accept `div>span`, and
+  `"Copy-Konstruktor"` accepts `Copy Konstruktor` but not `CopyKonstruktor`
+  (fuzzy forgives the latter only as its one typo). If both are right, list
+  both: `["div > span", "div>span"]`.
 - Students see the expected length of the answer. An answer is never accepted
   merely for *containing* a correct one.
 
@@ -374,6 +380,8 @@ answer. Go through this list and fix whatever fails:
       Quizzy ignores any other.
 - [ ] Every `correctIndices` points at the right options after the final
       ordering of the options.
+- [ ] Every short answer that may be typed with or without a space (code,
+      symbols, compound words) lists both spellings (section 3.4).
 - [ ] The question types are mixed as in section 6.4.
 - [ ] The correct-answer positions are spread evenly (section 6.3), and the
       number of correct options varies (section 6.2).

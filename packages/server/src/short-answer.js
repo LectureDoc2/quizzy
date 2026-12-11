@@ -12,16 +12,22 @@
  * How forgiving the comparison is, the question's `match` says:
  *
  *   "fuzzy"   (the default) Case, umlauts written out ("ue" for "ü"), other
- *             diacritics, hyphens, underscores, slashes, quotes and spacing do
- *             not matter, and one typo is forgiven in a term of eight
- *             characters or more. One typo and no more, because two already
- *             turn "Encryption" into "Decryption".
+ *             diacritics and quotes do not matter, hyphens, underscores and
+ *             slashes count as a space, and one typo is forgiven in a term of
+ *             eight characters or more. One typo and no more, because two
+ *             already turn "Encryption" into "Decryption".
  *   "strict"  The same, without the typo: for terms that differ from a wrong
  *             answer by a single letter.
- *   "exact"   Only spacing does not matter; case does. For answers made of
+ *   "exact"   Only spacing may differ; case does matter. For answers made of
  *             symbols ("//", "/*") or whose case is the point ("hashCode"),
  *             which the other two modes would reduce to nothing, or to
  *             something else ("/*" to "*").
+ *
+ * Spacing, in every mode: leading and trailing spaces go and runs of spaces
+ * collapse to one, but a space between two characters stays. "div > span" is
+ * not "div>span", "int x" not "intx", and "Copy-Konstruktor" not
+ * "CopyKonstruktor" (in "fuzzy" mode the latter passes as its one typo). An
+ * author who accepts both lists both.
  *
  * Every mode first undoes what a keyboard does to text on its own -- smart
  * quotes and dashes, an ellipsis character, no-break and zero-width spaces,

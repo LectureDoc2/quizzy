@@ -327,12 +327,29 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           <table>
             <thead><tr><th><code>"match"</code></th><th>Compares</th><th>Use for</th></tr></thead>
             <tbody>
-              <tr><td><code>"fuzzy"</code> (default)</td><td>ignores case, spaces, hyphens and accents, and forgives one typo in terms of eight letters or more</td><td>most terms</td></tr>
+              <tr><td><code>"fuzzy"</code> (default)</td><td>ignores case, quotes and accents, treats hyphens and slashes like a space, and forgives one typo in terms of eight letters or more</td><td>most terms</td></tr>
               <tr><td><code>"strict"</code></td><td>the same, but forgives no typo</td><td>numbers and short keywords such as <code>break</code></td></tr>
-              <tr><td><code>"exact"</code></td><td>ignores only spaces</td><td>symbols and answers where case matters, such as <code>//</code> or <code>hashCode</code></td></tr>
+              <tr><td><code>"exact"</code></td><td>everything counts except spacing</td><td>symbols and answers where case matters, such as <code>//</code> or <code>hashCode</code></td></tr>
             </tbody>
           </table>
         </div>
+        <p>
+          In every mode, spaces at the start and end do not count, and several
+          spaces count as one. Whether there is a space at all does count:
+          <code>div &gt; span</code> is not <code>div&gt;span</code>, and
+          <code>Copy-Konstruktor</code> is <code>Copy Konstruktor</code> but not
+          <code>CopyKonstruktor</code>. If both spellings are right, list both:
+        </p>
+        <script type="application/json" class="snippet" data-kind="question" data-label="Short answer with and without spaces">
+{
+  "type": "short-answer",
+  "text": "Which CSS selector matches only the <code>span</code> elements directly inside a <code>div</code>?",
+  "acceptedAnswers": ["div > span", "div>span"],
+  "match": "exact",
+  "timeLimit": 40,
+  "hint": "Revisit the section on combinators."
+}
+        </script>
 
         <h3 id="estimation">Estimation</h3>
         <p>

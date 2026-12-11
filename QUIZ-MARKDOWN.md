@@ -239,6 +239,7 @@ that is not of this form ends the options.
 |---|---|---|---|
 | `timeLimit` | all | seconds (a non-negative number), or `none` | `timeLimit`; `none` leaves it out, so the presenter ends the question — also overriding a default from the front matter |
 | `match` | short-answer | `fuzzy`, `strict` or `exact` | `match` |
+| `ignoreSpacesAround` | short-answer | the symbols, written together (`>=`) | `ignoreSpacesAround` |
 | `answer` | estimation (required) | a number | `correctAnswer` |
 
 - **Numbers** are written like `84.5`, `-3` or `6.022e23`. Underscores between
@@ -246,7 +247,7 @@ that is not of this form ends the options.
   an error, with a hint to write `1.41`.
 - An unknown option, an option that does not apply to the question's type (for
   example `match` on an estimation question) and a repeated option are errors.
-- `timeLimit` and `match` keep their JSON names, so that the validator's
+- `timeLimit`, `match` and `ignoreSpacesAround` keep their JSON names, so that the validator's
   messages apply word for word. `answer` is shorter than `correctAnswer`, and
   the compiler checks it itself.
 
@@ -416,6 +417,10 @@ bullet markers; numbered lists are an error.
 
 - Continuation lines are an error; an accepted answer is a single line. So is an
   empty item.
+- A checkbox carried over from `{options}`, `* [ ] Berlin`, is not one here: it
+  is an optional space at the start of the answer, which the validator refuses
+  ("has an optional space "[ ]" at the start, at the end or next to a space").
+  `* [x] Berlin` would make "x" optional.
 - The validator's limits apply: 1 to 50 answers of at most 200 characters.
 
 The answers are taken raw because CommonMark would drop the backslash from `\[`
@@ -433,6 +438,7 @@ and could read `[of Methods]` as a link.
 | the body before the block | `text` |
 | `:timeLimit:` | `timeLimit` (`none`: property left out) |
 | `:match:` | `match` |
+| `:ignoreSpacesAround:` | `ignoreSpacesAround` |
 | `:answer:` | `correctAnswer` |
 | `{options}` items, multiple-choice | `options` |
 | positions of the `[x]` items | `correctIndices` (zero-based) |
@@ -443,7 +449,7 @@ The JSON is written with two-space indentation, top-level properties in the
 order `title`, `secret`, `recordResults`, `leaderboard`, `showCorrectAnswers`,
 `questions`, and question
 properties in the order `type`, `text`, `options`, `correctIndices`,
-`correctAnswer`, `acceptedAnswers`, `match`, `timeLimit`. A property appears only
+`correctAnswer`, `acceptedAnswers`, `match`, `ignoreSpacesAround`, `timeLimit`. A property appears only
 when the source sets it. A stable order keeps the diffs of compiled files
 readable.
 

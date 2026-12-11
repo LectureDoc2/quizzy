@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt } from 'crypto';
-import { answerLengths, groupAnswers, matchesAcceptedAnswer, matchOf, measuredLength, normalizeAnswer, writtenOutAnswer } from './short-answer.js';
+import { answerLengths, groupAnswers, ignoreSpacesAroundOf, matchesAcceptedAnswer, matchOf, measuredLength, normalizeAnswer, writtenOutAnswer } from './short-answer.js';
 import { invertOrder, isIdentity, isPermutation, shuffledOrder } from './ordering.js';
 
 /**
@@ -890,13 +890,14 @@ class Room {
     if (answer.length > 2 * answerLengths(question).maxLength) return null;
     // The form matching compared in: in "exact" mode "*" is not "/*".
     const match = matchOf(question);
-    const form = normalizeAnswer(answer, match);
+    const symbols = ignoreSpacesAroundOf(question);
+    const form = normalizeAnswer(answer, match, symbols);
     if (form === '') return null;
 
     const before = this.scoreQuestion(question).scores;
     let changed = false;
     for (const record of this.currentAnswers.values()) {
-      if (typeof record.answer !== 'string' || normalizeAnswer(record.answer, match) !== form) continue;
+      if (typeof record.answer !== 'string' || normalizeAnswer(record.answer, match, symbols) !== form) continue;
       if (accepted ? record.correct === true : record.acceptedByPresenter !== true) continue;
       record.correct = accepted;
       if (accepted) record.acceptedByPresenter = true;
@@ -1028,7 +1029,8 @@ class Room {
     // counted like everything else here, never attributed to anybody.
     const { groups, otherCount } = groupAnswers(this.currentAnswers.values(), {
       limit: SHORT_ANSWER_GROUPS_IN_EXPORT,
-      match: matchOf(this.getCurrentQuestion())
+      match: matchOf(this.getCurrentQuestion()),
+      ignoreSpacesAround: ignoreSpacesAroundOf(this.getCurrentQuestion())
     });
     return {
       correctCount: Array.from(results.scores.values()).filter(p => p > 0).length,

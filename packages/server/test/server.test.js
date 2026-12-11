@@ -611,6 +611,8 @@ describe('Server integration', () => {
       assert.ok(!('acceptedByPresenter' in alices.feedback));
 
       const control = await waitFor(presenter.ws, 'question_results');
+      // How the control view groups the answers; this question lists no symbols.
+      assert.strictEqual(control.ignoreSpacesAround, '');
       const bobsRow = control.answers.find((a) => a.name === 'Bob Brown');
       assert.strictEqual(bobsRow.points, 100);
       assert.strictEqual(bobsRow.acceptedByPresenter, true);

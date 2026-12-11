@@ -1467,7 +1467,7 @@ describe('Correct answers in the feedback (showCorrectAnswers)', () => {
   const QUESTIONS = [
     { type: 'multiple-choice', text: 'Q1', options: ['A', 'B', 'C'], correctIndices: [2, 0] },
     { type: 'estimation', text: 'Q2', correctAnswer: 128 },
-    { type: 'short-answer', text: 'Q3', acceptedAnswers: ['Overloading [of Methods]', 'int\\[\\]', 'Overloading of Methods'] },
+    { type: 'short-answer', text: 'Q3', acceptedAnswers: ['Overloading [of Methods]', 'int\\[\\]', 'Overloading of Methods', 'Methoden[ ]überladung'] },
     { type: 'ordering', text: 'Q4', options: ['first', 'second', 'third'] }
   ];
 
@@ -1497,9 +1497,10 @@ describe('Correct answers in the feedback (showCorrectAnswers)', () => {
     const on = { showCorrectAnswers: true };
     assert.deepStrictEqual(feedbackOn(0, on).feedback.expected, { correctIndices: [0, 2] });
     assert.deepStrictEqual(feedbackOn(1, on).feedback.expected, { correctAnswer: 128 });
-    // Optional parts written out, escapes resolved, duplicates dropped.
+    // Optional parts written out, optional spaces left out, escapes resolved,
+    // duplicates dropped.
     assert.deepStrictEqual(feedbackOn(2, on).feedback.expected, {
-      acceptedAnswers: ['Overloading of Methods', 'int[]']
+      acceptedAnswers: ['Overloading of Methods', 'int[]', 'Methodenüberladung']
     });
   });
 
@@ -1919,6 +1920,27 @@ describe('Short-answer questions', () => {
     const results = room.setAnswerAccepted(0, '*', true);
     assert.deepStrictEqual([ann, ben, cem].map((p) => results.scores.get(p.id)), [100, 100, 0]);
     assert.deepStrictEqual(room.getStatistics().questions[0].answers.map((a) => a.text).sort(), ['*', '/ *', '/*']);
+  });
+
+  it('compares, accepts and groups with the spaces around the listed symbols ignored', () => {
+    const quiz = { title: 'CSS', questions: [{
+      type: 'short-answer', text: 'Child combinator?', acceptedAnswers: ['div > span'],
+      match: 'exact', ignoreSpacesAround: '>', timeLimit: 30
+    }] };
+    const room = new Room('ABC123', 'token', quiz);
+    const [ann, ben, cem, dan] = ['Ann', 'Ben', 'Cem', 'Dan'].map((name) => room.addParticipant({ readyState: 1 }, name));
+    room.startGame();
+    room.submitAnswer(ann.id, 'div>span');
+    room.submitAnswer(ben.id, 'div >span');
+    room.submitAnswer(cem.id, 'span>div');
+    room.submitAnswer(dan.id, 'span > div');
+    assert.deepStrictEqual([ann, ben, cem, dan].map((p) => p.score), [100, 100, 0, 0]);
+
+    // Accepting one spelling accepts the others that differ only around ">".
+    const results = room.setAnswerAccepted(0, 'span >div', true);
+    assert.deepStrictEqual([ann, ben, cem, dan].map((p) => results.scores.get(p.id)), [100, 100, 100, 100]);
+    assert.deepStrictEqual(room.getStatistics().questions[0].answers.map((a) => `${a.count} ${a.text}`),
+      ['2 div>span', '2 span>div']);
   });
 
   describe('accepted by the presenter after all', () => {

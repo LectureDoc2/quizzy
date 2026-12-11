@@ -733,7 +733,7 @@ class QuizControl {
         correct: Number(a.points) > 0,
         acceptedByPresenter: a.acceptedByPresenter === true,
       })),
-      { match: msg.match },
+      { match: msg.match, ignoreSpacesAround: msg.ignoreSpacesAround },
     );
     const list = el("ol", "answer-groups");
     for (const group of groups) {

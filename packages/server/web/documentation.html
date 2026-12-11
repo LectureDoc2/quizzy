@@ -338,14 +338,45 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           spaces count as one. Whether there is a space at all does count:
           <code>div &gt; span</code> is not <code>div&gt;span</code>, and
           <code>Copy-Konstruktor</code> is <code>Copy Konstruktor</code> but not
-          <code>CopyKonstruktor</code>. If both spellings are right, list both:
+          <code>CopyKonstruktor</code>.
         </p>
-        <script type="application/json" class="snippet" data-kind="question" data-label="Short answer with and without spaces">
+        <p>
+          For one or two places, or a word that may also be written apart, an
+          optional part can be a single space, <code>[ ]</code>:
+          <code>"White[ ]space"</code> accepts both “Whitespace” and
+          “White space”. Put it between two characters. At the start, at the
+          end or next to a space it would change nothing, so the check reports
+          it as an error; literal brackets are written <code>"\\[ \\]"</code>.
+          When students are shown the correct answer, the optional space is
+          left out. Each <code>[ ]</code> doubles the number of spellings, and
+          the check warns from four in one answer on.
+        </p>
+        <script type="application/json" class="snippet" data-kind="question" data-label="Short answer with an optional space">
+{
+  "type": "short-answer",
+  "text": "What are spaces, tabs and line breaks called together?",
+  "acceptedAnswers": ["White[ ]space"],
+  "timeLimit": 30,
+  "hint": "Revisit the section on tokens."
+}
+        </script>
+        <p>
+          For code and formulas, list the symbols around which a space should
+          not count in <code>"ignoreSpacesAround"</code>, one after the other.
+          This expands nothing, however many places there are.
+          With <code>"&gt;"</code>, the answer <code>div &gt; span</code> also
+          accepts <code>div&gt;span</code>, <code>div &gt;span</code> and
+          <code>div&gt; span</code>. Other symbols are not affected:
+          <code>ls -l</code> still does not accept <code>ls-l</code> unless
+          <code>-</code> is listed. Up to 32 symbols; no letters or digits.
+        </p>
+        <script type="application/json" class="snippet" data-kind="question" data-label="Short answer, spaces around a symbol ignored">
 {
   "type": "short-answer",
   "text": "Which CSS selector matches only the <code>span</code> elements directly inside a <code>div</code>?",
-  "acceptedAnswers": ["div > span", "div>span"],
+  "acceptedAnswers": ["div > span"],
   "match": "exact",
+  "ignoreSpacesAround": ">",
   "timeLimit": 40,
   "hint": "Revisit the section on combinators."
 }

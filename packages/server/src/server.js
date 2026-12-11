@@ -3,7 +3,7 @@ import { WebSocketServer } from 'ws';
 import { createServer } from 'http';
 import { pathToFileURL } from 'url';
 import { RoomManager } from './rooms.js';
-import { matchOf } from './short-answer.js';
+import { ignoreSpacesAroundOf, matchOf } from './short-answer.js';
 // Not quiz-pipeline.js: KaTeX and highlight.js never run in this process. See
 // render-sandbox.js.
 import { createRenderSandbox, renderOptionsFromEnv } from './render-sandbox.js';
@@ -1489,6 +1489,7 @@ function createQuizServer(options = {}) {
       // How the control view groups the answers: the way they were compared.
       // The presenter's alone; participants have no use for it.
       match: matchOf(room.getCurrentQuestion()),
+      ignoreSpacesAround: ignoreSpacesAroundOf(room.getCurrentQuestion()),
       answers: Array.from(room.currentAnswers.entries()).map(([pid, data]) => {
         const p = room.getParticipantById(pid);
         return {

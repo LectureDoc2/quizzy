@@ -9,7 +9,9 @@ import {
   matchesAcceptedAnswer,
   maxLengthFor,
   measuredLength,
-  normalizeAnswer
+  normalizeAnswer,
+  optionalSpaceCount,
+  writtenOutAnswer
 } from '../src/short-answer.js';
 
 const overloading = () => ({
@@ -62,11 +64,51 @@ describe('expandAcceptedAnswer', () => {
     assert.match(expandAcceptedAnswer('"" [x]').error, /empty/);
   });
 
+  it('reads [ ] between two characters as an optional space', () => {
+    assert.deepStrictEqual(expandAcceptedAnswer('div[ ]>[ ]span'), {
+      variants: ['div>span', 'div> span', 'div >span', 'div > span'],
+      base: 'div>span'
+    });
+    assert.deepStrictEqual(expandAcceptedAnswer('Methoden[ ]überladung').variants, ['Methodenüberladung', 'Methoden überladung']);
+    // Next to an optional part, between literal brackets, several spaces wide.
+    assert.deepStrictEqual(expandAcceptedAnswer('a[ ][b]c').variants, ['ac', 'abc', 'a c', 'a bc']);
+    assert.deepStrictEqual(expandAcceptedAnswer('[a][ ]b').variants, ['b', 'ab', 'a b']);
+    assert.deepStrictEqual(expandAcceptedAnswer('a\\[[ ]i\\]').variants, ['a[i]', 'a[ i]']);
+    assert.deepStrictEqual(expandAcceptedAnswer('x[  ]y').variants, ['xy', 'x y']);
+  });
+
+  it('refuses [ ] where it would change nothing, which is likelier meant as literal brackets', () => {
+    for (const answer of ['int[ ]', '[ ]x', 'int[ ] a', 'a [ ]b', 'a[ ][ ]b', '[a ][ ]b']) {
+      assert.match(expandAcceptedAnswer(answer).error, /optional space "\[ \]" at the start, at the end or next to a space.*write \\\[ \\\]/, answer);
+    }
+    assert.match(expandAcceptedAnswer('int[]').error, /empty optional part "\[\]" .*or \[ \] for an optional space/);
+  });
+
   it('refuses too many optional parts before expanding them', () => {
     const answer = 'x' + '[ y]'.repeat(SHORT_ANSWER_LIMITS.maxOptionalParts + 1);
     assert.match(expandAcceptedAnswer(answer).error, /more than 4 optional parts/);
+    assert.match(expandAcceptedAnswer('a[ ]b[ ]c[ ]d[ ]e[ ]f').error,
+      /more than 4 optional parts; for spaces around symbols, "ignoreSpacesAround" does not multiply/);
+    assert.doesNotMatch(expandAcceptedAnswer(answer).error, /ignoreSpacesAround/);
     // 60 groups would be 2^60 variants; this must return at once.
     assert.ok(expandAcceptedAnswer('x' + '[y]'.repeat(60)).error);
+  });
+});
+
+describe('writtenOutAnswer', () => {
+  it('writes the optional parts out, but leaves an optional space out', () => {
+    assert.strictEqual(writtenOutAnswer('Overloading [of Methods]'), 'Overloading of Methods');
+    assert.strictEqual(writtenOutAnswer('Methoden[ ]überladung'), 'Methodenüberladung');
+    assert.strictEqual(writtenOutAnswer('div[ ]>[ ]span'), 'div>span');
+  });
+});
+
+describe('optionalSpaceCount', () => {
+  it('counts the [ ] of an accepted answer', () => {
+    assert.strictEqual(optionalSpaceCount('a[ ]+[ ]b[ ]*[ ]c'), 4);
+    assert.strictEqual(optionalSpaceCount('Overloading [of Methods]'), 0);
+    assert.strictEqual(optionalSpaceCount('int[ ]'), 0, 'malformed');
+    assert.strictEqual(optionalSpaceCount(42), 0, 'not a string');
   });
 });
 
@@ -123,6 +165,12 @@ describe('groupAnswers', () => {
     const texts = (match) => groupAnswers(entries, { match }).groups.map((g) => `${g.count} ${g.text}`).sort();
     assert.deepStrictEqual(texts('fuzzy'), ['2 Overloading', '3 /*']);
     assert.deepStrictEqual(texts('exact'), ['1 *', '1 / *', '1 /*', '1 Overloading', '1 overloading']);
+  });
+
+  it('groups spellings that differ only in spaces around the listed symbols', () => {
+    const selectors = ['div>span', 'div > span', 'div >span', 'div span'].map((answer) => ({ answer }));
+    const texts = groupAnswers(selectors, { match: 'exact', ignoreSpacesAround: '>' }).groups.map((g) => `${g.count} ${g.text}`);
+    assert.deepStrictEqual(texts, ['3 div>span', '1 div span']);
   });
 
   it('lists at most `limit` groups and counts the rest', () => {
@@ -209,6 +257,54 @@ describe('matchesAcceptedAnswer', () => {
     assert.ok(matchesAcceptedAnswer(term, 'Copy Konstruktor'));
     assert.ok(!matchesAcceptedAnswer(term, 'CopyKonstruktor'));
     assert.ok(matchesAcceptedAnswer({ ...term, match: 'fuzzy' }, 'CopyKonstruktor'), 'as its one typo');
+  });
+
+  it('accepts both spellings of an optional space, in every mode', () => {
+    for (const match of ['fuzzy', 'strict', 'exact']) {
+      const compound = { type: 'short-answer', acceptedAnswers: ['Methoden[ ]überladung'], match };
+      assert.ok(matchesAcceptedAnswer(compound, 'Methodenüberladung'), match);
+      assert.ok(matchesAcceptedAnswer(compound, 'Methoden überladung'), match);
+      const selector = { type: 'short-answer', acceptedAnswers: ['div[ ]>[ ]span'], match };
+      for (const answer of ['div>span', 'div >span', 'div> span', 'div > span']) {
+        assert.ok(matchesAcceptedAnswer(selector, answer), `${match}: ${answer}`);
+      }
+    }
+  });
+
+  it('ignores spaces around the symbols the question lists, in every mode', () => {
+    for (const match of ['fuzzy', 'strict', 'exact']) {
+      const selector = { type: 'short-answer', acceptedAnswers: ['div > span'], match, ignoreSpacesAround: '>' };
+      for (const answer of ['div>span', 'div >span', 'div> span', 'div > span', ' div  >   span ']) {
+        assert.ok(matchesAcceptedAnswer(selector, answer), `${match}: ${answer}`);
+      }
+      assert.ok(!matchesAcceptedAnswer(selector, 'span>div'), match);
+    }
+
+    // Only around the listed symbols: "-" is not one of them.
+    const command = { type: 'short-answer', acceptedAnswers: ['ls -l | wc'], match: 'exact', ignoreSpacesAround: '|' };
+    assert.ok(matchesAcceptedAnswer(command, 'ls -l|wc'));
+    assert.ok(!matchesAcceptedAnswer(command, 'ls-l | wc'));
+
+    // A space between two symbols goes too, and so does one before a symbol.
+    // Literal brackets are escaped: unescaped, they would mark optional parts.
+    const code = { type: 'short-answer', acceptedAnswers: ['a\\[i\\] = b\\[j\\] + 1'], match: 'exact', ignoreSpacesAround: '[]=+' };
+    assert.ok(matchesAcceptedAnswer(code, 'a [ i ]=b[j]+ 1'));
+    assert.ok(!matchesAcceptedAnswer(code, 'a[i] = b[j] + 2'));
+  });
+
+  it('reads a listed dash the way it reads the answers', () => {
+    // cleanUp() turns the en dash into "-", in the list as in the answers.
+    const question = { type: 'short-answer', acceptedAnswers: ['x - y'], match: 'exact', ignoreSpacesAround: '\u2013' };
+    assert.ok(matchesAcceptedAnswer(question, 'x-y'));
+    assert.ok(matchesAcceptedAnswer(question, 'x \u2013y'));
+  });
+
+  it('leaves room in maxLength for the spaces a participant may put around the symbols', () => {
+    const question = { type: 'short-answer', acceptedAnswers: ['a=b'], match: 'exact', ignoreSpacesAround: '=' };
+    // "a = b" measures 5; ten percent more, at least one.
+    assert.strictEqual(answerLengths(question).maxLength, 6);
+    assert.deepStrictEqual(answerLengths(question).answerLength, { min: 3, max: 3 });
+    assert.strictEqual(answerLengths({ ...question, ignoreSpacesAround: undefined }).maxLength, 4);
   });
 
   it('undoes keyboard substitutions in exact mode too', () => {

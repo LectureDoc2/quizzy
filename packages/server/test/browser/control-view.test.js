@@ -286,6 +286,36 @@ describe('Control view rendering (browser)', () => {
     await page.close();
   });
 
+  it('groups short answers with the spaces around the listed symbols ignored', async () => {
+    const { page } = await openControlPage();
+    await page.evaluate(() => {
+      window.__push({
+        type: 'game_started',
+        questionIndex: 0,
+        question: { type: 'short-answer', text: 'Child combinator?', acceptedAnswers: ['div > span'] }
+      });
+      window.__push({
+        type: 'question_results',
+        questionIndex: 0,
+        match: 'exact',
+        ignoreSpacesAround: '>',
+        answers: [
+          { participantId: 'p1', name: 'Alice', answer: 'div>span', points: 100 },
+          { participantId: 'p2', name: 'Bob', answer: 'div > span', points: 100 },
+          { participantId: 'p3', name: 'Carol', answer: 'div>span', points: 100 },
+          { participantId: 'p4', name: 'Dave', answer: 'div span', points: 0 }
+        ],
+        leaderboard: []
+      });
+    });
+    await page.waitForTimeout(200);
+
+    const groups = await page.evaluate(() => [...document.querySelectorAll('.answer-group')].map((n) =>
+      `${n.querySelector('.answer-group__count').textContent} ${n.querySelector('.answer-group__text').textContent}`));
+    assert.deepStrictEqual(groups, ['3× div>span', '1× div span']);
+    await page.close();
+  });
+
   it('lets the presenter accept a wrong group, and take that back, until the quiz moves on', async () => {
     const { page } = await openControlPage();
     const results = (acceptedByPresenter) => ({

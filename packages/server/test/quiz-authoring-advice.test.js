@@ -109,6 +109,16 @@ test('a property of another question type is called that, not a typo', () => {
   assert.ok(warnings.some((w) => /question 6: options belongs to multiple-choice and ordering/.test(w)));
 });
 
+test('ignoreSpacesAround is a property of short-answer questions', () => {
+  const quiz = { questions: [
+    short('Child combinator?', ['div > span'], { match: 'exact', ignoreSpacesAround: '>' }),
+    mc('Which?', ['a', 'b'], [0], { ignoreSpacesAround: '>' })
+  ] };
+  const warnings = advice(quiz).filter((w) => /ignoreSpacesAround/.test(w));
+  assert.strictEqual(warnings.length, 1);
+  assert.match(warnings[0], /question 2: ignoreSpacesAround belongs to short-answer questions/);
+});
+
 test('a property with no likely meaning points to comment', () => {
   const quiz = goodQuiz();
   quiz.questions[0].explanation = 'Because.';
@@ -247,6 +257,20 @@ test('a hint that contains the answer is found', () => {
   quiz.questions[2].options = ['RSA', 'SHA-256', 'Advanced Encryption Standard'];
   quiz.questions[2].hint = 'Revisit the Advanced Encryption Standard.';
   assert.match(matching(quiz, /hint contains the answer/)[0], /question 3: hint/);
+});
+
+test('more than three optional spaces in one answer are pointed to ignoreSpacesAround', () => {
+  const quiz = goodQuiz();
+  quiz.questions[4] = short('Write the sum.', ['a+b', 'a[ ]+[ ]b[ ]*[ ]c-d'], { match: 'exact' });
+  assert.deepStrictEqual(validateQuiz(quiz).errors, []);
+  const source = JSON.stringify(quiz, null, 2);
+  const [warning, ...more] = matching(quiz, /optional spaces/, source);
+  assert.deepStrictEqual(more, []);
+  assert.match(warning, /^line \d+: question 5, accepted answer 2: "a\[ \]\+.*" has 4 optional spaces "\[ \]", which expand to 16 spellings/);
+  assert.match(warning, /"ignoreSpacesAround" \(for example ">="\) does the same without expanding anything/);
+
+  quiz.questions[4] = short('Write the sum.', ['a[ ]+[ ]b[ ]*c-d'], { match: 'exact' });
+  assert.deepStrictEqual(matching(quiz, /optional spaces/), [], 'three are fine');
 });
 
 test('a hint that names the topic, wrong options included, is fine', () => {

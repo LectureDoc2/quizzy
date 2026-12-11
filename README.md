@@ -316,7 +316,12 @@ component asks of the host page.
   optional: `"Overloading [of Methods]"` accepts "Overloading" and "Overloading
   of Methods". At most 4 optional parts per answer, 256 spellings per question;
   brackets cannot be nested. Write `\[` and `\]` for literal brackets (in JSON:
-  `"int\\[\\]"`).
+  `"int\\[\\]"`). `[ ]` is an optional space: `"Methoden[ ]überladung"` accepts
+  "Methodenüberladung" and "Methoden überladung". It must stand between two
+  characters that are not spaces; anywhere else it would change nothing and is
+  an error, since it is likelier meant as literal brackets (`"int\\[ \\]"`). Shown
+  to participants left out. Each `[ ]` doubles the spellings; the authoring
+  check warns from four in one answer on.
 - `match`: Optional, for short-answer: how an answer is compared with the
   accepted ones.
   - `"fuzzy"` (default): ignores case, quotes and diacritics, treats hyphens,
@@ -334,7 +339,15 @@ component asks of the host page.
   zero-width spaces. Then leading and trailing spaces are dropped and runs of
   spaces collapse to one; a space between two characters is kept, so `"div >
   span"` does not accept `div>span`, nor `"Copy-Konstruktor"` `CopyKonstruktor`
-  (except as fuzzy's one typo). List both spellings if both are right.
+  (except as fuzzy's one typo), unless `ignoreSpacesAround` lists `>` or the
+  answer is written `"div[ ]>[ ]span"`.
+- `ignoreSpacesAround`: Optional, for short-answer: the symbols around which a
+  space does not count, in one string (`">"`, `"[]=+"`). With `">"`, `"div >
+  span"` also accepts `div>span`, `div >span` and `div> span`; other symbols
+  are not affected, so `"ls -l"` still rejects `ls-l`. Applied to the accepted
+  answers and the input alike, so nothing is expanded. At most 32 symbols; no
+  letters, digits or spaces. Participants are never sent the list. For code and
+  formulas; `[ ]` suits one or two places and compound words.
 - `timeLimit`: Optional countdown timer in seconds
 - `hint`: Optional, per question: one short sentence telling students what to revisit, never the
   answer. Not shown yet; reserved for a future version.

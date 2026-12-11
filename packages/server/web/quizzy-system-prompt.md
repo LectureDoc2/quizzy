@@ -112,6 +112,12 @@ nothing.
 - A part in square brackets is **optional**: `"Overloading [of Methods]"`
   accepts "Overloading" and "Overloading of Methods". At most 4 optional parts
   per answer, no nesting, at most 256 spellings per question in total.
+- `[ ]` is an **optional space**: `"Methoden[ ]überladung"` accepts
+  "Methodenüberladung" and "Methoden überladung". Only between two characters
+  that are not spaces; at the start, at the end or next to a space it is an
+  error (for literal brackets write `"\\[ \\]"`). When students are shown the
+  correct answer, an optional space is left out. Each `[ ]` doubles the
+  spellings; Quizzy's check warns from four `[ ]` in one answer on.
 - Literal brackets and backslashes are escaped for this syntax **and again for
   JSON**: a literal `[` is `"\\["`, a literal `]` is `"\\]"`, and a literal `\`
   is `"\\\\"`. `int[]` is written `"int\\[\\]"`.
@@ -128,8 +134,16 @@ nothing.
   spaces count as one. **Whether** there is a space between two characters
   does count: `"div > span"` does not accept `div>span`, and
   `"Copy-Konstruktor"` accepts `Copy Konstruktor` but not `CopyKonstruktor`
-  (fuzzy forgives the latter only as its one typo). If both are right, list
-  both: `["div > span", "div>span"]`.
+  (fuzzy forgives the latter only as its one typo).
+- `ignoreSpacesAround` (optional): the symbols around which a space does not
+  count, written one after the other in one string. With
+  `"ignoreSpacesAround": ">"`, the answer `"div > span"` also accepts
+  `div>span`, `div >span` and `div> span`. With `"=+"`, `"x = y + 1"` also
+  accepts `x=y+1`. Only the listed symbols are affected: `"ls -l"` still does
+  not accept `ls-l` unless `-` is listed. At most 32 symbols; no letters,
+  digits or spaces. It expands nothing, so use it for code and formulas;
+  use `[ ]` for one or two places and for compound words, and not both for the
+  same place.
 - Students see the expected length of the answer. An answer is never accepted
   merely for *containing* a correct one.
 
@@ -347,9 +361,12 @@ about 12 lines of at most about 50 characters each.
 - **Short answer**: only for answers that are clearly defined. List the
   synonyms, abbreviations, singular and plural, and the other language if the
   course uses both (for example English and German terms). Use
-  `[optional parts]`. Choose `match` deliberately. For code answers, list the
-  spacing variants (`a[a.length-1]`, `a[a.length - 1]`); a literal may be
-  accepted with and without its quotes.
+  `[optional parts]`, and `[ ]` for a compound word that may also be written
+  apart. Choose `match` deliberately. For code answers, set
+  `ignoreSpacesAround` to the operators and brackets around which students may
+  or may not put a space (`"ignoreSpacesAround": "[]-"` for
+  `"a\\[a.length - 1\\]"`); a literal may be accepted with and without its
+  quotes.
 - **Ordering**: 3 to 6 short, distinct items with exactly one correct order.
   Name the criterion and the direction ("smallest first").
 - **Estimation**: a quantity with a clear unit and reference date. Avoid years
@@ -380,8 +397,11 @@ answer. Go through this list and fix whatever fails:
       Quizzy ignores any other.
 - [ ] Every `correctIndices` points at the right options after the final
       ordering of the options.
-- [ ] Every short answer that may be typed with or without a space (code,
-      symbols, compound words) lists both spellings (section 3.4).
+- [ ] Every short answer that may be typed with or without a space next to a
+      symbol (code, formulas) sets `ignoreSpacesAround` (section 3.4); a
+      compound word that may be written apart has a `[ ]`.
+- [ ] No `[ ]` stands at the start, at the end or next to a space, and none is
+      meant as literal brackets (`"\\[ \\]"`).
 - [ ] The question types are mixed as in section 6.4.
 - [ ] The correct-answer positions are spread evenly (section 6.3), and the
       number of correct options varies (section 6.2).

@@ -35,6 +35,14 @@ describe('validateQuiz: short-answer questions', () => {
     assert.match(errors[1], /accepted answer 3 "a \[b" has a "\["/);
   });
 
+  it('accepts an optional space between two characters, and names one that changes nothing', () => {
+    assert.deepStrictEqual(validateQuiz(quizWith({ acceptedAnswers: ['div[ ]>[ ]span'], match: 'exact' })).errors, []);
+    assert.match(
+      validateQuiz(quizWith({ acceptedAnswers: ['ok', 'int[ ] a'] })).errors[0],
+      /accepted answer 2 "int\[ \] a" has an optional space .* \(write \\\[ \\\] for literal brackets\)/
+    );
+  });
+
   it('rejects an answer that is nothing but optional parts', () => {
     assert.match(validateQuiz(quizWith({ acceptedAnswers: ['[Overloading]'] })).errors[0], /is empty/);
   });
@@ -68,6 +76,28 @@ describe('validateQuiz: short-answer questions', () => {
         /fuzzy was replaced by match: write "match": "strict"/
       );
     }
+  });
+
+  it('takes ignoreSpacesAround as a short list of symbols', () => {
+    assert.deepStrictEqual(
+      validateQuiz(quizWith({ acceptedAnswers: ['a[i] = 1'], ignoreSpacesAround: '[]=' })).errors, []);
+    for (const [ignoreSpacesAround, error] of [
+      [true, /ignoreSpacesAround must be a string of the symbols/],
+      ['', /ignoreSpacesAround must be a string of the symbols/],
+      ['<>'.repeat(17), /ignoreSpacesAround lists more than 32 symbols/],
+      ['=a', /ignoreSpacesAround may only list symbols, no letters, digits or spaces/],
+      ['= +', /ignoreSpacesAround may only list symbols/],
+      ['1', /ignoreSpacesAround may only list symbols/]
+    ]) {
+      assert.match(validateQuiz(quizWith({ acceptedAnswers: ['x'], ignoreSpacesAround })).errors[0], error);
+    }
+  });
+
+  it('refuses ignoreSpacesAround on a question that is not a short answer', () => {
+    const quiz = { title: 'T', questions: [
+      { type: 'ordering', text: 'Q', options: ['a', 'b'], ignoreSpacesAround: '>' }
+    ] };
+    assert.match(validateQuiz(quiz).errors[0], /ignoreSpacesAround only applies to short-answer questions/);
   });
 
   it('refuses match on a question that is not a short answer', () => {

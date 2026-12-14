@@ -257,7 +257,8 @@ component asks of the host page.
 5. Use the control window to start rounds, end rounds, and advance questions
 
 A room stays open while anybody is connected, the control window included, but
-never longer than 12 hours after it was opened, even mid-quiz. With nobody
+never longer than 12 hours after it was opened, even mid-quiz (the control window
+shows the time left next to the room code). With nobody
 connected, a running room is kept for 90 minutes (starting the quiz again under
 the same presenter name reattaches), an ended one for
 `ENDED_ROOM_RETENTION_MINUTES` (default 15). Download the results before the

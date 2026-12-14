@@ -706,6 +706,14 @@ describe('Room expiry', () => {
     assert.strictEqual(room.isExpired(room.createdAt + ABSOLUTE_ROOM_TTL_MS), true);
   });
 
+  it('says how long until it closes at the latest', () => {
+    const { room } = roomWith('question');
+    assert.strictEqual(room.closesInMs(room.createdAt), ABSOLUTE_ROOM_TTL_MS);
+    assert.strictEqual(room.closesInMs(room.createdAt + 90 * 60_000), ABSOLUTE_ROOM_TTL_MS - 90 * 60_000);
+    assert.strictEqual(room.closesInMs(room.createdAt + ABSOLUTE_ROOM_TTL_MS + 1), 0, 'never negative');
+    assert.ok(room.closesInMs() <= ABSOLUTE_ROOM_TTL_MS);
+  });
+
   it('sweep removes exactly the expired rooms and frees the presenter token', () => {
     const manager = new RoomManager();
     const { room: stale } = manager.openRoom('stale', { title: 'Q', questions: [] });

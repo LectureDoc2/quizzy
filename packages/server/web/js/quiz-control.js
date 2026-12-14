@@ -96,6 +96,9 @@ class QuizControl {
     // null when no question is open or it has no limit.
     this.questionDeadline = null;
     this.countdown = null;
+    // When the room closes at the latest, by this page's clock.
+    this.roomDeadline = null;
+    this.roomCountdown = null;
   }
 
   /** The quiz's options, as the server applies them. */
@@ -201,6 +204,8 @@ class QuizControl {
         this.setDeadline(msg.timeRemainingMs);
         this.state = "control";
         this.renderControl();
+        this.updateAnswerCount(msg.answerCount || 0, msg.participantCount);
+        this.setRoomDeadline(msg.closesInMs);
         // Which of the people on the board are away right now; the board
         // itself does not say, because participants receive it too.
         this.ws.send(JSON.stringify({ type: "get_participants" }));
@@ -216,6 +221,7 @@ class QuizControl {
         this.roomState.currentQuestionIndex = msg.questionIndex;
         this.currentQuestion = msg.question || null;
         this.setDeadline(msg.timeRemainingMs);
+        this.updateAnswerCount(0, this.roomState.participantCount);
         this.updateControlUI();
         this.renderCurrentQuestion();
         break;
@@ -225,6 +231,9 @@ class QuizControl {
         this.roomState.currentQuestionIndex = msg.questionIndex;
         this.currentQuestion = msg.question || null;
         this.setDeadline(msg.timeRemainingMs);
+        // Nobody has answered the new question yet; the previous question's
+        // count would otherwise stay until the first answer arrives.
+        this.updateAnswerCount(0, this.roomState.participantCount);
         this.updateControlUI();
         this.renderCurrentQuestion();
         break;
@@ -305,7 +314,7 @@ class QuizControl {
         <div class="control__header">
           <h2 id="quiz-title"></h2>
           <div class="room-info">
-            <span id="room-label"></span>
+            <span><span id="room-label"></span> <span id="room-lifetime" class="room-info__lifetime"></span></span>
             <span class="participant-count">Participants: <span id="participants"></span><span id="participants-reconnecting" class="participant-count__reconnecting"></span></span>
           </div>
         </div>
@@ -610,6 +619,42 @@ class QuizControl {
       this.countdown = setInterval(() => this.renderQuestionTime(), 250);
     }
     this.renderQuestionTime();
+  }
+
+  /**
+   * Start counting down the time until the room closes.
+   *
+   * @param {unknown} closesInMs what the server says is left
+   */
+  setRoomDeadline(closesInMs) {
+    clearInterval(this.roomCountdown);
+    this.roomCountdown = null;
+    const ms = Number(closesInMs);
+    this.roomDeadline = closesInMs !== null && closesInMs !== undefined && Number.isFinite(ms)
+      ? Date.now() + Math.max(0, ms)
+      : null;
+    if (this.roomDeadline !== null) {
+      this.roomCountdown = setInterval(() => this.renderRoomLifetime(), 15_000);
+    }
+    this.renderRoomLifetime();
+  }
+
+  /**
+   * "(Lifetime left: 11 h 58 min)" after the room code: when the room closes
+   * at the latest, taking the results with it. Rounded down, so it never
+   * promises more time than there is.
+   */
+  renderRoomLifetime() {
+    const lifetime = document.getElementById("room-lifetime");
+    if (!lifetime) return;
+    if (this.roomDeadline === null) {
+      lifetime.textContent = "";
+      return;
+    }
+    const minutes = Math.floor(Math.max(0, this.roomDeadline - Date.now()) / 60_000);
+    lifetime.textContent = `(Lifetime left: ${Math.floor(minutes / 60)} h ${minutes % 60} min)`;
+    lifetime.title = "The room closes after this time at the latest, even during the quiz. " +
+      "Download the results before then.";
   }
 
   /**

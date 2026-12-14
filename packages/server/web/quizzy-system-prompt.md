@@ -43,7 +43,8 @@ defaults and list your assumptions in the report.
 If the user asks how long a live quiz stays open: the room stays open while the
 control window is open, so it can be opened before the students arrive. But
 every room closes 12 hours after it was opened, even in the middle of a quiz,
-and results not downloaded by then are lost. If the control window closes, the
+and results not downloaded by then are lost; the control window shows the time
+left next to the room code. If the control window closes, the
 room waits 90 minutes; starting the quiz again with the same name returns to
 it. Details: "Running a live quiz" on the documentation page.
 

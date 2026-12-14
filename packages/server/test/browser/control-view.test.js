@@ -162,6 +162,32 @@ describe('Control view rendering (browser)', () => {
     });
   });
 
+  it('shows how long until the room closes, rounded down', async () => {
+    const { page } = await openControlPage({ closesInMs: (11 * 60 + 58) * 60_000 + 59_000 });
+    const lifetime = () => page.evaluate(() => document.getElementById('room-lifetime').textContent);
+    assert.strictEqual(await lifetime(), '(Lifetime left: 11 h 58 min)');
+    await page.evaluate(() => window.__push({
+      type: 'control_connected', roomId: 'ROOM01', state: 'results', quizTitle: 'Quiz',
+      totalQuestions: 2, currentQuestionIndex: 0, question: null, participantCount: 1, leaderboard: [],
+      closesInMs: 59_000
+    }));
+    assert.strictEqual(await lifetime(), '(Lifetime left: 0 h 0 min)');
+    await page.close();
+  });
+
+  it('counts the answers of a new question from zero', async () => {
+    const { page } = await openControlPage({ state: 'question', participantCount: 3, answerCount: 2 });
+    const answers = () => page.evaluate(() => document.getElementById('answers').textContent);
+    assert.strictEqual(await answers(), '2 / 3', 'a reopened window shows the answers so far');
+    await page.evaluate(() => window.__push({ type: 'answer_count', count: 3, totalParticipants: 3 }));
+    await page.evaluate(() => window.__push({ type: 'question_results', questionIndex: 0, answers: [], leaderboard: [] }));
+    await page.evaluate(() => window.__push({
+      type: 'question_started', questionIndex: 1, question: { type: 'estimation', text: 'Next?', correctAnswer: 1 }
+    }));
+    assert.strictEqual(await answers(), '0 / 3', 'the last question\'s count must not linger');
+    await page.close();
+  });
+
   it('escapes the quiz title rather than parsing it', async () => {
     const { page } = await openControlPage();
     const title = await page.evaluate(() => ({

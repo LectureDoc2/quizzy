@@ -1008,6 +1008,8 @@ function createQuizServer(options = {}) {
             question: room.getCurrentQuestion(),
             // Matters to a control window reopened while a question is open.
             timeRemainingMs: room.timeRemainingMs(),
+            answerCount: room.state === 'question' ? room.currentAnswers.size : 0,
+            closesInMs: room.closesInMs(),
             participantCount: room.getParticipantCount(),
             reconnectingCount: room.getReconnectingCount(),
             leaderboard: room.getLeaderboard(),

@@ -278,6 +278,16 @@ class Room {
     }
   }
 
+  /**
+   * How long until this room closes at the latest, in milliseconds: the
+   * backstop ABSOLUTE_ROOM_TTL_MS, counted from when it was opened. It closes
+   * sooner only if nobody is connected for long enough -- which cannot happen
+   * while the control window that shows this is open.
+   */
+  closesInMs(now = Date.now()) {
+    return Math.max(0, ABSOLUTE_ROOM_TTL_MS - (now - this.createdAt));
+  }
+
   /** True once this room may be discarded. */
   isExpired(now = Date.now()) {
     if (now - this.createdAt >= ABSOLUTE_ROOM_TTL_MS) return true;

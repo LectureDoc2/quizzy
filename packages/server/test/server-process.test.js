@@ -96,15 +96,16 @@ describe('The server process', () => {
       PRACTICE_STATS_DIR: join(dir, 'stats')
     });
     try {
-      await printed(child, 'stdout', /Quizzy backend listening on /);
-      const { stdout, stderr } = child.output;
+      // The last line of the startup log: each console.log may arrive in a chunk
+      // of its own, and stderr is a pipe of its own, so wait for every line.
+      await printed(child, 'stdout', /backend: bound to this host only/);
+      await printed(child, 'stderr', /practice catalog: entry 6 \("Not Valid"\): id must be/);
+      await printed(child, 'stderr', /practice catalog: entry 5 \("warned"\): .*cobol/);
+      const { stdout } = child.output;
       assert.match(stdout, /^Quizzes are rendered in sandboxed child processes\.$/m);
       assert.match(stdout, /: 5 quiz\(zes\) available\.$/m);
       assert.match(stdout, /^Practice statistics are kept in .*stats\.$/m);
       assert.match(stdout, new RegExp(`listening on ${host.replace(/[.]/g, '\\.')}:${port}\n`));
-      assert.match(stdout, /backend: bound to this host only/);
-      assert.match(stderr, /practice catalog: entry 6 \("Not Valid"\): id must be/);
-      assert.match(stderr, /practice catalog: entry 5 \("warned"\): .*cobol/);
 
       const practice = await (await fetch(`${originFor('http', host, port)}/api/practice`)).json();
       assert.strictEqual(practice.quizzes.length, 5);

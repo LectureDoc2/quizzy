@@ -148,6 +148,23 @@ describe('sanitizeHtml: markup a browser reads differently', () => {
     }
   });
 
+  it('leaves comment-like text inside an attribute value alone', () => {
+    // An attribute value to a browser, not the start of a comment.
+    for (const input of [
+      '<span title="<!--">Visible question</span>',
+      "<span title='<!-- x'>Visible</span> after",
+      '<b title="<![CDATA[x]]>">y</b>',
+      '<b title="<!DOCTYPE x>">y</b>',
+      '<b>x</b title="<!--">y'
+    ]) {
+      const { html, warnings } = sanitizeHtml(input);
+      assert.strictEqual(html, input.replace('</b title="<!--">', '</b>'), input);
+      assert.deepStrictEqual(warnings, [], input);
+    }
+    // After such a tag, a real comment is still removed.
+    assert.strictEqual(sanitizeHtml('<b title="<!--">x</b><!-- note -->y').html, '<b title="<!--">x</b>y');
+  });
+
   it('removes declarations', () => {
     assert.strictEqual(sanitizeHtml('<?xml version="1.0"?><!DOCTYPE svg><svg></svg>').html, '<svg></svg>');
     assert.strictEqual(sanitizeHtml('<<!-- -->!x>y').html, '&lt;!x>y');

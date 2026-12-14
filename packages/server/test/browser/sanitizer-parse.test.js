@@ -24,6 +24,9 @@ const INPUTS = [
   `</ <img title="><img src=x onerror='${HANDLER}'>">`,
   `<? <img title="><img src=x onerror='${HANDLER}'>">`,
   `<svg><![CDATA[<img title="]]><img src=x onerror='${HANDLER}'>">]]></svg>`,
+  // What looks like a comment inside an attribute value is not one.
+  `<b title="<!--"><img src=x onerror='${HANDLER}'>-->`,
+  `<b title='<!--'>x</b><img src=x onerror="${HANDLER}"><!-- -->`,
   // Elements whose content a browser reads as text, up to their end tag.
   `<noscript><img title="</noscript><img src=x onerror='${HANDLER}'>"></noscript>`,
   `<xmp><img title="</xmp><img src=x onerror='${HANDLER}'>"></xmp>`,

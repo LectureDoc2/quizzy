@@ -63,20 +63,25 @@ const DANGEROUS_SCHEME = /^(?:javascript|vbscript|livescript|data:text\/html)/i;
  * Comments, `<!DOCTYPE …>`, `<?xml …?>` and CDATA sections, ended where a
  * browser ends them. Each can hide what looks like a tag here:
  * `<!--<img title="-->` ends the comment in a browser. A browser shows none
- * of them, except the text of a CDATA section (group 1) inside `<svg>` or
+ * of them, except the text of a CDATA section (group 2) inside `<svg>` or
  * `<math>`, which may be a diagram's label.
+ *
+ * A complete tag (group 1) is matched first and left alone: what looks like
+ * a comment inside one, as in `<span title="<!--">`, is an attribute value
+ * to a browser, not the start of a comment.
  */
-const DECLARATION_PATTERN = /<!--(?:>|->|[\s\S]*?(?:--!?>|$))|<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)|<[!?][^>]*(?:>|$)/g;
+const DECLARATION_PATTERN = /(<\/?[a-zA-Z][a-zA-Z0-9:-]*(?:"[^"]*"|'[^']*'|[^>"'])*>)|<!--(?:>|->|[\s\S]*?(?:--!?>|$))|<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)|<[!?][^>]*(?:>|$)/g;
 
 /**
  * Remove comments and declarations, and turn each CDATA section into the
  * text it stands for, escaped: what was text stays text, wherever it is.
  */
 function replaceDeclarations(html) {
-  return html.replace(DECLARATION_PATTERN, (_, cdataText) =>
-    cdataText === undefined
-      ? ''
-      : cdataText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+  return html.replace(DECLARATION_PATTERN, (_, tag, cdataText) => {
+    if (tag !== undefined) return tag;
+    if (cdataText === undefined) return '';
+    return cdataText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  });
 }
 
 /**

@@ -40,6 +40,13 @@ defaults and list your assumptions in the report.
 | Live check | `"recordResults": "none"`, `"leaderboard": "complete"`, `"showCorrectAnswers": true` | |
 | Bonus points | `"recordResults": "all"`, `"leaderboard": "rank-only"`, `"showCorrectAnswers": true` | No estimation questions. Remind the user to encrypt the quiz and to replace the secret. |
 
+If the user asks how long a live quiz stays open: the room stays open while the
+control window is open, so it can be opened before the students arrive. But
+every room closes 12 hours after it was opened, even in the middle of a quiz,
+and results not downloaded by then are lost. If the control window closes, the
+room waits 90 minutes; starting the quiz again with the same name returns to
+it. Details: "Running a live quiz" on the documentation page.
+
 ## 3. The file format
 
 A quiz is one JSON object. JSON is strict: double quotes around every string
@@ -188,6 +195,8 @@ nothing.
 - **Formatting**: `<b>`, `<i>`, `<code>`, `<br>`, `<ul>`/`<li>`, `<table>` and
   similar. No `<script>`, `<style>`, `<iframe>`, forms or event handlers
   (`onclick=`); Quizzy removes them.
+- **The character `<`** in text is written `&lt;`: a `<` that starts no complete
+  tag is shown as text, with a warning. Within a formula, `$i<n$` works as well.
 - **Math**: LaTeX between `$…$` (inline) or `$$…$$` (display); `\(…\)` and
   `\[…\]` also work. A literal dollar sign in prose must be written `&#36;`,
   otherwise it may start a formula.

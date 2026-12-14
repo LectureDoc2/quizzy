@@ -80,3 +80,18 @@ all as "never loaded".
 - **Delete dead code** instead of marking it.
 - **Never weaken the check** (its file list, its threshold, the directive
   rule in `packages/server/test/coverage.js`) without asking first.
+
+## Check the student pages on phones
+
+Students use `join.html` and `practice.html` on their phones.
+`pnpm test:browser` checks every screen of both, on six phone sizes, in Chromium
+and WebKit (see DEVELOPMENT.md, "Phone layout").
+
+- **A new screen or state on a student page gets a step** in the walkthroughs
+  in `packages/server/test/browser/phone-layout.js`.
+- **After changing a student page's markup or CSS, look at the screenshots** of
+  the screens you changed, in `packages/server/test-results/phone-layout/`:
+  for awkward line breaks, poor contrast, or anything else no rule catches.
+- **Fix a failing rule rather than adding an exception.** Add one only for a
+  departure that is intended, with its reason, and only after asking.
+

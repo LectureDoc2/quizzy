@@ -83,4 +83,11 @@ describe('Math Renderer', () => {
     // Should keep the original text since there's no closing delimiter
     assert.ok(result.includes('\\( invalid math here'));
   });
+
+  it('renderMath reads &lt;, &gt; and &amp; in a formula as the characters', () => {
+    const result = renderMath('$a &lt; b &gt; c$ and $$\\begin{aligned} x &amp;= 1 \\end{aligned}$$');
+    assert.ok(!result.includes('katex-error'), result);
+    assert.ok(result.includes('<annotation encoding="application/x-tex">a &lt; b &gt; c</annotation>'));
+    assert.ok(result.includes('x &amp;= 1'));
+  });
 });

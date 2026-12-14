@@ -76,6 +76,7 @@
           </ol>
         </li>
         <li><a href="#slides">Quizzes in your slides</a></li>
+        <li><a href="#running">Running a live quiz</a></li>
         <li><a href="#privacy">Privacy</a></li>
       </ol>
     </nav>
@@ -426,6 +427,12 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           <code>&lt;b&gt;bold&lt;/b&gt;</code>, <code>&lt;i&gt;italic&lt;/i&gt;</code>,
           <code>&lt;code&gt;code&lt;/code&gt;</code>, and <code>&lt;br&gt;</code> for
           a line break.
+        </p>
+        <p>
+          To show the character <code>&lt;</code> in text, write
+          <code>&amp;lt;</code>. A <code>&lt;</code> that does not start a
+          complete tag is shown as it is, and Quizzy warns about it. In a
+          formula, <code>$i&lt;n$</code> works as well.
         </p>
 
         <h3 id="math">Math</h3>
@@ -787,6 +794,55 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         </p>
       </section>
 
+      <!-- ============================================================= running -->
+      <section class="section" id="running">
+        <h2>Running a live quiz</h2>
+        <p>
+          When you start a live quiz, the Quizzy server opens a <em>room</em> for
+          it, and the control window shows the code students use to join. How
+          long that room stays open:
+        </p>
+        <ul>
+          <li>
+            <b>Waiting is fine.</b> As long as your control window is open, the
+            room stays open, even if nothing happens for hours. You can open it
+            before the students arrive.
+          </li>
+          <li>
+            <b>Every room closes 12 hours after you opened it</b>, even in the
+            middle of a quiz and even with students connected. Nobody is warned,
+            and results you have not downloaded are lost. So open the room at
+            most a few hours before the quiz, and download the results as soon
+            as it has ended. For a test at 9:00, opening the room at 8:00 is
+            fine: it stays open until about 20:00.
+          </li>
+          <li>
+            <b>If your control window closes</b> (by accident, or because your
+            laptop went to sleep), the room waits 90 minutes for you. Start the
+            quiz again with the same name and you are back in the same room,
+            with everybody who had joined. This does not restart the 12 hours.
+          </li>
+          <li>
+            <b>After the quiz has ended</b>, the room is removed 15 minutes after
+            you close the control window. The administrator of your Quizzy server
+            can change this time.
+          </li>
+          <li>
+            <b>If a student loses their connection</b>, their phone reconnects by
+            itself, and they continue with the same name and score. This works
+            for 15 minutes (the administrator can change this time). In a quiz
+            with <code>"recordResults": "all"</code>, somebody who was away
+            longer finds their name still in use: remove their old entry in the
+            control window, and they can join again under it. They start again
+            at zero points; their earlier answers stay in your results file.
+          </li>
+          <li>
+            <b>If the Quizzy server restarts</b>, every room ends. Before a
+            graded quiz, tell the administrator when it takes place.
+          </li>
+        </ul>
+      </section>
+
       <!-- ============================================================= privacy -->
       <section class="section" id="privacy">
         <h2>Privacy</h2>
@@ -794,8 +850,9 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           <li>
             <b>Nothing is stored permanently.</b> While a quiz runs, the server
             keeps names, answers and scores in its memory only. When the quiz has
-            ended, you download the results file; shortly after you close the
-            control window, the server forgets everything.
+            ended, you download the results file; 15 minutes after you close the
+            control window (unless your administrator changed this time), the
+            server forgets everything.
           </li>
           <li>
             <b>What your results file contains</b> depends on

@@ -256,6 +256,13 @@ component asks of the host page.
 4. Participants join by scanning the QR code or visiting the join URL
 5. Use the control window to start rounds, end rounds, and advance questions
 
+A room stays open while anybody is connected, the control window included, but
+never longer than 12 hours after it was opened, even mid-quiz. With nobody
+connected, a running room is kept for 90 minutes (starting the quiz again under
+the same presenter name reattaches), an ended one for
+`ENDED_ROOM_RETENTION_MINUTES` (default 15). Download the results before the
+room closes.
+
 ## Quiz JSON Format
 
 ```json
@@ -298,6 +305,10 @@ component asks of the host page.
 - `text`: Question text, at most 20,000 characters. Rendered as HTML, and
   preprocessed on the server for KaTeX math (`\(...\)`, `\[...\]`, `$...$`,
   `$$...$$`) and for fenced code blocks — see [Code blocks](#code-blocks) below.
+  Scripts, styles, forms, frames, event handlers (`onclick=`) and `javascript:`
+  links are removed, and so are comments. A `<` that does not start a complete
+  tag is shown as text, with a warning; write `&lt;` for a literal `<`. Within a
+  formula, `<` and `&lt;` both work.
 - `options`: Array of 2–26 strings (for multiple-choice), or for ordering 2–10
   distinct strings **in the correct order** — participants get them shuffled.
   Each at most 5,000 characters, rendered as HTML like `text`.

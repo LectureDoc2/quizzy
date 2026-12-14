@@ -33,6 +33,8 @@ const CLEARANCE_PX = 72; // the 58pt strip, and a margin
 /** How far down a phone may start the question text, scrolled to the top. */
 const QUESTION_TOP_PX = 100;
 
+/* Sizes of their own, not harness.js's PHONES: the long questions below are
+   measured to scroll on exactly these screens. */
 const PHONES = {
   'a 6.3" phone': { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 },
   'a small phone': { hasTouch: true, isMobile: true, viewport: { width: 375, height: 667 }, deviceScaleFactor: 2 }

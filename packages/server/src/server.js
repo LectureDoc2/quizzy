@@ -3,7 +3,7 @@ import { WebSocketServer } from 'ws';
 import { createServer } from 'http';
 import { pathToFileURL } from 'url';
 import { RoomManager } from './rooms.js';
-import { matchOf } from './short-answer.js';
+import { ignoreSpacesAroundOf, matchOf } from './short-answer.js';
 // Not quiz-pipeline.js: KaTeX and highlight.js never run in this process. See
 // render-sandbox.js.
 import { createRenderSandbox, renderOptionsFromEnv } from './render-sandbox.js';
@@ -1006,6 +1006,10 @@ function createQuizServer(options = {}) {
             totalQuestions: room.quiz.questions.length,
             currentQuestionIndex: room.currentQuestionIndex,
             question: room.getCurrentQuestion(),
+            // Matters to a control window reopened while a question is open.
+            timeRemainingMs: room.timeRemainingMs(),
+            answerCount: room.state === 'question' ? room.currentAnswers.size : 0,
+            closesInMs: room.closesInMs(),
             participantCount: room.getParticipantCount(),
             reconnectingCount: room.getReconnectingCount(),
             leaderboard: room.getLeaderboard(),
@@ -1032,6 +1036,7 @@ function createQuizServer(options = {}) {
             type: 'game_started',
             questionIndex: 0,
             question: room.getCurrentQuestion(),
+            timeRemainingMs: room.timeRemainingMs(),
             participantCount: room.getParticipantCount()
           });
           break;
@@ -1055,7 +1060,8 @@ function createQuizServer(options = {}) {
             room.sendToPresenter({
               type: 'question_started',
               questionIndex: room.currentQuestionIndex,
-              question: room.getCurrentQuestion()
+              question: room.getCurrentQuestion(),
+              timeRemainingMs: room.timeRemainingMs()
             });
           } else {
             endGame(room);
@@ -1489,6 +1495,7 @@ function createQuizServer(options = {}) {
       // How the control view groups the answers: the way they were compared.
       // The presenter's alone; participants have no use for it.
       match: matchOf(room.getCurrentQuestion()),
+      ignoreSpacesAround: ignoreSpacesAroundOf(room.getCurrentQuestion()),
       answers: Array.from(room.currentAnswers.entries()).map(([pid, data]) => {
         const p = room.getParticipantById(pid);
         return {

@@ -68,6 +68,44 @@ describe('sanitizeHtml', () => {
     }
   });
 
+  it('removes executable URLs whatever the quoting', () => {
+    for (const tag of [
+      '<a href=javascript:alert(1)>click</a>',
+      "<a href='javascript:alert(1)'>click</a>"
+    ]) {
+      const { html, warnings } = sanitizeHtml(tag);
+      assert.ok(!html.toLowerCase().includes('javascript'), `not removed: ${tag}`);
+      assert.deepStrictEqual(warnings, ['removed href with an executable URL scheme from <a>'], tag);
+    }
+  });
+
+  it('removes executable URLs hidden by entities, whitespace or other schemes', () => {
+    for (const url of [
+      '&#x6A;avascript:alert(1)',
+      '&#106avascript:alert(1)',
+      'javascript&colon;alert(1)',
+      'java&Tab;script:alert(1)',
+      'java&NewLine;script:alert(1)',
+      'java\tscript:alert(1)',
+      'vbscript:msgbox(1)',
+      'data:text/html,<b>x</b>'
+    ]) {
+      const { html, warnings } = sanitizeHtml(`<a href="${url}">click</a>`);
+      assert.strictEqual(html, '<a>click</a>', `not removed: ${url}`);
+      assert.strictEqual(warnings.length, 1, url);
+    }
+  });
+
+  it('checks src and xlink:href as well as href', () => {
+    const { html } = sanitizeHtml('<img src="javascript:x()"><svg><a xlink:href="javascript:x()">y</a></svg>');
+    assert.strictEqual(html, '<img><svg><a>y</a></svg>');
+  });
+
+  it('keeps attributes without a value, URL attributes included', () => {
+    assert.strictEqual(sanitizeHtml('<details open><summary>Hint</summary>x</details>').html, '<details open><summary>Hint</summary>x</details>');
+    assert.strictEqual(sanitizeHtml('<a href>link</a>').html, '<a href>link</a>');
+  });
+
   it('keeps benign URLs', () => {
     const input = '<a href="https://example.org/x?a=1&b=2">link</a>';
     assert.strictEqual(sanitizeHtml(input).html, input);
@@ -76,6 +114,88 @@ describe('sanitizeHtml', () => {
   it('handles empty and non-string input', () => {
     assert.strictEqual(sanitizeHtml('').html, '');
     assert.strictEqual(sanitizeHtml(undefined).html, '');
+  });
+});
+
+describe('sanitizeHtml: markup a browser reads differently', () => {
+  // A browser parses what this module could not. Each case once let an event
+  // handler through; test/browser/sanitizer-parse.test.js runs them in a browser.
+  it('shows a tag with a quote that is never closed as text', () => {
+    const { html, warnings } = sanitizeHtml('<img src=x" onerror=alert(1)>');
+    assert.strictEqual(html, '&lt;img src=x" onerror=alert(1)>');
+    assert.deepStrictEqual(warnings, [
+      '"<img src=x" onerror=" is not a complete tag and is shown as text; write &lt; for a "<" that starts no tag'
+    ]);
+    assert.strictEqual(sanitizeHtml('<img src=x onerror=alert(1) title="a>').html, '&lt;img src=x onerror=alert(1) title="a>');
+  });
+
+  it('shows a "<" that starts no complete tag as text', () => {
+    const { html, warnings } = sanitizeHtml('If a<b then\nc');
+    assert.strictEqual(html, 'If a&lt;b then\nc');
+    assert.deepStrictEqual(warnings, ['"<b then" is not a complete tag and is shown as text; write &lt; for a "<" that starts no tag']);
+    assert.strictEqual(sanitizeHtml('a </ b').html, 'a &lt;/ b');
+  });
+
+  it('removes comments the way a browser ends them', () => {
+    for (const [input, expected] of [
+      ['<!--<img title="--><img src=x onerror=alert(1)>">', '<img src=x>">'],
+      ['a<!-->b', 'ab'],
+      ['a<!--->b', 'ab'],
+      ['a<!-- x --!>b', 'ab'],
+      ['a<!-- never closed <img src=x onerror=alert(1)>', 'a']
+    ]) {
+      assert.strictEqual(sanitizeHtml(input).html, expected, input);
+    }
+  });
+
+  it('leaves comment-like text inside an attribute value alone', () => {
+    // An attribute value to a browser, not the start of a comment.
+    for (const input of [
+      '<span title="<!--">Visible question</span>',
+      "<span title='<!-- x'>Visible</span> after",
+      '<b title="<![CDATA[x]]>">y</b>',
+      '<b title="<!DOCTYPE x>">y</b>',
+      '<b>x</b title="<!--">y'
+    ]) {
+      const { html, warnings } = sanitizeHtml(input);
+      assert.strictEqual(html, input.replace('</b title="<!--">', '</b>'), input);
+      assert.deepStrictEqual(warnings, [], input);
+    }
+    // After such a tag, a real comment is still removed.
+    assert.strictEqual(sanitizeHtml('<b title="<!--">x</b><!-- note -->y').html, '<b title="<!--">x</b>y');
+  });
+
+  it('removes declarations', () => {
+    assert.strictEqual(sanitizeHtml('<?xml version="1.0"?><!DOCTYPE svg><svg></svg>').html, '<svg></svg>');
+    assert.strictEqual(sanitizeHtml('<<!-- -->!x>y').html, '&lt;!x>y');
+  });
+
+  it('keeps the text of a CDATA section, escaped', () => {
+    // A label in a diagram: visible text, not a declaration.
+    const label = sanitizeHtml('<svg><text x="0" y="15"><![CDATA[a < b && c > d]]></text></svg>');
+    assert.strictEqual(label.html, '<svg><text x="0" y="15">a &lt; b &amp;&amp; c &gt; d</text></svg>');
+    assert.deepStrictEqual(label.warnings, []);
+    // The section ends at its first ]]>, here as in a browser; what follows is markup, and cleaned.
+    assert.strictEqual(
+      sanitizeHtml('<svg><![CDATA[<img title="]]><img src=x onerror=alert(1)>">]]></svg>').html,
+      '<svg>&lt;img title="<img src=x>">]]></svg>'
+    );
+    // One that is never closed runs to the end, as in a browser.
+    assert.strictEqual(sanitizeHtml('<svg><text><![CDATA[x <b>').html, '<svg><text>x &lt;b&gt;');
+  });
+
+  it('removes the attributes of an end tag', () => {
+    assert.strictEqual(sanitizeHtml('<b>x</b title="<img src=x onerror=alert(1)>">').html, '<b>x</b>');
+  });
+
+  it('removes elements whose content a browser reads as plain text', () => {
+    // Such an element ends at its first end tag, even one inside quotes,
+    // here as in a browser; what follows is markup, and cleaned.
+    for (const tag of ['noscript', 'noembed', 'noframes', 'xmp']) {
+      const { html } = sanitizeHtml(`a<${tag}><img title="</${tag}><img src=x onerror=alert(1)>"></${tag}>b`);
+      assert.strictEqual(html, 'a<img src=x>">b', tag);
+    }
+    assert.strictEqual(sanitizeHtml('a<plaintext><b>').html, 'a<b>');
   });
 });
 
@@ -122,5 +242,15 @@ describe('sanitizeQuiz', () => {
     const rendered = renderQuiz(sanitizeQuiz(quiz).quiz);
     assert.ok(rendered.questions[0].text.includes('katex'));
     assert.ok(!rendered.questions[0].text.includes('<script'));
+  });
+
+  it('keeps a "<" in a formula working', () => {
+    const quiz = { title: 'T', questions: [{ type: 'estimation', text: 'Is $i<n$ or $i &lt; n$?' }] };
+    const text = renderQuiz(sanitizeQuiz(quiz).quiz).questions[0].text;
+    assert.ok(!text.includes('katex-error'), text);
+    assert.deepStrictEqual(
+      [...text.matchAll(/<annotation encoding="application\/x-tex">([^<]*)</g)].map(m => m[1]),
+      ['i&lt;n', 'i &lt; n']
+    );
   });
 });

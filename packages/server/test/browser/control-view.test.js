@@ -124,6 +124,70 @@ describe('Control view rendering (browser)', () => {
     await page.close();
   });
 
+  describe('the time limit', () => {
+    const QUESTION = { type: 'estimation', text: 'How many?', correctAnswer: 3, timeLimit: 30 };
+    const heading = (page) => page.evaluate(() =>
+      document.querySelector('#question-panel h3').textContent.replace(/\s+/g, ' ').trim());
+
+    it('shows the limit and counts down the time left while the question is open', async () => {
+      // Reopened during the question: the server says what is left.
+      const { page } = await openControlPage({ state: 'question', question: QUESTION, timeRemainingMs: 12_000 });
+      assert.strictEqual(
+        await heading(page),
+        'Current Question (Time limit: 30 sec \u2013 Maximum remaining time: 12 sec)'
+      );
+      await page.waitForFunction(() =>
+        document.getElementById('question-time').textContent.includes('remaining time: 11 sec'));
+
+      await page.evaluate(() => window.__push({ type: 'question_results', questionIndex: 0, answers: [], leaderboard: [] }));
+      assert.strictEqual(await heading(page), 'Current Question (Time limit: 30 sec)');
+
+      await page.evaluate((question) => window.__push({
+        type: 'question_started', questionIndex: 1, question: { ...question, timeLimit: undefined }, timeRemainingMs: null
+      }), QUESTION);
+      assert.strictEqual(await heading(page), 'Current Question (No time limit)');
+      await page.close();
+    });
+
+    it('stops at zero', async () => {
+      const { page } = await openControlPage({ state: 'question', question: QUESTION, timeRemainingMs: 300 });
+      await page.waitForFunction(() =>
+        document.getElementById('question-time').textContent.includes('remaining time: 0 sec'));
+      await page.waitForTimeout(600);
+      assert.strictEqual(
+        await heading(page),
+        'Current Question (Time limit: 30 sec \u2013 Maximum remaining time: 0 sec)'
+      );
+      await page.close();
+    });
+  });
+
+  it('shows how long until the room closes, rounded down', async () => {
+    const { page } = await openControlPage({ closesInMs: (11 * 60 + 58) * 60_000 + 59_000 });
+    const lifetime = () => page.evaluate(() => document.getElementById('room-lifetime').textContent);
+    assert.strictEqual(await lifetime(), '(Lifetime left: 11 h 58 min)');
+    await page.evaluate(() => window.__push({
+      type: 'control_connected', roomId: 'ROOM01', state: 'results', quizTitle: 'Quiz',
+      totalQuestions: 2, currentQuestionIndex: 0, question: null, participantCount: 1, leaderboard: [],
+      closesInMs: 59_000
+    }));
+    assert.strictEqual(await lifetime(), '(Lifetime left: 0 h 0 min)');
+    await page.close();
+  });
+
+  it('counts the answers of a new question from zero', async () => {
+    const { page } = await openControlPage({ state: 'question', participantCount: 3, answerCount: 2 });
+    const answers = () => page.evaluate(() => document.getElementById('answers').textContent);
+    assert.strictEqual(await answers(), '2 / 3', 'a reopened window shows the answers so far');
+    await page.evaluate(() => window.__push({ type: 'answer_count', count: 3, totalParticipants: 3 }));
+    await page.evaluate(() => window.__push({ type: 'question_results', questionIndex: 0, answers: [], leaderboard: [] }));
+    await page.evaluate(() => window.__push({
+      type: 'question_started', questionIndex: 1, question: { type: 'estimation', text: 'Next?', correctAnswer: 1 }
+    }));
+    assert.strictEqual(await answers(), '0 / 3', 'the last question\'s count must not linger');
+    await page.close();
+  });
+
   it('escapes the quiz title rather than parsing it', async () => {
     const { page } = await openControlPage();
     const title = await page.evaluate(() => ({
@@ -283,6 +347,36 @@ describe('Control view rendering (browser)', () => {
     assert.deepStrictEqual(view.hits, [], 'an injected event handler executed');
     assert.deepStrictEqual(dialogs, []);
     assert.strictEqual(view.injected, 0, 'a payload became a live element');
+    await page.close();
+  });
+
+  it('groups short answers with the spaces around the listed symbols ignored', async () => {
+    const { page } = await openControlPage();
+    await page.evaluate(() => {
+      window.__push({
+        type: 'game_started',
+        questionIndex: 0,
+        question: { type: 'short-answer', text: 'Child combinator?', acceptedAnswers: ['div > span'] }
+      });
+      window.__push({
+        type: 'question_results',
+        questionIndex: 0,
+        match: 'exact',
+        ignoreSpacesAround: '>',
+        answers: [
+          { participantId: 'p1', name: 'Alice', answer: 'div>span', points: 100 },
+          { participantId: 'p2', name: 'Bob', answer: 'div > span', points: 100 },
+          { participantId: 'p3', name: 'Carol', answer: 'div>span', points: 100 },
+          { participantId: 'p4', name: 'Dave', answer: 'div span', points: 0 }
+        ],
+        leaderboard: []
+      });
+    });
+    await page.waitForTimeout(200);
+
+    const groups = await page.evaluate(() => [...document.querySelectorAll('.answer-group')].map((n) =>
+      `${n.querySelector('.answer-group__count').textContent} ${n.querySelector('.answer-group__text').textContent}`));
+    assert.deepStrictEqual(groups, ['3× div>span', '1× div span']);
     await page.close();
   });
 

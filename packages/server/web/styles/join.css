@@ -377,8 +377,13 @@
     color: #e2e8f0;
   }
 
+  /* A finger-sized target (44 px) without a bigger look. */
   .footer a {
     color: #fff;
+    align-self: flex-start;
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
   }
 
   .practice__intro {
@@ -396,6 +401,8 @@
 
   .practice-category__summary {
     cursor: pointer;
+    box-sizing: border-box;
+    min-height: 2.75rem; /* a finger-sized target */
     padding: var(--quiz-space-sm) var(--quiz-space-md);
     font-weight: 600;
   }

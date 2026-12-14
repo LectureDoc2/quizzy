@@ -39,14 +39,26 @@ jobs:
       # postinstall never fetches a browser. That is deliberate -- a production
       # host has no use for several hundred megabytes of Chromium -- which means
       # CI has to ask for it explicitly.
-      - name: Install Chromium for the browser tests
-        run: pnpm --filter ld-quiz-server exec playwright install --with-deps chromium
+      # WebKit, Safari's engine, for the phone layout tests.
+      - name: Install Chromium and WebKit for the browser tests
+        run: pnpm --filter ld-quiz-server exec playwright install --with-deps chromium webkit
 
       - name: Unit tests
         run: pnpm test
 
       - name: Browser tests
         run: pnpm test:browser
+
+      # Every student screen on every phone, in both engines; index.html shows
+      # them side by side. Uploaded when the tests fail, too: that is when the
+      # pictures are needed most.
+      - name: Upload the phone layout screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: phone-layout-screenshots
+          path: packages/server/test-results/phone-layout/
+          retention-days: 14
 
       - name: Build the client bundles
         run: pnpm build

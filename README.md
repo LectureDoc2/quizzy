@@ -256,6 +256,15 @@ component asks of the host page.
 4. Participants join by scanning the QR code or visiting the join URL
 5. Use the control window to start rounds, end rounds, and advance questions
 
+A room stays open while anybody is connected to it (the slide's `<ld-quiz>`, the
+control window or a participant), but never longer than 12 hours after it was
+opened, even mid-quiz (the control window shows the time left next to the room
+code). Once nobody is connected, a room whose quiz has not ended is kept for 90
+minutes (starting the same quiz again under the same presenter name reattaches),
+an ended one for `ENDED_ROOM_RETENTION_MINUTES` (default 15); starting an ended
+quiz again opens a new room. Expired rooms are removed every 5 minutes. Download
+the results before the room closes.
+
 ## Quiz JSON Format
 
 ```json
@@ -298,6 +307,10 @@ component asks of the host page.
 - `text`: Question text, at most 20,000 characters. Rendered as HTML, and
   preprocessed on the server for KaTeX math (`\(...\)`, `\[...\]`, `$...$`,
   `$$...$$`) and for fenced code blocks — see [Code blocks](#code-blocks) below.
+  Scripts, styles, forms, frames, event handlers (`onclick=`) and `javascript:`
+  links are removed, and so are comments. A `<` that does not start a complete
+  tag is shown as text, with a warning; write `&lt;` for a literal `<`. Within a
+  formula, `<` and `&lt;` both work.
 - `options`: Array of 2–26 strings (for multiple-choice), or for ordering 2–10
   distinct strings **in the correct order** — participants get them shuffled.
   Each at most 5,000 characters, rendered as HTML like `text`.
@@ -316,23 +329,41 @@ component asks of the host page.
   optional: `"Overloading [of Methods]"` accepts "Overloading" and "Overloading
   of Methods". At most 4 optional parts per answer, 256 spellings per question;
   brackets cannot be nested. Write `\[` and `\]` for literal brackets (in JSON:
-  `"int\\[\\]"`).
+  `"int\\[\\]"`). `[ ]` is an optional space: `"Methoden[ ]überladung"` accepts
+  "Methodenüberladung" and "Methoden überladung". It must stand between two
+  characters that are not spaces; anywhere else it would change nothing and is
+  an error, since it is likelier meant as literal brackets (`"int\\[ \\]"`). Shown
+  to participants left out. Each `[ ]` doubles the spellings; the authoring
+  check warns from four in one answer on.
 - `match`: Optional, for short-answer: how an answer is compared with the
   accepted ones.
-  - `"fuzzy"` (default): ignores case, spacing, hyphens, underscores, slashes,
-    quotes and diacritics, treats `ue` like `ü`, and forgives one typo in a term
-    of eight characters or more.
+  - `"fuzzy"` (default): ignores case, quotes and diacritics, treats hyphens,
+    underscores and slashes like a space, treats `ue` like `ü`, and forgives
+    one typo in a term of eight characters or more.
   - `"strict"`: the same without the typo, for terms that differ from a wrong
     answer by a single letter (`"break"`, `"12"`).
-  - `"exact"`: only spacing is ignored; case, hyphens, slashes and quotes count.
-    For answers made of symbols (`"//"`, `"/*"`) — which the other modes reduce
-    to nothing, or to something else — and for answers whose case matters
-    (`"hashCode"`).
+  - `"exact"`: only spacing may differ; case, hyphens, slashes and quotes
+    count. For answers made of symbols (`"//"`, `"/*"`) — which the other modes
+    reduce to nothing, or to something else — and for answers whose case
+    matters (`"hashCode"`).
 
   Every mode first undoes what keyboards substitute on their own: typographic
   quotes and dashes (iOS and macOS "smart punctuation"), `…`, and no-break or
-  zero-width spaces.
-- `timeLimit`: Optional countdown timer in seconds
+  zero-width spaces. Then leading and trailing spaces are dropped and runs of
+  spaces collapse to one; a space between two characters is kept, so `"div >
+  span"` does not accept `div>span`, nor `"Copy-Konstruktor"` `CopyKonstruktor`
+  (except as fuzzy's one typo), unless `ignoreSpacesAround` lists `>` or the
+  answer is written `"div[ ]>[ ]span"`.
+- `ignoreSpacesAround`: Optional, for short-answer: the symbols around which a
+  space does not count, in one string (`">"`, `"[]=+"`). With `">"`, `"div >
+  span"` also accepts `div>span`, `div >span` and `div> span`; other symbols
+  are not affected, so `"ls -l"` still rejects `ls-l`. Applied to the accepted
+  answers and the input alike, so nothing is expanded. At most 32 symbols; no
+  letters, digits or spaces. Participants are never sent the list. For code and
+  formulas; `[ ]` suits one or two places and compound words.
+- `timeLimit`: Optional countdown timer in seconds. Participants see the time left; the control
+  window shows the limit next to the question and, while it is open, the time left at most (the
+  question also closes once everybody has answered).
 - `hint`: Optional, per question: one short sentence telling students what to revisit, never the
   answer. Not shown yet; reserved for a future version.
 - `comment`: Optional, per question: the author's own notes. Never shown to anybody.

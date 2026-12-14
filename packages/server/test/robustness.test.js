@@ -143,6 +143,26 @@ describe('The server survives hostile input', () => {
 
   const settle = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+  /**
+   * The first message of `type` in the inbox, as soon as it arrives.
+   *
+   * Waits for the message rather than a fixed time: a room is rendered by a
+   * fresh worker process, which takes tens of milliseconds here and can take
+   * several times that on a busy CI runner.
+   */
+  function waitForMessage(ws, type, what, timeoutMs = 4000) {
+    return new Promise((resolve, reject) => {
+      const poll = setInterval(() => {
+        const hit = ws.inbox.find((m) => m.type === type);
+        if (hit) { clearTimeout(deadline); clearInterval(poll); resolve(hit); }
+      }, 10);
+      const deadline = setTimeout(() => {
+        clearInterval(poll);
+        reject(new Error(`no ${type} within ${timeoutMs} ms: ${what}`));
+      }, timeoutMs);
+    });
+  }
+
   /** The liveness check: a fresh client can still open a real room. */
   async function assertServerStillWorks(what) {
     const ws = await connect();
@@ -152,16 +172,7 @@ describe('The server survives hostile input', () => {
       presenterToken: tokenFor(`survivor-${what}`),
       quiz: VALID_QUIZ
     }));
-    const created = await new Promise((resolve, reject) => {
-      const poll = setInterval(() => {
-        const hit = ws.inbox.find((m) => m.type === 'room_created');
-        if (hit) { clearTimeout(deadline); clearInterval(poll); resolve(hit); }
-      }, 10);
-      const deadline = setTimeout(() => {
-        clearInterval(poll);
-        reject(new Error(`the server stopped answering after ${what}`));
-      }, 4000);
-    });
+    const created = await waitForMessage(ws, 'room_created', `the server stopped answering after ${what}`);
     assert.ok(created.roomId, `the server should still create rooms after ${what}`);
     ws.close();
   }
@@ -219,17 +230,16 @@ describe('The server survives hostile input', () => {
       presenterToken: tokenFor('live-room'),
       quiz: VALID_QUIZ
     }));
-    await settle(150);
-    const roomId = presenter.inbox.find((m) => m.type === 'room_created')?.roomId;
-    assert.ok(roomId, 'setup: the room should exist');
+    const { roomId } = await waitForMessage(presenter, 'room_created', 'setup: the room should exist');
+    assert.ok(roomId, 'setup: the room should have an id');
 
     const participant = await connect();
     participant.send(JSON.stringify({
       type: 'join_room', protocolVersion: PROTOCOL_VERSION, roomId, name: 'Ada'
     }));
-    await settle(100);
+    await waitForMessage(participant, 'joined', 'setup: the participant should join');
     presenter.send(JSON.stringify({ type: 'start_game' }));
-    await settle(100);
+    await waitForMessage(participant, 'question', 'setup: the game should start');
 
     // A joined participant reaches further into the room code than a stranger.
     for (const raw of MALFORMED_MESSAGES) participant.send(raw);
@@ -272,8 +282,7 @@ describe('The server survives hostile input', () => {
         }]
       }
     }));
-    await settle(150);
-    assert.ok(ws.inbox.find((m) => m.type === 'room_created'), 'setup: the room should exist');
+    await waitForMessage(ws, 'room_created', 'setup: the room should exist');
 
     ws.send(JSON.stringify({ type: 'start_game' }));
     await settle(1400); // let the timer fire

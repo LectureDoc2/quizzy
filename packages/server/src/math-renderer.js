@@ -24,6 +24,15 @@ const DELIMITERS = [
 const CODE_REGION = /<(pre|code)\b(?:"[^"]*"|'[^']*'|[^>"'])*>[\s\S]*?<\/\1\s*>/gi;
 
 /**
+ * A formula is part of the HTML, so `&lt;` in it means `<`, as it would in
+ * the browser. KaTeX expects the characters themselves. The sanitizer writes
+ * `$i<n$` as `$i&lt;n$`, because `<n` would start a tag in a browser.
+ */
+function decodeEntities(mathExpr) {
+  return mathExpr.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+}
+
+/**
  * Render all math in a fragment that is known to contain no code region.
  */
 function renderMathFragment(text) {
@@ -37,7 +46,7 @@ function renderMathFragment(text) {
       if (text.substring(i, i + delim.left.length) === delim.left) {
         const endPos = text.indexOf(delim.right, i + delim.left.length);
         if (endPos !== -1) {
-          const mathExpr = text.substring(i + delim.left.length, endPos);
+          const mathExpr = decodeEntities(text.substring(i + delim.left.length, endPos));
           try {
             const rendered = katex.renderToString(mathExpr, {
               displayMode: delim.display,

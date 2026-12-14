@@ -29,13 +29,18 @@
  *   - one question type only;
  *   - an estimation question asking for a year, which practice mode scores by
  *     relative error -- 10 % of 1989 is two centuries;
- *   - a hint that contains the answer.
+ *   - a hint that contains the answer;
+ *   - an accepted answer with so many optional spaces, `[ ]`, that its
+ *     spellings multiply, where `ignoreSpacesAround` would expand nothing.
  */
-import { expandAcceptedAnswer, matchOf } from './short-answer.js';
+import { expandAcceptedAnswer, matchOf, optionalSpaceCount } from './short-answer.js';
 import { locateQuizMessages } from './quiz-validator.js';
 
 /** More than this many warnings bury the first ones; the rest are counted. */
 const MAX_WARNINGS = 30;
+
+/** More optional spaces than this in one accepted answer get a warning. */
+const MAX_OPTIONAL_SPACES = 3;
 
 /** Fewer questions than this say nothing about a pattern. */
 const MIN_QUESTIONS_FOR_PATTERNS = 5;
@@ -49,7 +54,7 @@ const QUIZ_PROPERTIES = [
 const COMMON_QUESTION_PROPERTIES = ['type', 'text', 'timeLimit', 'hint', 'comment'];
 const TYPE_PROPERTIES = {
   'multiple-choice': ['options', 'correctIndices'],
-  'short-answer': ['acceptedAnswers', 'match'],
+  'short-answer': ['acceptedAnswers', 'match', 'ignoreSpacesAround'],
   estimation: ['correctAnswer'],
   ordering: ['options'],
 };
@@ -57,6 +62,7 @@ const TYPE_OF_PROPERTY = {
   correctIndices: 'multiple-choice',
   acceptedAnswers: 'short-answer',
   match: 'short-answer',
+  ignoreSpacesAround: 'short-answer',
   correctAnswer: 'estimation',
 };
 
@@ -369,6 +375,26 @@ function yearEstimates(quiz) {
   return found;
 }
 
+/**
+ * Each optional space doubles an answer's spellings: four make 16, and the
+ * limit per question is soon reached. Spaces around symbols are better left to
+ * ignoreSpacesAround, which expands nothing.
+ */
+function manyOptionalSpaces(quiz) {
+  const found = [];
+  quiz.questions.forEach((question, q) => {
+    if (question.type !== 'short-answer') return;
+    question.acceptedAnswers.forEach((accepted, a) => {
+      const spaces = optionalSpaceCount(accepted);
+      if (spaces <= MAX_OPTIONAL_SPACES) return;
+      found.push(`question ${q + 1}, accepted answer ${a + 1}: ${JSON.stringify(accepted)} has ${spaces} optional ` +
+        `spaces "[ ]", which expand to ${2 ** spaces} spellings, and each further one doubles them. For spaces ` +
+        'around symbols, "ignoreSpacesAround" (for example ">=") does the same without expanding anything.');
+    });
+  });
+  return found;
+}
+
 /* -------------------------------------------------------- whole-quiz patterns */
 
 /**
@@ -500,6 +526,7 @@ export function checkAuthoring(quiz, source) {
     ...overall(singleType),
     ...about(yearEstimates),
     ...about(hintsThatGiveAway),
+    ...about(manyOptionalSpaces),
   ];
 
   if (warnings.length <= MAX_WARNINGS) return warnings;

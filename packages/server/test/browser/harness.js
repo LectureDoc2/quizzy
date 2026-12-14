@@ -6,7 +6,7 @@
  * and whether the CSP actually blocks what it claims to. Both depend on a real
  * HTML parser and a real policy engine.
  */
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import { createServer, request } from 'http';
 import { readFileSync } from 'fs';
 import { extname, join, dirname } from 'path';
@@ -167,15 +167,44 @@ export function openPage(browser, { locale = 'en-US', ...options } = {}) {
 }
 
 /**
- * Launch Chromium.
- *
- * PLAYWRIGHT_CHROMIUM_PATH lets a sandbox or CI image point at a preinstalled
- * browser instead of one downloaded by `playwright install`.
+ * Phones the layout tests run on, as Playwright context options. Sizes are CSS
+ * pixels of the browser's viewport.
  */
-export async function launchBrowser() {
-  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH;
+export const PHONES = {
+  // iPhone SE: the shortest screen still in use.
+  'small iPhone': { viewport: { width: 375, height: 667 }, deviceScaleFactor: 2 },
+  // iPhone 15/16: the common case.
+  'standard iPhone': { viewport: { width: 393, height: 852 }, deviceScaleFactor: 3 },
+  // Pro Max / Plus.
+  'large iPhone': { viewport: { width: 430, height: 932 }, deviceScaleFactor: 3 },
+  // The narrowest common Android phone.
+  'Android phone': { viewport: { width: 360, height: 800 }, deviceScaleFactor: 3 },
+  // Safari's text zoom (aA) at 125 % on a 393 px phone, or an old 4" phone.
+  'zoomed-in phone': { viewport: { width: 320, height: 568 }, deviceScaleFactor: 2 },
+  // Little height, and Safari's toolbar is still there.
+  'phone in landscape': { viewport: { width: 852, height: 393 }, deviceScaleFactor: 3 }
+};
+for (const phone of Object.values(PHONES)) Object.assign(phone, { isMobile: true, hasTouch: true });
+
+const ENGINES = {
+  chromium: { type: chromium, variable: 'PLAYWRIGHT_CHROMIUM_PATH', name: 'Chromium' },
+  webkit: { type: webkit, variable: 'PLAYWRIGHT_WEBKIT_PATH', name: 'WebKit' }
+};
+
+/**
+ * Launch Chromium, or WebKit (Safari's engine) for the phone layout tests.
+ *
+ * PLAYWRIGHT_CHROMIUM_PATH and PLAYWRIGHT_WEBKIT_PATH let a sandbox or CI
+ * image point at a preinstalled browser instead of one downloaded by
+ * `playwright install`.
+ *
+ * @param {'chromium'|'webkit'} [engine]
+ */
+export async function launchBrowser(engine = 'chromium') {
+  const { type, variable, name } = ENGINES[engine];
+  const executablePath = process.env[variable];
   try {
-    return await chromium.launch(executablePath ? { executablePath } : {});
+    return await type.launch(executablePath ? { executablePath } : {});
   } catch (cause) {
     // A missing browser is the expected state of a fresh checkout, because
     // pnpm-workspace.yaml blocks Playwright's postinstall on purpose. Left
@@ -187,10 +216,10 @@ export async function launchBrowser() {
     // that never launched, the servers started before it stay open, and the run
     // hangs instead of ending with this message.
     throw new Error(
-      'Chromium is not available, so the browser tests cannot run.\n' +
-      '  Install it once:   pnpm --filter ld-quiz-server exec playwright install chromium\n' +
+      `${name} is not available, so the browser tests cannot run.\n` +
+      `  Install it once:   pnpm --filter ld-quiz-server exec playwright install ${engine}\n` +
       '  Or use an existing build:\n' +
-      '                     PLAYWRIGHT_CHROMIUM_PATH=/path/to/chrome pnpm test:browser\n' +
+      `                     ${variable}=/path/to/browser pnpm test:browser\n` +
       `  (Playwright said: ${cause.message.split('\n')[0]})`,
       { cause }
     );

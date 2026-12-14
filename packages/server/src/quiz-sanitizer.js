@@ -10,7 +10,11 @@
  * stray event handler, a <script> block copied along with a snippet from the
  * web, or a <style> rule that leaks out and wrecks the surrounding page.
  *
- * Consequently this is a *blocklist*, and a blocklist on HTML is not a security
+ * Every '<' it lets through starts a tag it has cleaned; anything else is
+ * escaped or removed, so the browser reads the markup as this module does.
+ * test/browser/sanitizer-parse.test.js checks that with a real HTML parser.
+ *
+ * Still, this is a *blocklist*, and a blocklist on HTML is not a security
  * boundary. It must never be relied upon to make untrusted input safe.
  * Untrusted input (anything originating from a participant) is escaped or
  * inserted via textContent instead, and never passes through here.
@@ -40,7 +44,13 @@ const FORBIDDEN_ELEMENTS = new Set([
   'textarea',
   'select',
   'option',
-  'template'
+  'template',
+  // Their content is plain text to a browser, but markup to this module.
+  'noscript',
+  'noembed',
+  'noframes',
+  'xmp',
+  'plaintext'
 ]);
 
 /** Attributes whose value is treated as a URL. */
@@ -49,8 +59,39 @@ const URL_ATTRIBUTES = new Set(['href', 'src', 'xlink:href', 'action', 'formacti
 /** URL schemes that execute code rather than fetch a resource. */
 const DANGEROUS_SCHEME = /^(?:javascript|vbscript|livescript|data:text\/html)/i;
 
-/** Matches a start or end tag, tolerating quoted attribute values containing '>'. */
-const TAG_PATTERN = /<\/?([a-zA-Z][a-zA-Z0-9:-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)\/?>/g;
+/**
+ * Comments, `<!DOCTYPE …>`, `<?xml …?>` and CDATA sections, ended where a
+ * browser ends them. Each can hide what looks like a tag here:
+ * `<!--<img title="-->` ends the comment in a browser. A browser shows none
+ * of them, except the text of a CDATA section (group 2) inside `<svg>` or
+ * `<math>`, which may be a diagram's label.
+ *
+ * A complete tag (group 1) is matched first and left alone: what looks like
+ * a comment inside one, as in `<span title="<!--">`, is an attribute value
+ * to a browser, not the start of a comment.
+ */
+const DECLARATION_PATTERN = /(<\/?[a-zA-Z][a-zA-Z0-9:-]*(?:"[^"]*"|'[^']*'|[^>"'])*>)|<!--(?:>|->|[\s\S]*?(?:--!?>|$))|<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)|<[!?][^>]*(?:>|$)/g;
+
+/**
+ * Remove comments and declarations, and turn each CDATA section into the
+ * text it stands for, escaped: what was text stays text, wherever it is.
+ */
+function replaceDeclarations(html) {
+  return html.replace(DECLARATION_PATTERN, (_, tag, cdataText) => {
+    if (tag !== undefined) return tag;
+    if (cdataText === undefined) return '';
+    return cdataText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  });
+}
+
+/**
+ * Matches a start or end tag, tolerating quoted attribute values containing
+ * '>'; failing that, any other '<' a browser would read as the start of
+ * markup. Such a '<' begins a tag this module cannot read, for example one
+ * with a quote that is never closed (`<img src=x" onerror=…>`), and is
+ * escaped. So every '<' that reaches the browser starts a tag cleaned here.
+ */
+const TAG_PATTERN = /<\/?([a-zA-Z][a-zA-Z0-9:-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)\/?>|<(?=[a-zA-Z/!?])/g;
 
 /** Matches a single attribute: name, optional ="value" / ='value' / =value. */
 const ATTRIBUTE_PATTERN = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*(?:=\s*("[^"]*"|'[^']*'|[^\s"'>]+))?/g;
@@ -63,7 +104,8 @@ const ATTRIBUTE_PATTERN = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*(?:=\s*("[^"]*"|'[^']*
 function normalizeUrlValue(rawValue) {
   if (rawValue === undefined) return '';
   let value = rawValue;
-  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+  // ATTRIBUTE_PATTERN only matches a quoted value together with its closing quote.
+  if (value.startsWith('"') || value.startsWith("'")) {
     value = value.slice(1, -1);
   }
   value = value
@@ -133,11 +175,18 @@ function sanitizeHtml(html) {
     return { html: typeof html === 'string' ? html : '', warnings };
   }
 
-  const withoutForbidden = stripForbiddenElements(html, warnings);
+  const withoutDeclarations = replaceDeclarations(html);
+  const withoutForbidden = stripForbiddenElements(withoutDeclarations, warnings);
 
   TAG_PATTERN.lastIndex = 0;
-  const result = withoutForbidden.replace(TAG_PATTERN, (tag, tagName, attributeText) => {
-    if (tag.startsWith('</')) return tag;
+  const result = withoutForbidden.replace(TAG_PATTERN, (tag, tagName, attributeText, offset) => {
+    if (tagName === undefined) {
+      const excerpt = withoutForbidden.slice(offset, offset + 20).split('\n')[0];
+      warnings.push(`"${excerpt}" is not a complete tag and is shown as text; write &lt; for a "<" that starts no tag`);
+      return '&lt;';
+    }
+    // A browser ignores the attributes of an end tag; dropping them keeps it that way.
+    if (tag.startsWith('</')) return `</${tagName}>`;
     const selfClosing = /\/>$/.test(tag);
     const cleanedAttributes = cleanAttributes(tagName, attributeText, warnings);
     return `<${tagName}${cleanedAttributes}${selfClosing ? ' /' : ''}>`;
@@ -157,7 +206,7 @@ function sanitizeHtml(html) {
 function sanitizeQuiz(quiz) {
   const warnings = [];
 
-  const questions = (quiz.questions || []).map((question, index) => {
+  const questions = quiz.questions.map((question, index) => {
     const sanitized = { ...question };
     const label = `question ${index + 1}`;
 

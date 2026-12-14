@@ -76,6 +76,7 @@
           </ol>
         </li>
         <li><a href="#slides">Quizzes in your slides</a></li>
+        <li><a href="#running">Running a live quiz</a></li>
         <li><a href="#privacy">Privacy</a></li>
       </ol>
     </nav>
@@ -255,7 +256,7 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         <dl class="props">
           <dt><code>type</code></dt><dd><code>"multiple-choice"</code>, <code>"short-answer"</code>, <code>"estimation"</code> or <code>"ordering"</code>; see <a href="#types">question types</a>.</dd>
           <dt><code>text</code></dt><dd>The question. It may contain formatting, math, code and simple SVG-based pictures.</dd>
-          <dt><code>timeLimit</code></dt><dd>Seconds until the question closes by itself.</dd>
+          <dt><code>timeLimit</code></dt><dd>Seconds until the question closes by itself. Students and your control window both show the time left.</dd>
           <dt><code>hint</code></dt><dd>One short sentence that tells students what to revisit, such as “Revisit the slides on CBC mode.” Never the answer.</dd>
           <dt><code>comment</code></dt><dd>Notes for yourself, for example why an answer is right or which slide it comes from. Never shown to students.</dd>
         </dl>
@@ -327,12 +328,60 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           <table>
             <thead><tr><th><code>"match"</code></th><th>Compares</th><th>Use for</th></tr></thead>
             <tbody>
-              <tr><td><code>"fuzzy"</code> (default)</td><td>ignores case, spaces, hyphens and accents, and forgives one typo in terms of eight letters or more</td><td>most terms</td></tr>
+              <tr><td><code>"fuzzy"</code> (default)</td><td>ignores case, quotes and accents, treats hyphens and slashes like a space, and forgives one typo in terms of eight letters or more</td><td>most terms</td></tr>
               <tr><td><code>"strict"</code></td><td>the same, but forgives no typo</td><td>numbers and short keywords such as <code>break</code></td></tr>
-              <tr><td><code>"exact"</code></td><td>ignores only spaces</td><td>symbols and answers where case matters, such as <code>//</code> or <code>hashCode</code></td></tr>
+              <tr><td><code>"exact"</code></td><td>everything counts except spacing</td><td>symbols and answers where case matters, such as <code>//</code> or <code>hashCode</code></td></tr>
             </tbody>
           </table>
         </div>
+        <p>
+          In every mode, spaces at the start and end do not count, and several
+          spaces count as one. Whether there is a space at all does count:
+          <code>div &gt; span</code> is not <code>div&gt;span</code>, and
+          <code>Copy-Konstruktor</code> is <code>Copy Konstruktor</code> but not
+          <code>CopyKonstruktor</code>.
+        </p>
+        <p>
+          For one or two places, or a word that may also be written apart, an
+          optional part can be a single space, <code>[ ]</code>:
+          <code>"White[ ]space"</code> accepts both “Whitespace” and
+          “White space”. Put it between two characters. At the start, at the
+          end or next to a space it would change nothing, so the check reports
+          it as an error; literal brackets are written <code>"\\[ \\]"</code>.
+          When students are shown the correct answer, the optional space is
+          left out. Each <code>[ ]</code> doubles the number of spellings, and
+          the check warns from four in one answer on.
+        </p>
+        <script type="application/json" class="snippet" data-kind="question" data-label="Short answer with an optional space">
+{
+  "type": "short-answer",
+  "text": "What are spaces, tabs and line breaks called together?",
+  "acceptedAnswers": ["White[ ]space"],
+  "timeLimit": 30,
+  "hint": "Revisit the section on tokens."
+}
+        </script>
+        <p>
+          For code and formulas, list the symbols around which a space should
+          not count in <code>"ignoreSpacesAround"</code>, one after the other.
+          This expands nothing, however many places there are.
+          With <code>"&gt;"</code>, the answer <code>div &gt; span</code> also
+          accepts <code>div&gt;span</code>, <code>div &gt;span</code> and
+          <code>div&gt; span</code>. Other symbols are not affected:
+          <code>ls -l</code> still does not accept <code>ls-l</code> unless
+          <code>-</code> is listed. Up to 32 symbols; no letters or digits.
+        </p>
+        <script type="application/json" class="snippet" data-kind="question" data-label="Short answer, spaces around a symbol ignored">
+{
+  "type": "short-answer",
+  "text": "Which CSS selector matches only the <code>span</code> elements directly inside a <code>div</code>?",
+  "acceptedAnswers": ["div > span"],
+  "match": "exact",
+  "ignoreSpacesAround": ">",
+  "timeLimit": 40,
+  "hint": "Revisit the section on combinators."
+}
+        </script>
 
         <h3 id="estimation">Estimation</h3>
         <p>
@@ -378,6 +427,12 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           <code>&lt;b&gt;bold&lt;/b&gt;</code>, <code>&lt;i&gt;italic&lt;/i&gt;</code>,
           <code>&lt;code&gt;code&lt;/code&gt;</code>, and <code>&lt;br&gt;</code> for
           a line break.
+        </p>
+        <p>
+          To show the character <code>&lt;</code> in text, write
+          <code>&amp;lt;</code>. A <code>&lt;</code> that does not start a
+          complete tag is shown as it is, and Quizzy warns about it. In a
+          formula, <code>$i&lt;n$</code> works as well.
         </p>
 
         <h3 id="math">Math</h3>
@@ -739,6 +794,62 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         </p>
       </section>
 
+      <!-- ============================================================= running -->
+      <section class="section" id="running">
+        <h2>Running a live quiz</h2>
+        <p>
+          When you start a live quiz in your slides, the Quizzy server opens a
+          <em>room</em> for it, and the control window shows the code students
+          use to join. The room stays open while anybody is connected to it:
+          your control window, the slide with the quiz, or a student's phone.
+          Waiting does not close it, so you can open it before the students
+          arrive. The server removes a room in three cases:
+        </p>
+        <ul>
+          <li>
+            <b>12 hours after you opened it</b>, always: even in the middle of a
+            quiz, and even with everybody connected. Starting the quiz again
+            does not restart the 12 hours. The control window shows the time
+            left next to the room code; nobody is warned otherwise, and results
+            you have not downloaded are lost. So open the room at most a few
+            hours before the quiz, and download the results as soon as it has
+            ended. For a test at 9:00, opening the room at 8:00 is fine: it
+            stays open until about 20:00.
+          </li>
+          <li>
+            <b>90 minutes after the last connection closed</b>, if the quiz has
+            not ended. Until then, start the same quiz again in your slides,
+            unchanged and with the same name, and you are back in the same room,
+            with everybody who had joined.
+          </li>
+          <li>
+            <b>15 minutes after the last connection closed</b>, if the quiz has
+            ended. The administrator of your Quizzy server can change this time.
+            Download the results before you close the control window: starting
+            an ended quiz again opens a new, empty room.
+          </li>
+        </ul>
+        <p>
+          The server looks for such rooms every five minutes, so a room may stay
+          up to five minutes longer than this.
+        </p>
+        <ul>
+          <li>
+            <b>If a student loses their connection</b>, their phone reconnects by
+            itself, and they continue with the same name and score. This works
+            for 15 minutes (the administrator can change this time). In a quiz
+            with <code>"recordResults": "all"</code>, somebody who was away
+            longer finds their name still in use: remove their old entry in the
+            control window, and they can join again under it. They start again
+            at zero points; their earlier answers stay in your results file.
+          </li>
+          <li>
+            <b>If the Quizzy server restarts</b>, every room ends. Before a
+            graded quiz, tell the administrator when it takes place.
+          </li>
+        </ul>
+      </section>
+
       <!-- ============================================================= privacy -->
       <section class="section" id="privacy">
         <h2>Privacy</h2>
@@ -746,8 +857,11 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           <li>
             <b>Nothing is stored permanently.</b> While a quiz runs, the server
             keeps names, answers and scores in its memory only. When the quiz has
-            ended, you download the results file; shortly after you close the
-            control window, the server forgets everything.
+            ended, you download the results file. The server forgets everything
+            15 minutes after the last connection to the quiz has closed (your
+            control window, the slide with the quiz, and the students' phones),
+            and 12 hours after the room was opened at the latest. Your
+            administrator can change the 15 minutes.
           </li>
           <li>
             <b>What your results file contains</b> depends on

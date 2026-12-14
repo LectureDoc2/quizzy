@@ -152,19 +152,49 @@ protocol handshake). Encryption is tested in
 [`@lecturedoc2/libcrypto`](https://github.com/LectureDoc2/ld-libcrypto), where it
 is implemented.
 
-The browser tests need Chromium, which a fresh checkout does **not** have, because
-Playwright's postinstall is blocked (see "About dependency build scripts" in
-DEPLOY.md §9). Install it once, explicitly:
+The browser tests need Chromium and WebKit (Safari's engine), which a fresh
+checkout does **not** have, because Playwright's postinstall is blocked (see
+"About dependency build scripts" in DEPLOY.md §9). Install them once,
+explicitly, and again after Playwright is updated:
 
 ```bash
-pnpm --filter ld-quiz-server exec playwright install chromium
+pnpm --filter ld-quiz-server exec playwright install chromium webkit
 ```
 
-Or point the tests at a browser that is already on the machine:
+Or point the tests at browsers that are already on the machine:
 
 ```bash
-PLAYWRIGHT_CHROMIUM_PATH=/path/to/chrome pnpm test:browser
+PLAYWRIGHT_CHROMIUM_PATH=/path/to/chrome PLAYWRIGHT_WEBKIT_PATH=/path/to/webkit pnpm test:browser
 ```
+
+`test/browser/sanitizer-parse.test.js` checks the quiz sanitizer against a real
+HTML parser: it sanitizes markup known to be read one way by the sanitizer's
+regular expressions and another way by a browser, inserts the result into a
+page in Chromium and WebKit, and fails if an event handler, a `javascript:` link
+or a script survives. When you change `src/quiz-sanitizer.js`, add each way
+around it you know of to that list.
+
+### Phone layout
+
+`test/browser/phone-layout.js` walks through every screen a student sees, a
+live quiz on `join.html` and a practice game from `practice.html`, on six phone
+sizes, in Chromium and in WebKit. On each screen it checks that:
+
+- nothing is wider than the screen;
+- every button and field can be scrolled to at least 72 px above the bottom
+  edge, where Safari on an iPhone takes the tap for its toolbar;
+- every button and field is at least 44×44 px (links in running text are
+  exempt);
+- nothing covers a button or field;
+- text fields use at least 16 px text, so that Safari does not zoom in.
+
+An intended departure goes into `EXCEPTIONS` in that file, with its reason. The
+run fails if an exception has no reason, or is no longer needed.
+
+Every screen is also saved as a screenshot. Open
+`packages/server/test-results/phone-layout/index.html` to see them all side by
+side, by engine and phone. CI keeps them as the `phone-layout-screenshots`
+artifact of each run, for 14 days.
 
 Neither suite needs Caddy or a running backend; the tests start their own servers.
 CI (`.github/workflows/ci.yml`) runs both suites and the build on every push to

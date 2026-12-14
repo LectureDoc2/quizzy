@@ -95,6 +95,13 @@
             text-transform: uppercase;
             letter-spacing: 0.05em;
         }
+
+        /* The time limit and the time left, after the heading. */
+        .question__time {
+            text-transform: none;
+            letter-spacing: normal;
+            font-variant-numeric: tabular-nums;
+        }
     }
 
     .results-panel {

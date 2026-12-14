@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt } from 'crypto';
-import { answerLengths, groupAnswers, matchesAcceptedAnswer, matchOf, measuredLength, normalizeAnswer, writtenOutAnswer } from './short-answer.js';
+import { answerLengths, groupAnswers, ignoreSpacesAroundOf, matchesAcceptedAnswer, matchOf, measuredLength, normalizeAnswer, writtenOutAnswer } from './short-answer.js';
 import { invertOrder, isIdentity, isPermutation, shuffledOrder } from './ordering.js';
 
 /**
@@ -276,6 +276,16 @@ class Room {
     } else if (this.emptySince === null) {
       this.emptySince = now;
     }
+  }
+
+  /**
+   * How long until this room closes at the latest, in milliseconds: the
+   * backstop ABSOLUTE_ROOM_TTL_MS, counted from when it was opened. It closes
+   * sooner only if nobody is connected for long enough -- which cannot happen
+   * while the control window that shows this is open.
+   */
+  closesInMs(now = Date.now()) {
+    return Math.max(0, ABSOLUTE_ROOM_TTL_MS - (now - this.createdAt));
   }
 
   /** True once this room may be discarded. */
@@ -890,13 +900,14 @@ class Room {
     if (answer.length > 2 * answerLengths(question).maxLength) return null;
     // The form matching compared in: in "exact" mode "*" is not "/*".
     const match = matchOf(question);
-    const form = normalizeAnswer(answer, match);
+    const symbols = ignoreSpacesAroundOf(question);
+    const form = normalizeAnswer(answer, match, symbols);
     if (form === '') return null;
 
     const before = this.scoreQuestion(question).scores;
     let changed = false;
     for (const record of this.currentAnswers.values()) {
-      if (typeof record.answer !== 'string' || normalizeAnswer(record.answer, match) !== form) continue;
+      if (typeof record.answer !== 'string' || normalizeAnswer(record.answer, match, symbols) !== form) continue;
       if (accepted ? record.correct === true : record.acceptedByPresenter !== true) continue;
       record.correct = accepted;
       if (accepted) record.acceptedByPresenter = true;
@@ -1028,7 +1039,8 @@ class Room {
     // counted like everything else here, never attributed to anybody.
     const { groups, otherCount } = groupAnswers(this.currentAnswers.values(), {
       limit: SHORT_ANSWER_GROUPS_IN_EXPORT,
-      match: matchOf(this.getCurrentQuestion())
+      match: matchOf(this.getCurrentQuestion()),
+      ignoreSpacesAround: ignoreSpacesAroundOf(this.getCurrentQuestion())
     });
     return {
       correctCount: Array.from(results.scores.values()).filter(p => p > 0).length,
@@ -1110,6 +1122,21 @@ class Room {
       // Records the cap evicted; see enforceResultRecordCap().
       droppedIndividualResults: this.droppedResultRecords
     };
+  }
+
+  /**
+   * How long the open question can still take, in milliseconds: until its
+   * time limit closes it. It may close sooner, when everybody has answered or
+   * the presenter ends it. Null when no question is open or it has no limit.
+   *
+   * A duration rather than the start time, so that the control window, which
+   * counts it down, does not depend on its clock agreeing with the server's.
+   */
+  timeRemainingMs() {
+    const question = this.getCurrentQuestion();
+    if (this.state !== 'question' || !(question?.timeLimit > 0)) return null;
+    const elapsed = Date.now() - this.currentQuestionStartTime;
+    return Math.max(0, question.timeLimit * 1000 - elapsed);
   }
 
   clearQuestionTimer() {

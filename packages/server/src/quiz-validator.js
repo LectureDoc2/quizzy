@@ -22,7 +22,7 @@
  * single `create_room` can pin down finite, not to be opinionated about teaching.
  */
 
-import { SHORT_ANSWER_LIMITS, MATCH_MODES, expandAcceptedAnswer, matchOf } from './short-answer.js';
+import { SHORT_ANSWER_LIMITS, MATCH_MODES, expandAcceptedAnswer, ignoreSpacesAroundError, matchOf } from './short-answer.js';
 import { ORDERING_LIMITS } from './ordering.js';
 import { locateJsonPath } from './json-location.js';
 
@@ -279,10 +279,17 @@ function checkQuiz(quiz) {
     if (question.match !== undefined && question.type !== 'short-answer') {
       fail(`${at}: match only applies to short-answer questions.`);
     }
+    if (question.ignoreSpacesAround !== undefined && question.type !== 'short-answer') {
+      fail(`${at}: ignoreSpacesAround only applies to short-answer questions.`);
+    }
 
     if (question.type === 'short-answer') {
       if (question.match !== undefined && !MATCH_MODES.includes(question.match)) {
         fail(`${at}: match must be one of ${MATCH_MODES.map((m) => `"${m}"`).join(', ')}.`);
+      }
+      if (question.ignoreSpacesAround !== undefined) {
+        const error = ignoreSpacesAroundError(question.ignoreSpacesAround);
+        if (error) fail(`${at}: ignoreSpacesAround ${error}`);
       }
       const match = matchOf(question);
 

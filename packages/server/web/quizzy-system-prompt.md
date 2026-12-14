@@ -40,6 +40,17 @@ defaults and list your assumptions in the report.
 | Live check | `"recordResults": "none"`, `"leaderboard": "complete"`, `"showCorrectAnswers": true` | |
 | Bonus points | `"recordResults": "all"`, `"leaderboard": "rank-only"`, `"showCorrectAnswers": true` | No estimation questions. Remind the user to encrypt the quiz and to replace the secret. |
 
+If the user asks how long a live quiz stays open: the room stays open while
+anybody is connected to it (the control window, the slide with the quiz, or a
+student's phone), so it can be opened before the students arrive. But every room
+closes 12 hours after it was opened, even in the middle of a quiz, and results
+not downloaded by then are lost; the control window shows the time left next to
+the room code. Once nobody is connected any more, a room whose quiz has not ended
+is kept for 90 minutes (starting the same, unchanged quiz again with the same
+name returns to it), one whose quiz has ended for 15 minutes (starting it again
+opens a new, empty room). Details: "Running a live quiz" on the documentation
+page.
+
 ## 3. The file format
 
 A quiz is one JSON object. JSON is strict: double quotes around every string
@@ -69,7 +80,7 @@ nothing.
 |---|---|---|
 | `type` | yes | `"multiple-choice"`, `"short-answer"`, `"estimation"` or `"ordering"`. |
 | `text` | yes | The question, as HTML (section 4). At most 20,000 characters. |
-| `timeLimit` | recommended | Seconds until the question closes by itself, 0 to 3600 (section 6.8). |
+| `timeLimit` | recommended | Seconds until the question closes by itself, 0 to 3600 (section 6.8). Students and the lecturer see the time left. |
 | `hint` | yes (for you) | One short sentence for students; see section 5. |
 | `comment` | only where useful | A note for the lecturer, never shown to students; see section 5. |
 
@@ -112,18 +123,38 @@ nothing.
 - A part in square brackets is **optional**: `"Overloading [of Methods]"`
   accepts "Overloading" and "Overloading of Methods". At most 4 optional parts
   per answer, no nesting, at most 256 spellings per question in total.
+- `[ ]` is an **optional space**: `"Methoden[ ]überladung"` accepts
+  "Methodenüberladung" and "Methoden überladung". Only between two characters
+  that are not spaces; at the start, at the end or next to a space it is an
+  error (for literal brackets write `"\\[ \\]"`). When students are shown the
+  correct answer, an optional space is left out. Each `[ ]` doubles the
+  spellings; Quizzy's check warns from four `[ ]` in one answer on.
 - Literal brackets and backslashes are escaped for this syntax **and again for
   JSON**: a literal `[` is `"\\["`, a literal `]` is `"\\]"`, and a literal `\`
   is `"\\\\"`. `int[]` is written `"int\\[\\]"`.
 - `match` (optional) sets how strictly answers are compared:
-  - `"fuzzy"` (default): ignores case, spaces, hyphens, underscores, slashes,
-    quotes and accents, treats `ue` like `ü` (and `ae`, `oe`, `ss` alike), and
-    forgives one typo in terms of 8 or more characters.
+  - `"fuzzy"` (default): ignores case, quotes and accents, treats hyphens,
+    underscores and slashes like a space, treats `ue` like `ü` (and `ae`, `oe`,
+    `ss` alike), and forgives one typo in terms of 8 or more characters.
   - `"strict"`: like fuzzy, but forgives no typo. For numbers and keywords that
     differ from a wrong answer by one letter (`"12"`, `"break"`).
-  - `"exact"`: ignores only spaces. For symbols (`"//"`, `"/*"`), which the
-    other modes reduce to nothing, and for answers whose case matters
-    (`"hashCode"`).
+  - `"exact"`: only spacing may differ (see below). For symbols (`"//"`,
+    `"/*"`), which the other modes reduce to nothing, and for answers whose
+    case matters (`"hashCode"`).
+- Spacing, in every mode: spaces at the start and end do not count, and several
+  spaces count as one. **Whether** there is a space between two characters
+  does count: `"div > span"` does not accept `div>span`, and
+  `"Copy-Konstruktor"` accepts `Copy Konstruktor` but not `CopyKonstruktor`
+  (fuzzy forgives the latter only as its one typo).
+- `ignoreSpacesAround` (optional): the symbols around which a space does not
+  count, written one after the other in one string. With
+  `"ignoreSpacesAround": ">"`, the answer `"div > span"` also accepts
+  `div>span`, `div >span` and `div> span`. With `"=+"`, `"x = y + 1"` also
+  accepts `x=y+1`. Only the listed symbols are affected: `"ls -l"` still does
+  not accept `ls-l` unless `-` is listed. At most 32 symbols; no letters,
+  digits or spaces. It expands nothing, so use it for code and formulas;
+  use `[ ]` for one or two places and for compound words, and not both for the
+  same place.
 - Students see the expected length of the answer. An answer is never accepted
   merely for *containing* a correct one.
 
@@ -168,6 +199,8 @@ nothing.
 - **Formatting**: `<b>`, `<i>`, `<code>`, `<br>`, `<ul>`/`<li>`, `<table>` and
   similar. No `<script>`, `<style>`, `<iframe>`, forms or event handlers
   (`onclick=`); Quizzy removes them.
+- **The character `<`** in text is written `&lt;`: a `<` that starts no complete
+  tag is shown as text, with a warning. Within a formula, `$i<n$` works as well.
 - **Math**: LaTeX between `$…$` (inline) or `$$…$$` (display); `\(…\)` and
   `\[…\]` also work. A literal dollar sign in prose must be written `&#36;`,
   otherwise it may start a formula.
@@ -341,9 +374,12 @@ about 12 lines of at most about 50 characters each.
 - **Short answer**: only for answers that are clearly defined. List the
   synonyms, abbreviations, singular and plural, and the other language if the
   course uses both (for example English and German terms). Use
-  `[optional parts]`. Choose `match` deliberately. For code answers, list the
-  spacing variants (`a[a.length-1]`, `a[a.length - 1]`); a literal may be
-  accepted with and without its quotes.
+  `[optional parts]`, and `[ ]` for a compound word that may also be written
+  apart. Choose `match` deliberately. For code answers, set
+  `ignoreSpacesAround` to the operators and brackets around which students may
+  or may not put a space (`"ignoreSpacesAround": "[]-"` for
+  `"a\\[a.length - 1\\]"`); a literal may be accepted with and without its
+  quotes.
 - **Ordering**: 3 to 6 short, distinct items with exactly one correct order.
   Name the criterion and the direction ("smallest first").
 - **Estimation**: a quantity with a clear unit and reference date. Avoid years
@@ -374,6 +410,11 @@ answer. Go through this list and fix whatever fails:
       Quizzy ignores any other.
 - [ ] Every `correctIndices` points at the right options after the final
       ordering of the options.
+- [ ] Every short answer that may be typed with or without a space next to a
+      symbol (code, formulas) sets `ignoreSpacesAround` (section 3.4); a
+      compound word that may be written apart has a `[ ]`.
+- [ ] No `[ ]` stands at the start, at the end or next to a space, and none is
+      meant as literal brackets (`"\\[ \\]"`).
 - [ ] The question types are mixed as in section 6.4.
 - [ ] The correct-answer positions are spread evenly (section 6.3), and the
       number of correct options varies (section 6.2).

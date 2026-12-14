@@ -9,19 +9,41 @@
  * brackets (`int\[\]`), `\\` a literal backslash; any other backslash is just
  * a backslash, so that "\n" can be an answer.
  *
+ * An optional part may be a space, `[ ]`: "Methoden[ ]überladung" accepts
+ * "Methodenüberladung" and "Methoden überladung". Only between two characters
+ * that are not spaces, though, where it changes something: anywhere else it
+ * would do nothing, and is far more likely "int[ ]" meant as literal brackets,
+ * so it stays an error there. Shown to participants left out (see
+ * writtenOutAnswer()), like the base form the length hint counts.
+ *
  * How forgiving the comparison is, the question's `match` says:
  *
  *   "fuzzy"   (the default) Case, umlauts written out ("ue" for "ü"), other
- *             diacritics, hyphens, underscores, slashes, quotes and spacing do
- *             not matter, and one typo is forgiven in a term of eight
- *             characters or more. One typo and no more, because two already
- *             turn "Encryption" into "Decryption".
+ *             diacritics and quotes do not matter, hyphens, underscores and
+ *             slashes count as a space, and one typo is forgiven in a term of
+ *             eight characters or more. One typo and no more, because two
+ *             already turn "Encryption" into "Decryption".
  *   "strict"  The same, without the typo: for terms that differ from a wrong
  *             answer by a single letter.
- *   "exact"   Only spacing does not matter; case does. For answers made of
+ *   "exact"   Only spacing may differ; case does matter. For answers made of
  *             symbols ("//", "/*") or whose case is the point ("hashCode"),
  *             which the other two modes would reduce to nothing, or to
  *             something else ("/*" to "*").
+ *
+ * Spacing, in every mode: leading and trailing spaces go and runs of spaces
+ * collapse to one, but a space between two characters stays. "div > span" is
+ * not "div>span", "int x" not "intx", and "Copy-Konstruktor" not
+ * "CopyKonstruktor" (in "fuzzy" mode the latter passes as its one typo).
+ *
+ * Unless the question lists the symbols around which a space does not count:
+ *
+ *   "acceptedAnswers": ["a[i] = b[j] + 1"], "ignoreSpacesAround": "[]=+"
+ *
+ * accepts "a[i]=b[j]+1" and "a [i] = b[j]+ 1" alike, and still tells "ls -l"
+ * from "ls-l", since "-" is not listed. Applied to both sides when they are
+ * normalized, right after cleanUp(), so nothing is expanded: listing the
+ * spacing variants, or writing `[ ]` at each place, takes 2^n spellings for n
+ * places. `[ ]` is for one or two places and for compound words.
  *
  * Every mode first undoes what a keyboard does to text on its own -- smart
  * quotes and dashes, an ellipsis character, no-break and zero-width spaces,
@@ -46,7 +68,8 @@ export const SHORT_ANSWER_LIMITS = {
   maxAcceptedAnswers: 50,
   maxAcceptedAnswerLength: 200,
   maxOptionalParts: 4, // per accepted answer: at most 16 variants each
-  maxAnswerVariants: 256 // per question
+  maxAnswerVariants: 256, // per question
+  maxIgnoreSpacesAround: 32 // symbols
 };
 
 /** The values of a short-answer question's `match`; the first is the default. */
@@ -55,6 +78,33 @@ export const MATCH_MODES = ['fuzzy', 'strict', 'exact'];
 /** How a question compares answers; tolerates an unvalidated question. */
 export function matchOf(question) {
   return MATCH_MODES.includes(question?.match) ? question.match : MATCH_MODES[0];
+}
+
+/**
+ * The symbols around which a question ignores spaces, as written in the quiz;
+ * '' for none. Tolerates an unvalidated question.
+ */
+export function ignoreSpacesAroundOf(question) {
+  return typeof question?.ignoreSpacesAround === 'string' ? question.ignoreSpacesAround : '';
+}
+
+/**
+ * Why a question's `ignoreSpacesAround` is not acceptable, or null if it is.
+ *
+ * @param {unknown} value
+ * @returns {string|null}
+ */
+export function ignoreSpacesAroundError(value) {
+  if (typeof value !== 'string' || value === '') {
+    return 'must be a string of the symbols around which spaces do not count, such as ">=".';
+  }
+  if ([...value].length > SHORT_ANSWER_LIMITS.maxIgnoreSpacesAround) {
+    return `lists more than ${SHORT_ANSWER_LIMITS.maxIgnoreSpacesAround} symbols.`;
+  }
+  if (/[\p{L}\p{N}\s]/u.test(value)) {
+    return 'may only list symbols, no letters, digits or spaces.';
+  }
+  return null;
 }
 
 /** The shortest term, after normalization, that forgives a typo. */
@@ -98,19 +148,50 @@ export function cleanUp(text) {
 }
 
 /**
- * Split an accepted answer into its fixed and optional parts.
+ * `ignoreSpacesAround` as a set of characters, mapped like the answers are, so
+ * that a listed "–" stands for the "-" cleanUp() turns it into.
+ */
+const symbolSet = (symbols) => new Set(symbols ? cleanUp(symbols) : '');
+
+/**
+ * Drops every space next to one of `symbols`. Linear; `text` has been through
+ * cleanUp(), so there are no runs of spaces.
+ */
+function dropSpacesAround(text, symbols) {
+  if (symbols.size === 0) return text;
+  const chars = [...text];
+  let result = '';
+  let previous = '';
+  for (let i = 0; i < chars.length; i++) {
+    if (chars[i] === ' ' && (symbols.has(previous) || symbols.has(chars[i + 1]))) continue;
+    result += chars[i];
+    previous = chars[i];
+  }
+  return result;
+}
+
+/** `text` with a space on either side of each of `symbols`: the longest way to type it. */
+function spacedOut(text, symbols) {
+  if (symbols.size === 0) return text;
+  return collapseWhitespace([...cleanUp(text)].map((c) => (symbols.has(c) ? ` ${c} ` : c)).join(''));
+}
+
+/**
+ * Split an accepted answer into its fixed and optional parts. An optional part
+ * that is only spacing, `[ ]`, is an optional space: `space` is set.
  *
  * @param {string} source
- * @returns {{parts: {text: string, optional: boolean}[]} | {error: string}}
+ * @returns {{parts: {text: string, optional: boolean, space: boolean}[]} | {error: string}}
  */
 function parseAcceptedAnswer(source) {
   const parts = [];
   let text = '';
   let open = false;
   let optionalCount = 0;
+  let spaceCount = 0;
 
-  const flush = (optional) => {
-    if (text !== '') parts.push({ text, optional });
+  const flush = (optional, space = false) => {
+    if (text !== '') parts.push({ text, optional, space });
     text = '';
   };
 
@@ -126,14 +207,19 @@ function parseAcceptedAnswer(source) {
       open = true;
     } else if (c === ']') {
       if (!open) return { error: 'has a "]" without a matching "[" (write \\] for a literal bracket).' };
-      if (text.trim() === '') {
-        return { error: 'has an empty optional part "[]" (write \\[\\] for literal brackets).' };
+      if (text === '') {
+        return { error: 'has an empty optional part "[]" (write \\[\\] for literal brackets, or [ ] for an optional space).' };
       }
-      flush(true);
+      const space = text.trim() === '';
+      if (space) spaceCount++;
+      flush(true, space);
       open = false;
       // Checked here, before anything is expanded: 2^n variants.
       if (++optionalCount > SHORT_ANSWER_LIMITS.maxOptionalParts) {
-        return { error: `has more than ${SHORT_ANSWER_LIMITS.maxOptionalParts} optional parts.` };
+        return {
+          error: `has more than ${SHORT_ANSWER_LIMITS.maxOptionalParts} optional parts` +
+            (spaceCount > 0 ? '; for spaces around symbols, "ignoreSpacesAround" does not multiply the spellings.' : '.')
+        };
       }
     } else {
       text += c;
@@ -141,7 +227,33 @@ function parseAcceptedAnswer(source) {
   }
   if (open) return { error: 'has a "[" without a matching "]" (write \\[ for a literal bracket).' };
   flush(false);
+
+  // An optional space changes something only between two characters that are
+  // not spaces; anywhere else, "int[ ]" is far more likely literal brackets.
+  for (let p = 0; p < parts.length; p++) {
+    if (!parts[p].space) continue;
+    const before = parts[p - 1]?.text.at(-1);
+    const after = parts[p + 1]?.text[0];
+    if (before === undefined || after === undefined || /\s/.test(before) || /\s/.test(after)) {
+      return {
+        error: 'has an optional space "[ ]" at the start, at the end or next to a space, where it changes nothing ' +
+          '(write \\[ \\] for literal brackets).'
+      };
+    }
+  }
   return { parts };
+}
+
+/**
+ * How many optional spaces, `[ ]`, an accepted answer has; 0 for one whose
+ * brackets are malformed.
+ *
+ * @param {string} source
+ * @returns {number}
+ */
+export function optionalSpaceCount(source) {
+  const parsed = typeof source === 'string' ? parseAcceptedAnswer(source) : { error: true };
+  return parsed.error ? 0 : parsed.parts.filter((part) => part.space).length;
 }
 
 /**
@@ -187,7 +299,9 @@ export function expandAcceptedAnswer(source, match = MATCH_MODES[0]) {
  * An accepted answer as a participant may be shown it: every optional part
  * written out, without the brackets and the escapes of the authoring syntax --
  * "Overloading [of Methods]" is "Overloading of Methods", `int\[\]` is
- * "int[]". Plain text; null for an entry the validator would have refused.
+ * "int[]". An optional space is left out: "Methoden[ ]überladung" is
+ * "Methodenüberladung", as the length hint counts it. Plain text; null for an
+ * entry the validator would have refused.
  *
  * @param {string} source
  * @returns {string|null}
@@ -196,7 +310,9 @@ export function writtenOutAnswer(source) {
   if (typeof source !== 'string') return null;
   const parsed = parseAcceptedAnswer(source);
   if (parsed.error) return null;
-  const text = collapseWhitespace(parsed.parts.map((part) => part.text).join('').normalize('NFC'));
+  const text = collapseWhitespace(
+    parsed.parts.filter((part) => !part.space).map((part) => part.text).join('').normalize('NFC')
+  );
   return text === '' ? null : text;
 }
 
@@ -208,10 +324,15 @@ export function writtenOutAnswer(source) {
  *
  * @param {string} text
  * @param {string} [match] the question's `match`
+ * @param {string} [ignoreSpacesAround] the question's `ignoreSpacesAround`
  * @returns {string}
  */
-export function normalizeAnswer(text, match = MATCH_MODES[0]) {
-  const cleaned = cleanUp(text);
+export function normalizeAnswer(text, match = MATCH_MODES[0], ignoreSpacesAround = '') {
+  return normalize(text, match, symbolSet(ignoreSpacesAround));
+}
+
+function normalize(text, match, symbols) {
+  const cleaned = dropSpacesAround(cleanUp(text), symbols);
   if (match === 'exact') return cleaned;
   return collapseWhitespace(
     foldUmlauts(cleaned.normalize('NFKC').toLowerCase())
@@ -262,6 +383,7 @@ function compile(question) {
   if (entry) return entry;
 
   const match = matchOf(question);
+  const symbols = symbolSet(ignoreSpacesAroundOf(question));
   const exact = new Set();
   const bases = [];
   let longest = 0;
@@ -274,13 +396,15 @@ function compile(question) {
     if ((count += expanded.variants.length) > SHORT_ANSWER_LIMITS.maxAnswerVariants) break;
     bases.push(expanded.base.length);
     for (const variant of expanded.variants) {
-      exact.add(normalizeAnswer(variant, match));
-      longest = Math.max(longest, measuredLength(variant));
+      exact.add(normalize(variant, match, symbols));
+      // With spaces around the symbols, which the participant may type.
+      longest = Math.max(longest, measuredLength(spacedOut(variant, symbols)));
     }
   }
 
   entry = {
     match,
+    symbols,
     exact,
     fuzzy: match === 'fuzzy' ? [...exact].filter((v) => v.length >= FUZZY_MIN_LENGTH) : [],
     answerLength: bases.length ? { min: Math.min(...bases), max: Math.max(...bases) } : null,
@@ -333,20 +457,23 @@ function withinOneEdit(a, b) {
  * Room.setAnswerAccepted()). A group the presenter accepted is marked
  * `acceptedByPresenter`, which is worth knowing when the quiz is revised.
  *
- * Grouped in the question's `match` mode, which is the form matching saw: in
- * "exact" mode "/*" and "*" are two answers, in the others one.
+ * Grouped in the question's `match` mode and with its `ignoreSpacesAround`,
+ * which is the form matching saw: in "exact" mode "/*" and "*" are two
+ * answers, in the others one.
  *
  * @param {Iterable<{answer: unknown, correct?: boolean, acceptedByPresenter?: boolean}>} entries
  * @param {object} [options]
  * @param {number} [options.limit] How many groups to list; the rest are only counted.
  * @param {string} [options.match] the question's `match`
+ * @param {string} [options.ignoreSpacesAround] the question's `ignoreSpacesAround`
  * @returns {{groups: {text: string, count: number, isCorrect: boolean, acceptedByPresenter?: true}[], otherCount: number}}
  */
-export function groupAnswers(entries, { limit = Infinity, match = MATCH_MODES[0] } = {}) {
+export function groupAnswers(entries, { limit = Infinity, match = MATCH_MODES[0], ignoreSpacesAround = '' } = {}) {
+  const symbols = symbolSet(ignoreSpacesAround);
   const byForm = new Map(); // normalized form -> { count, isCorrect, acceptedByPresenter, spellings }
   for (const { answer, correct, acceptedByPresenter } of entries) {
     if (typeof answer !== 'string') continue;
-    const form = normalizeAnswer(answer, match);
+    const form = normalize(answer, match, symbols);
     let group = byForm.get(form);
     if (!group) {
       group = {
@@ -385,8 +512,8 @@ export function groupAnswers(entries, { limit = Infinity, match = MATCH_MODES[0]
  */
 export function matchesAcceptedAnswer(question, answer) {
   if (typeof answer !== 'string') return false;
-  const { match, exact, fuzzy } = compile(question);
-  const normalized = normalizeAnswer(answer, match);
+  const { match, symbols, exact, fuzzy } = compile(question);
+  const normalized = normalize(answer, match, symbols);
   if (normalized === '') return false;
   if (exact.has(normalized)) return true;
   return fuzzy.some((variant) => withinOneEdit(normalized, variant));

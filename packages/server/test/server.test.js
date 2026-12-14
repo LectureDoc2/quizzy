@@ -15,6 +15,7 @@ import {
   createQuizServer, limitsFromEnv, DEFAULT_LIMITS, GENERIC_REJECTION, QUIZ_FINISHED,
   REJOIN_FAILED, SUPERSEDED_CLOSE_CODE
 } from '../src/server.js';
+import { ABSOLUTE_ROOM_TTL_MS } from '../src/rooms.js';
 import { PROTOCOL_VERSION } from '../../ld-quiz/src/protocol.js';
 import { loopbackHost, originFor } from './loopback.js';
 
@@ -611,6 +612,8 @@ describe('Server integration', () => {
       assert.ok(!('acceptedByPresenter' in alices.feedback));
 
       const control = await waitFor(presenter.ws, 'question_results');
+      // How the control view groups the answers; this question lists no symbols.
+      assert.strictEqual(control.ignoreSpacesAround, '');
       const bobsRow = control.answers.find((a) => a.name === 'Bob Brown');
       assert.strictEqual(bobsRow.points, 100);
       assert.strictEqual(bobsRow.acceptedByPresenter, true);
@@ -1072,6 +1075,50 @@ describe('Server integration', () => {
       const ws = await connect();
       send(ws, { type: 'room_status', roomId });
       assert.strictEqual((await next(ws)).participantCount, 0);
+    });
+  });
+
+  describe('what a control window is told when it opens', () => {
+    it('the time left, the answers so far and when the room closes, also mid-question', async () => {
+      const quiz = {
+        ...QUIZ,
+        questions: [{ ...QUIZ.questions[0], timeLimit: 60 }, QUIZ.questions[1]]
+      };
+      const token = tokenFor('michael', quiz);
+      const presenter = await openRoom(token, quiz);
+      const { roomId } = presenter.created;
+
+      const reopen = async () => {
+        const control = await connect();
+        send(control, { type: 'control_connect', presenterToken: token, roomId });
+        return waitFor(control, 'control_connected');
+      };
+      const inLobby = await reopen();
+      assert.strictEqual(inLobby.timeRemainingMs, null, 'nothing to count down in the lobby');
+      assert.strictEqual(inLobby.answerCount, 0);
+      assert.ok(inLobby.closesInMs > ABSOLUTE_ROOM_TTL_MS - 60_000 && inLobby.closesInMs <= ABSOLUTE_ROOM_TTL_MS);
+
+      const alice = await joinRoom(roomId, 'Alice Adams');
+      const bob = await joinRoom(roomId, 'Bob Brown');
+      send(presenter.ws, { type: 'start_game' });
+      const started = await waitFor(presenter.ws, 'game_started');
+      assert.ok(started.timeRemainingMs > 59_000 && started.timeRemainingMs <= 60_000, started.timeRemainingMs);
+
+      send(alice.ws, { type: 'submit_answer', answer: [0] });
+      await waitFor(presenter.ws, 'answer_count');
+      const midQuestion = await reopen();
+      assert.ok(midQuestion.timeRemainingMs > 0 && midQuestion.timeRemainingMs <= started.timeRemainingMs);
+      assert.strictEqual(midQuestion.answerCount, 1, 'the count is not lost with the old window');
+      assert.ok(midQuestion.closesInMs <= inLobby.closesInMs);
+
+      send(bob.ws, { type: 'submit_answer', answer: [1] });
+      await waitFor(presenter.ws, 'question_results'); // everybody has answered
+      assert.strictEqual((await reopen()).answerCount, 0, 'no question open, nothing to count');
+
+      send(presenter.ws, { type: 'next_question' });
+      const second = await waitFor(presenter.ws, 'question_started');
+      assert.strictEqual(second.timeRemainingMs, null, 'the second question has no limit');
+      assert.strictEqual((await reopen()).answerCount, 0);
     });
   });
 

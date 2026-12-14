@@ -187,6 +187,7 @@ Quizzy server publishes is described in
 | [packages/ld-quiz/README.md](packages/ld-quiz/README.md) | Embedding the `<ld-quiz>` component: as an npm package or a hosted script, its attributes, and what it asks of the host page |
 | [PUBLISH.md](PUBLISH.md) | Releasing the npm package |
 | [PRESENTER-TOKEN.md](PRESENTER-TOKEN.md), [PARTICIPANT-REATTACH.md](PARTICIPANT-REATTACH.md), [LECTUREDOC2-BUILD-STEP.md](LECTUREDOC2-BUILD-STEP.md) | Design notes and decision records |
+| [PLAN_FOR_EXAMS.md](PLAN_FOR_EXAMS.md) | The agreed design of an exam mode, not implemented yet |
 
 ## Quick Start
 

@@ -206,9 +206,6 @@ node --version          # expect v26.x
 command -v node         # expect /usr/bin/node  (matches the systemd unit in §11)
 ```
 
-> If NodeSource has no repository for Ubuntu 26.04, fall back to the distribution
-> package: `sudo apt install -y nodejs npm`.
-
 A system-wide install puts `node` in `/usr/bin`, executable by every user —
 including the login-less service user created in section 7. Do **not** use `nvm`: it
 installs per-user under `~/.nvm` and cannot be used by a `nologin` account.

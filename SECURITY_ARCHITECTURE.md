@@ -341,8 +341,7 @@ setup therefore limits what a compromised API server can do:
   only 80/443 (and SSH); the backend's port can additionally be bound to loopback.
 
 `systemd-analyze security` scores each unit; DEPLOY.md §12 lists the checks that
-confirm the layout on a live host. [UPDATE.md](UPDATE.md) §7 moves an existing
-server to it.
+confirm the layout on a live host.
 
 ---
 
@@ -452,6 +451,5 @@ feedback is only sent once the question has closed.
 | Presenter token and its planned cookie | [PRESENTER-TOKEN.md](PRESENTER-TOKEN.md) |
 | Participant resume tokens | [PARTICIPANT-REATTACH.md](PARTICIPANT-REATTACH.md) |
 | Deployment, systemd units, limits | [DEPLOY.md](DEPLOY.md) §3, §10–§13 |
-| Moving an existing server to the hardened layout | [UPDATE.md](UPDATE.md) §7 |
 | Security updates of Ubuntu, Node.js and Caddy; advisories to follow | [UPDATE.md](UPDATE.md) §5a, §5b |
 | Render sandbox implementation | `packages/server/src/render-sandbox.js`, `render-worker.js` |

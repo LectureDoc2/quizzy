@@ -818,7 +818,7 @@ shows how to change them on a running server.
 | `ALLOWED_ORIGINS` | `*` | Comma-separated origins the API's CORS middleware accepts. Restrict it to the origins your decks are served from |
 | `PRACTICE_CATALOG` | `quizzes/practice.json` in the checkout | The practice catalog; see "Practice Mode" in the README. A missing file turns practice mode off |
 | `PRACTICE_STATS_DIR` | *(unset: off)* | Directory for the anonymous practice usage statistics; see 13a and "Usage statistics" in the README. The unit in §11a sets `/var/lib/quizzy` |
-| `ENDED_ROOM_RETENTION_MINUTES` | 15 | How long a finished room is kept so that its results can still be exported |
+| `ENDED_ROOM_RETENTION_MINUTES` | 15 | How long a finished room is kept once nobody is connected to it any more, so that its results can still be exported |
 | `DETACHED_RETENTION_MINUTES` | 15 | How long a participant whose connection dropped can come back with the same name and score; see 13a |
 | `TRUST_PROXY` | *(unset)* | Whether to believe `X-Forwarded-For`; see 13c |
 | `MAX_…`, `…_WINDOW_MS`, `IPV6_PREFIX_BITS` | see 13b | The abuse limits |
@@ -859,7 +859,8 @@ whole quiz. Consent is therefore not the legal basis, and the privacy notice —
 and whatever your examination regulations require — has to name the one that
 applies. As everywhere else, the server writes none of this to disk: it is held
 in RAM until the room is discarded (`ENDED_ROOM_RETENTION_MINUTES` after the
-control window is closed, twelve hours at most), and a restart discards it. The
+last connection to it — control window, slide or participant — has closed,
+twelve hours after it was opened at the latest), and a restart discards it. The
 lecturer has to download the CSV when the quiz ends, and is from then on
 responsible for the file. A participant who leaves such a quiz stays in its
 records until then, beyond `DETACHED_RETENTION_MINUTES`.

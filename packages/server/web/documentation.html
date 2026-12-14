@@ -798,36 +798,42 @@ My name, for the author note: [Prof. Jane Doe]</pre>
       <section class="section" id="running">
         <h2>Running a live quiz</h2>
         <p>
-          When you start a live quiz, the Quizzy server opens a <em>room</em> for
-          it, and the control window shows the code students use to join. How
-          long that room stays open:
+          When you start a live quiz in your slides, the Quizzy server opens a
+          <em>room</em> for it, and the control window shows the code students
+          use to join. The room stays open while anybody is connected to it:
+          your control window, the slide with the quiz, or a student's phone.
+          Waiting does not close it, so you can open it before the students
+          arrive. The server removes a room in three cases:
         </p>
         <ul>
           <li>
-            <b>Waiting is fine.</b> As long as your control window is open, the
-            room stays open, even if nothing happens for hours. You can open it
-            before the students arrive.
+            <b>12 hours after you opened it</b>, always: even in the middle of a
+            quiz, and even with everybody connected. Starting the quiz again
+            does not restart the 12 hours. The control window shows the time
+            left next to the room code; nobody is warned otherwise, and results
+            you have not downloaded are lost. So open the room at most a few
+            hours before the quiz, and download the results as soon as it has
+            ended. For a test at 9:00, opening the room at 8:00 is fine: it
+            stays open until about 20:00.
           </li>
           <li>
-            <b>Every room closes 12 hours after you opened it</b>, even in the
-            middle of a quiz and even with students connected. The control
-            window shows the time left next to the room code; nobody is warned
-            otherwise, and results you have not downloaded are lost. So open the room at
-            most a few hours before the quiz, and download the results as soon
-            as it has ended. For a test at 9:00, opening the room at 8:00 is
-            fine: it stays open until about 20:00.
+            <b>90 minutes after the last connection closed</b>, if the quiz has
+            not ended. Until then, start the same quiz again in your slides,
+            unchanged and with the same name, and you are back in the same room,
+            with everybody who had joined.
           </li>
           <li>
-            <b>If your control window closes</b> (by accident, or because your
-            laptop went to sleep), the room waits 90 minutes for you. Start the
-            quiz again with the same name and you are back in the same room,
-            with everybody who had joined. This does not restart the 12 hours.
+            <b>15 minutes after the last connection closed</b>, if the quiz has
+            ended. The administrator of your Quizzy server can change this time.
+            Download the results before you close the control window: starting
+            an ended quiz again opens a new, empty room.
           </li>
-          <li>
-            <b>After the quiz has ended</b>, the room is removed 15 minutes after
-            you close the control window. The administrator of your Quizzy server
-            can change this time.
-          </li>
+        </ul>
+        <p>
+          The server looks for such rooms every five minutes, so a room may stay
+          up to five minutes longer than this.
+        </p>
+        <ul>
           <li>
             <b>If a student loses their connection</b>, their phone reconnects by
             itself, and they continue with the same name and score. This works
@@ -851,9 +857,11 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           <li>
             <b>Nothing is stored permanently.</b> While a quiz runs, the server
             keeps names, answers and scores in its memory only. When the quiz has
-            ended, you download the results file; 15 minutes after you close the
-            control window (unless your administrator changed this time), the
-            server forgets everything.
+            ended, you download the results file. The server forgets everything
+            15 minutes after the last connection to the quiz has closed (your
+            control window, the slide with the quiz, and the students' phones),
+            and 12 hours after the room was opened at the latest. Your
+            administrator can change the 15 minutes.
           </li>
           <li>
             <b>What your results file contains</b> depends on

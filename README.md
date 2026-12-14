@@ -256,13 +256,14 @@ component asks of the host page.
 4. Participants join by scanning the QR code or visiting the join URL
 5. Use the control window to start rounds, end rounds, and advance questions
 
-A room stays open while anybody is connected, the control window included, but
-never longer than 12 hours after it was opened, even mid-quiz (the control window
-shows the time left next to the room code). With nobody
-connected, a running room is kept for 90 minutes (starting the quiz again under
-the same presenter name reattaches), an ended one for
-`ENDED_ROOM_RETENTION_MINUTES` (default 15). Download the results before the
-room closes.
+A room stays open while anybody is connected to it (the slide's `<ld-quiz>`, the
+control window or a participant), but never longer than 12 hours after it was
+opened, even mid-quiz (the control window shows the time left next to the room
+code). Once nobody is connected, a room whose quiz has not ended is kept for 90
+minutes (starting the same quiz again under the same presenter name reattaches),
+an ended one for `ENDED_ROOM_RETENTION_MINUTES` (default 15); starting an ended
+quiz again opens a new room. Expired rooms are removed every 5 minutes. Download
+the results before the room closes.
 
 ## Quiz JSON Format
 

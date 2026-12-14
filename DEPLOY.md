@@ -315,8 +315,8 @@ The repo is a **pnpm workspace**; install from the repository root.
 
 ```bash
 cd /srv/quizzy
-sudo npm install --global corepack   # Node.js 25+ no longer ships it
-sudo corepack enable                 # pnpm in the version package.json pins
+sudo npm install --global pnpm
+sudo pnpm --version        # the version package.json pins; pnpm switches to it
 sudo pnpm install --frozen-lockfile
 sudo pnpm build            # writes dist/
 ```

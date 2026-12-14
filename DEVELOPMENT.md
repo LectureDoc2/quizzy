@@ -14,10 +14,9 @@ exactly as production does.
 
 - **Node.js 26**, the version CI tests against. Any installation works here, `nvm`
   included.
-- **pnpm**, in the version pinned by `packageManager` in `package.json`.
-  `npm install --global corepack && corepack enable` provides it (Node.js 25+ no
-  longer ships corepack). A standalone pnpm works too: it switches to the pinned
-  version by itself.
+- **pnpm**, any version, installed any way: `npm install --global pnpm`,
+  `brew install pnpm`, or pnpm's own installer. Inside the repository it switches
+  by itself to the version `packageManager` in `package.json` pins.
 - **Caddy** — on macOS `brew install caddy`.
 - **mkcert**, only for HTTPS (§4) — on macOS `brew install mkcert`.
 

@@ -51,6 +51,8 @@ sudo systemctl restart quizzy-backend
   reads it, so nothing needs to be handed back to `quizzy` afterwards.
 - **`pnpm install`** is cheap when the dependencies did not change, and it is what
   keeps `node_modules` matching the lockfile when they did.
+- **pnpm itself** needs no update. When the update pins a newer pnpm
+  (`packageManager` in `package.json`), pnpm switches to that version by itself.
 - **`pnpm build`** regenerates `dist/`, which is not committed. After a release of
   the component this is what publishes its new versioned URL; [PUBLISH.md](PUBLISH.md)
   §4 describes what happens to the old one.
@@ -195,17 +197,32 @@ line (DEPLOY.md §5, e.g. `setup_28.x` instead of `setup_26.x`), then
 
 **A server still on Node.js 24** moves to 26, the line Quizzy now tests against, the
 same way, once, when no lecture is running. Node.js 25 and later no longer ship
-corepack, which provides pnpm (DEPLOY.md §9), so install it before the next update:
+corepack, which used to provide pnpm. pnpm is now installed on its own (DEPLOY.md
+§9), so remove corepack's `pnpm` links first, while corepack is still there:
 
 ```bash
+sudo corepack disable                    # removes the pnpm links corepack made
 curl -fsSL https://deb.nodesource.com/setup_26.x | sudo -E bash -
 sudo apt install -y nodejs
 node --version                           # expect v26.x
-sudo npm install --global corepack
-sudo corepack enable
+sudo npm install --global pnpm
 cd /srv/quizzy && sudo pnpm install --frozen-lockfile && sudo pnpm build
 sudo systemctl restart quizzy-backend
 ```
+
+**A server that already runs Node.js 26 with corepack** installed through npm (as
+an earlier version of these instructions said) switches the same way:
+
+```bash
+sudo corepack disable
+sudo npm uninstall --global corepack
+sudo npm install --global pnpm
+```
+
+If `npm install --global pnpm` fails with `EEXIST`, Node.js was upgraded before
+`corepack disable` ran, and corepack's old links are still there:
+`ls -l /usr/bin/pnpm /usr/bin/pnpx` shows them pointing at files that no longer
+exist. Remove both (`sudo rm /usr/bin/pnpm /usr/bin/pnpx`) and install again.
 
 The backend unit and the render worker units (DEPLOY.md §11) need no change: both
 start `/usr/bin/node`.

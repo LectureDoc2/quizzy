@@ -124,6 +124,44 @@ describe('Control view rendering (browser)', () => {
     await page.close();
   });
 
+  describe('the time limit', () => {
+    const QUESTION = { type: 'estimation', text: 'How many?', correctAnswer: 3, timeLimit: 30 };
+    const heading = (page) => page.evaluate(() =>
+      document.querySelector('#question-panel h3').textContent.replace(/\s+/g, ' ').trim());
+
+    it('shows the limit and counts down the time left while the question is open', async () => {
+      // Reopened during the question: the server says what is left.
+      const { page } = await openControlPage({ state: 'question', question: QUESTION, timeRemainingMs: 12_000 });
+      assert.strictEqual(
+        await heading(page),
+        'Current Question (Time limit: 30 sec \u2013 Maximum remaining time: 12 sec)'
+      );
+      await page.waitForFunction(() =>
+        document.getElementById('question-time').textContent.includes('remaining time: 11 sec'));
+
+      await page.evaluate(() => window.__push({ type: 'question_results', questionIndex: 0, answers: [], leaderboard: [] }));
+      assert.strictEqual(await heading(page), 'Current Question (Time limit: 30 sec)');
+
+      await page.evaluate((question) => window.__push({
+        type: 'question_started', questionIndex: 1, question: { ...question, timeLimit: undefined }, timeRemainingMs: null
+      }), QUESTION);
+      assert.strictEqual(await heading(page), 'Current Question (No time limit)');
+      await page.close();
+    });
+
+    it('stops at zero', async () => {
+      const { page } = await openControlPage({ state: 'question', question: QUESTION, timeRemainingMs: 300 });
+      await page.waitForFunction(() =>
+        document.getElementById('question-time').textContent.includes('remaining time: 0 sec'));
+      await page.waitForTimeout(600);
+      assert.strictEqual(
+        await heading(page),
+        'Current Question (Time limit: 30 sec \u2013 Maximum remaining time: 0 sec)'
+      );
+      await page.close();
+    });
+  });
+
   it('escapes the quiz title rather than parsing it', async () => {
     const { page } = await openControlPage();
     const title = await page.evaluate(() => ({

@@ -92,6 +92,10 @@ class QuizControl {
     // presenter, or gone longer than they can reconnect -- but still listed in
     // a graded quiz. The last leaderboard the server sent may still name them.
     this.goneIds = new Set();
+    // When the open question's time limit closes it, by this page's clock;
+    // null when no question is open or it has no limit.
+    this.questionDeadline = null;
+    this.countdown = null;
   }
 
   /** The quiz's options, as the server applies them. */
@@ -194,6 +198,7 @@ class QuizControl {
         this.roomState = msg;
         this.roomState.reconnectingCount = msg.reconnectingCount || 0;
         this.currentQuestion = msg.question || null;
+        this.setDeadline(msg.timeRemainingMs);
         this.state = "control";
         this.renderControl();
         // Which of the people on the board are away right now; the board
@@ -210,6 +215,7 @@ class QuizControl {
         this.roomState.state = "question";
         this.roomState.currentQuestionIndex = msg.questionIndex;
         this.currentQuestion = msg.question || null;
+        this.setDeadline(msg.timeRemainingMs);
         this.updateControlUI();
         this.renderCurrentQuestion();
         break;
@@ -218,6 +224,7 @@ class QuizControl {
         this.roomState.state = "question";
         this.roomState.currentQuestionIndex = msg.questionIndex;
         this.currentQuestion = msg.question || null;
+        this.setDeadline(msg.timeRemainingMs);
         this.updateControlUI();
         this.renderCurrentQuestion();
         break;
@@ -225,6 +232,7 @@ class QuizControl {
       case "question_results":
         this.roomState.state = "results";
         this.roomState.leaderboard = msg.leaderboard;
+        this.setDeadline(null);
         this.updateControlUI();
         this.renderResults(msg);
         this.refreshParticipants(); // the scores have changed
@@ -268,6 +276,7 @@ class QuizControl {
       case "game_ended":
         this.roomState.state = "ended";
         this.roomState.leaderboard = msg.leaderboard;
+        this.setDeadline(null);
         this.statistics = msg.statistics || this.statistics;
         this.updateControlUI();
         this.renderLeaderboard(msg.leaderboard);
@@ -333,7 +342,7 @@ class QuizControl {
         </div>
 
         <div class="card question-panel" id="question-panel" style="display:none">
-          <h3>Current Question</h3>
+          <h3>Current Question <span class="question__time" id="question-time"></span></h3>
           <div class="question__text" id="question-text"></div>
           <div class="question__options-container" id="question-options"></div>
         </div>
@@ -586,6 +595,47 @@ class QuizControl {
     if (el) el.textContent = `${count} / ${total}`;
   }
 
+  /**
+   * Start counting down the open question's time, or stop.
+   *
+   * @param {unknown} remainingMs what the server says is left, null if there
+   *   is no limit or no open question
+   */
+  setDeadline(remainingMs) {
+    clearInterval(this.countdown);
+    this.countdown = null;
+    const ms = Number(remainingMs);
+    this.questionDeadline = remainingMs !== null && Number.isFinite(ms) ? Date.now() + Math.max(0, ms) : null;
+    if (this.questionDeadline !== null) {
+      this.countdown = setInterval(() => this.renderQuestionTime(), 250);
+    }
+    this.renderQuestionTime();
+  }
+
+  /**
+   * "(Time limit: 30 sec – Maximum remaining time: 12 sec)" next to the
+   * heading. "Maximum": the question also closes once everybody has answered,
+   * or when the presenter ends it.
+   */
+  renderQuestionTime() {
+    const time = document.getElementById("question-time");
+    const limit = Number(this.currentQuestion?.timeLimit);
+    let text = "";
+    if (!(limit > 0)) {
+      text = "(No time limit)";
+    } else if (this.questionDeadline === null) {
+      text = `(Time limit: ${limit} sec)`;
+    } else {
+      const remaining = Math.ceil(Math.max(0, this.questionDeadline - Date.now()) / 1000);
+      text = `(Time limit: ${limit} sec \u2013 Maximum remaining time: ${remaining} sec)`;
+      if (remaining === 0) {
+        clearInterval(this.countdown);
+        this.countdown = null;
+      }
+    }
+    if (time) time.textContent = text;
+  }
+
   renderCurrentQuestion() {
     const panel = document.getElementById("question-panel");
     const content = document.getElementById("question-text");
@@ -605,6 +655,7 @@ class QuizControl {
     // They are scrubbed server-side (see quiz-sanitizer.js) and never contain
     // participant input.
     content.innerHTML = this.currentQuestion.text;
+    this.renderQuestionTime();
 
     optionsEl.replaceChildren();
     const q = this.currentQuestion;

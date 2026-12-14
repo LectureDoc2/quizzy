@@ -1114,6 +1114,21 @@ class Room {
     };
   }
 
+  /**
+   * How long the open question can still take, in milliseconds: until its
+   * time limit closes it. It may close sooner, when everybody has answered or
+   * the presenter ends it. Null when no question is open or it has no limit.
+   *
+   * A duration rather than the start time, so that the control window, which
+   * counts it down, does not depend on its clock agreeing with the server's.
+   */
+  timeRemainingMs() {
+    const question = this.getCurrentQuestion();
+    if (this.state !== 'question' || !(question?.timeLimit > 0)) return null;
+    const elapsed = Date.now() - this.currentQuestionStartTime;
+    return Math.max(0, question.timeLimit * 1000 - elapsed);
+  }
+
   clearQuestionTimer() {
     if (this.questionTimer) {
       clearTimeout(this.questionTimer);

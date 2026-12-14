@@ -232,6 +232,33 @@ describe('Room', () => {
     assert.strictEqual(autoEndCalled, true);
   });
 
+  it('says how long the open question can still take', (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+    const quiz = {
+      title: 'Test',
+      questions: [
+        { type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0], timeLimit: 30 },
+        { type: 'estimation', text: 'Q2', correctAnswer: 1 }
+      ]
+    };
+    const room = new Room('ABC123', 'token', quiz);
+    assert.strictEqual(room.timeRemainingMs(), null, 'nothing open in the lobby');
+
+    room.startGame();
+    assert.strictEqual(room.timeRemainingMs(), 30_000);
+    t.mock.timers.tick(12_400);
+    assert.strictEqual(room.timeRemainingMs(), 17_600);
+    t.mock.timers.tick(60_000);
+    assert.strictEqual(room.timeRemainingMs(), 0, 'never negative');
+
+    room.endQuestion();
+    assert.strictEqual(room.timeRemainingMs(), null, 'nothing open on the results screen');
+
+    room.nextQuestion();
+    assert.strictEqual(room.state, 'question');
+    assert.strictEqual(room.timeRemainingMs(), null, 'no limit, nothing to count down');
+  });
+
   it('endQuestion is idempotent', () => {
     const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0] }] };
     const room = new Room('ABC123', 'token', quiz);

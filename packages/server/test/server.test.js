@@ -1077,6 +1077,38 @@ describe('Server integration', () => {
     });
   });
 
+  describe('the time left for a question', () => {
+    it('tells the control window, also when it is reopened during the question', async () => {
+      const quiz = {
+        ...QUIZ,
+        questions: [{ ...QUIZ.questions[0], timeLimit: 60 }, QUIZ.questions[1]]
+      };
+      const token = tokenFor('michael', quiz);
+      const presenter = await openRoom(token, quiz);
+      const { roomId } = presenter.created;
+
+      const reopen = async () => {
+        const control = await connect();
+        send(control, { type: 'control_connect', presenterToken: token, roomId });
+        return waitFor(control, 'control_connected');
+      };
+      assert.strictEqual((await reopen()).timeRemainingMs, null, 'nothing to count down in the lobby');
+
+      send(presenter.ws, { type: 'start_game' });
+      const started = await waitFor(presenter.ws, 'game_started');
+      assert.ok(started.timeRemainingMs > 59_000 && started.timeRemainingMs <= 60_000, started.timeRemainingMs);
+
+      const reopened = await reopen();
+      assert.ok(reopened.timeRemainingMs > 0 && reopened.timeRemainingMs <= started.timeRemainingMs);
+
+      send(presenter.ws, { type: 'end_question' });
+      await waitFor(presenter.ws, 'question_results');
+      send(presenter.ws, { type: 'next_question' });
+      const second = await waitFor(presenter.ws, 'question_started');
+      assert.strictEqual(second.timeRemainingMs, null, 'the second question has no limit');
+    });
+  });
+
   describe('ending the quiz on purpose', () => {
     it('ends the game where it stands instead of advancing', async () => {
       const presenter = await openRoom();

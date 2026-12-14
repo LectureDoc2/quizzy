@@ -359,7 +359,9 @@ room closes.
   answers and the input alike, so nothing is expanded. At most 32 symbols; no
   letters, digits or spaces. Participants are never sent the list. For code and
   formulas; `[ ]` suits one or two places and compound words.
-- `timeLimit`: Optional countdown timer in seconds
+- `timeLimit`: Optional countdown timer in seconds. Participants see the time left; the control
+  window shows the limit next to the question and, while it is open, the time left at most (the
+  question also closes once everybody has answered).
 - `hint`: Optional, per question: one short sentence telling students what to revisit, never the
   answer. Not shown yet; reserved for a future version.
 - `comment`: Optional, per question: the author's own notes. Never shown to anybody.

@@ -1006,6 +1006,8 @@ function createQuizServer(options = {}) {
             totalQuestions: room.quiz.questions.length,
             currentQuestionIndex: room.currentQuestionIndex,
             question: room.getCurrentQuestion(),
+            // Matters to a control window reopened while a question is open.
+            timeRemainingMs: room.timeRemainingMs(),
             participantCount: room.getParticipantCount(),
             reconnectingCount: room.getReconnectingCount(),
             leaderboard: room.getLeaderboard(),
@@ -1032,6 +1034,7 @@ function createQuizServer(options = {}) {
             type: 'game_started',
             questionIndex: 0,
             question: room.getCurrentQuestion(),
+            timeRemainingMs: room.timeRemainingMs(),
             participantCount: room.getParticipantCount()
           });
           break;
@@ -1055,7 +1058,8 @@ function createQuizServer(options = {}) {
             room.sendToPresenter({
               type: 'question_started',
               questionIndex: room.currentQuestionIndex,
-              question: room.getCurrentQuestion()
+              question: room.getCurrentQuestion(),
+              timeRemainingMs: room.timeRemainingMs()
             });
           } else {
             endGame(room);

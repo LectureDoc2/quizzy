@@ -76,7 +76,7 @@ nothing.
 |---|---|---|
 | `type` | yes | `"multiple-choice"`, `"short-answer"`, `"estimation"` or `"ordering"`. |
 | `text` | yes | The question, as HTML (section 4). At most 20,000 characters. |
-| `timeLimit` | recommended | Seconds until the question closes by itself, 0 to 3600 (section 6.8). |
+| `timeLimit` | recommended | Seconds until the question closes by itself, 0 to 3600 (section 6.8). Students and the lecturer see the time left. |
 | `hint` | yes (for you) | One short sentence for students; see section 5. |
 | `comment` | only where useful | A note for the lecturer, never shown to students; see section 5. |
 

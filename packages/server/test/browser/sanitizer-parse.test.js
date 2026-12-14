@@ -91,5 +91,17 @@ for (const engine of ['chromium', 'webkit']) {
         assert.deepStrictEqual(found, [], `sanitized to ${JSON.stringify(html)}`);
       });
     }
+
+    it('shows the text of a CDATA section in an SVG label', async () => {
+      const { html } = sanitizeHtml('<svg><text x="0" y="15"><![CDATA[a < b && c > d]]></text></svg>');
+      const label = await page.evaluate(markup => {
+        const out = document.getElementById('out');
+        out.innerHTML = markup;
+        const text = out.querySelector('svg text')?.textContent;
+        out.innerHTML = '';
+        return text;
+      }, html);
+      assert.strictEqual(label, 'a < b && c > d');
+    });
   });
 }

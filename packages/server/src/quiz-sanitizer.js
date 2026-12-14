@@ -61,10 +61,23 @@ const DANGEROUS_SCHEME = /^(?:javascript|vbscript|livescript|data:text\/html)/i;
 
 /**
  * Comments, `<!DOCTYPE …>`, `<?xml …?>` and CDATA sections, ended where a
- * browser ends them. A browser shows none of them, and each can hide what
- * looks like a tag here: `<!--<img title="-->` ends the comment in a browser.
+ * browser ends them. Each can hide what looks like a tag here:
+ * `<!--<img title="-->` ends the comment in a browser. A browser shows none
+ * of them, except the text of a CDATA section (group 1) inside `<svg>` or
+ * `<math>`, which may be a diagram's label.
  */
-const DECLARATION_PATTERN = /<!--(?:>|->|[\s\S]*?(?:--!?>|$))|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<[!?][^>]*(?:>|$)/g;
+const DECLARATION_PATTERN = /<!--(?:>|->|[\s\S]*?(?:--!?>|$))|<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)|<[!?][^>]*(?:>|$)/g;
+
+/**
+ * Remove comments and declarations, and turn each CDATA section into the
+ * text it stands for, escaped: what was text stays text, wherever it is.
+ */
+function replaceDeclarations(html) {
+  return html.replace(DECLARATION_PATTERN, (_, cdataText) =>
+    cdataText === undefined
+      ? ''
+      : cdataText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+}
 
 /**
  * Matches a start or end tag, tolerating quoted attribute values containing
@@ -157,7 +170,7 @@ function sanitizeHtml(html) {
     return { html: typeof html === 'string' ? html : '', warnings };
   }
 
-  const withoutDeclarations = html.replace(DECLARATION_PATTERN, '');
+  const withoutDeclarations = replaceDeclarations(html);
   const withoutForbidden = stripForbiddenElements(withoutDeclarations, warnings);
 
   TAG_PATTERN.lastIndex = 0;

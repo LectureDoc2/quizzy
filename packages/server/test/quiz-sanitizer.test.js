@@ -148,13 +148,23 @@ describe('sanitizeHtml: markup a browser reads differently', () => {
     }
   });
 
-  it('removes declarations and CDATA sections', () => {
+  it('removes declarations', () => {
     assert.strictEqual(sanitizeHtml('<?xml version="1.0"?><!DOCTYPE svg><svg></svg>').html, '<svg></svg>');
+    assert.strictEqual(sanitizeHtml('<<!-- -->!x>y').html, '&lt;!x>y');
+  });
+
+  it('keeps the text of a CDATA section, escaped', () => {
+    // A label in a diagram: visible text, not a declaration.
+    const label = sanitizeHtml('<svg><text x="0" y="15"><![CDATA[a < b && c > d]]></text></svg>');
+    assert.strictEqual(label.html, '<svg><text x="0" y="15">a &lt; b &amp;&amp; c &gt; d</text></svg>');
+    assert.deepStrictEqual(label.warnings, []);
+    // The section ends at its first ]]>, here as in a browser; what follows is markup, and cleaned.
     assert.strictEqual(
       sanitizeHtml('<svg><![CDATA[<img title="]]><img src=x onerror=alert(1)>">]]></svg>').html,
-      '<svg><img src=x>">]]></svg>'
+      '<svg>&lt;img title="<img src=x>">]]></svg>'
     );
-    assert.strictEqual(sanitizeHtml('<<!-- -->!x>y').html, '&lt;!x>y');
+    // One that is never closed runs to the end, as in a browser.
+    assert.strictEqual(sanitizeHtml('<svg><text><![CDATA[x <b>').html, '<svg><text>x &lt;b&gt;');
   });
 
   it('removes the attributes of an end tag', () => {

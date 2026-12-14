@@ -116,10 +116,15 @@ describe('Render sandbox', () => {
 
   it('carries the quiz options through to the room, and refuses anything but their values', async () => {
     const sandbox = createRenderSandbox();
+    // A quiz that records all answers scores its estimates in bands.
+    const graded = quiz('Graded');
+    graded.questions[1].bands = [{ within: 10, points: 100 }];
     const prepared = await sandbox.prepareQuiz({
-      ...quiz('Graded'), recordResults: 'all', leaderboard: 'none', showCorrectAnswers: true
+      ...graded, recordResults: 'all', leaderboard: 'none', showCorrectAnswers: true
     });
     assert.strictEqual(prepared.valid, true);
+    // The bands reach the room as written: scoring reads them there.
+    assert.deepStrictEqual(prepared.quiz.questions[1].bands, [{ within: 10, points: 100 }]);
     assert.strictEqual(prepared.quiz.recordResults, 'all');
     assert.strictEqual(prepared.quiz.leaderboard, 'none');
     assert.strictEqual(prepared.quiz.showCorrectAnswers, true);

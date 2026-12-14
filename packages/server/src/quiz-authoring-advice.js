@@ -58,7 +58,7 @@ const COMMON_QUESTION_PROPERTIES = ['type', 'text', 'timeLimit', 'hint', 'commen
 const TYPE_PROPERTIES = {
   'multiple-choice': ['options', 'correctIndices', 'randomOrder'],
   'short-answer': ['acceptedAnswers', 'match', 'ignoreSpacesAround'],
-  estimation: ['correctAnswer'],
+  estimation: ['correctAnswer', 'bands'],
   ordering: ['options'],
 };
 const TYPE_OF_PROPERTY = {
@@ -67,6 +67,7 @@ const TYPE_OF_PROPERTY = {
   match: 'short-answer',
   ignoreSpacesAround: 'short-answer',
   correctAnswer: 'estimation',
+  bands: 'estimation',
 };
 
 /**
@@ -99,6 +100,11 @@ const ALIASES = {
   randomise: ['randomOrder'],
   random: ['randomOrder'],
   keeporder: ['randomOrder'],
+  band: ['bands'],
+  tolerance: ['bands'],
+  tolerances: ['bands'],
+  ranges: ['bands'],
+  scoring: ['bands'],
 };
 
 const normalizeName = (name) => name.toLowerCase().replace(/[-_\s]/g, '');

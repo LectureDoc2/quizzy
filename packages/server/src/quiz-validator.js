@@ -41,6 +41,16 @@ const LIMITS = {
 const QUESTION_TYPES = new Set(['multiple-choice', 'estimation', 'short-answer', 'ordering']);
 
 /**
+ * The bands of an estimation question: how far off an estimate may be, as a
+ * percentage of the correct answer, for how many points. See
+ * Room.estimationBandsFor().
+ */
+const BAND_LIMITS = { maxBands: 5, maxWithin: 1000 };
+
+/** What a graded quiz's author is shown to write. */
+const BANDS_EXAMPLE = '"bands": [{"within": 5, "points": 100}, {"within": 10, "points": 50}, {"within": 20, "points": 25}]';
+
+/**
  * What a quiz records about its participants for the lecturer's export; the
  * first is the default. See Room.recordMode().
  *
@@ -77,36 +87,52 @@ const isPlainObject = (value) =>
  * @param {unknown} quiz
  * @returns {{valid: boolean, errors: string[], warnings: string[]}} `errors`
  *   is empty iff valid. `warnings` are about a quiz that can be played as it
- *   is, but probably not as its author means it; they never make it invalid,
- *   and are only collected for a quiz that is valid.
+ *   is, but probably not as its author means it. None are raised here at
+ *   present -- the authoring advice (quiz-authoring-advice.js) is where such
+ *   checks live -- but every caller passes them on, so the field stays.
  */
 export function validateQuiz(quiz) {
-  const result = checkQuiz(quiz);
-  return { ...result, warnings: result.valid ? quizWarnings(quiz) : [] };
+  return { ...checkQuiz(quiz), warnings: [] };
 }
 
 /**
- * What an author should know about a valid quiz. Phrased like the errors --
- * `question N: ...` -- so that locateQuizMessages() finds the line.
- *
- * @param {object} quiz A quiz that passed validation.
- * @returns {string[]}
+ * The bands of an estimation question, if it has any; see BAND_LIMITS.
+ * A band is `{ within, points }`: an estimate at most `within` percent off the
+ * correct answer scores `points`, and the first band it fits in counts. So
+ * `within` rises from band to band, and `points` never do.
  */
-function quizWarnings(quiz) {
-  const warnings = [];
-  if (quiz.recordResults === 'all') {
-    quiz.questions.forEach((question, index) => {
-      if (question.type !== 'estimation' || warnings.length >= 20) return;
-      warnings.push(
-        `question ${index + 1}: is an estimation question in a quiz that records all answers ` +
-        '("recordResults": "all"). In a live quiz an estimate is scored by its place among ' +
-        "everybody's estimates (100 / 50 / 25 points for the three closest, 0 for everyone " +
-        'else), so the recorded points depend on the other participants and not only on this ' +
-        "participant's answer."
-      );
-    });
+function checkBands(question, at, fail) {
+  const { bands } = question;
+  if (!Array.isArray(bands) || bands.length === 0 || bands.length > BAND_LIMITS.maxBands) {
+    fail(`${at}: bands must be a list of 1 to ${BAND_LIMITS.maxBands} bands, such as ${BANDS_EXAMPLE}.`);
+    return;
   }
-  return warnings;
+  /* A percentage of zero is no percentage: only an exact answer could score,
+     whatever the bands say. Better rephrased, e.g. as an offset. */
+  if (question.correctAnswer === 0) {
+    fail(`${at}: bands need a correctAnswer other than 0, since they are a percentage of it.`);
+  }
+  bands.forEach((band, index) => {
+    const where = `${at}, band ${index + 1}`;
+    if (!isPlainObject(band)) {
+      fail(`${where}: must be an object such as {"within": 10, "points": 50}.`);
+      return;
+    }
+    const { within, points } = band;
+    // Compared with the band before only where that one's value is sound;
+    // otherwise its own message says what is wrong.
+    const before = index > 0 && isPlainObject(bands[index - 1]) ? bands[index - 1] : {};
+    if (typeof within !== 'number' || !Number.isFinite(within) || within <= 0 || within > BAND_LIMITS.maxWithin) {
+      fail(`${where}: within must be a percentage above 0 and at most ${BAND_LIMITS.maxWithin}.`);
+    } else if (typeof before.within === 'number' && within <= before.within) {
+      fail(`${where}: within must be larger than in band ${index}.`);
+    }
+    if (!Number.isInteger(points) || points < 0 || points > 100) {
+      fail(`${where}: points must be a whole number from 0 to 100.`);
+    } else if (Number.isInteger(before.points) && points > before.points) {
+      fail(`${where}: points must not be more than in band ${index}.`);
+    }
+  });
 }
 
 function checkQuiz(quiz) {
@@ -233,6 +259,17 @@ function checkQuiz(quiz) {
       if (typeof question.correctAnswer !== 'number' || !Number.isFinite(question.correctAnswer)) {
         fail(`${at}: correctAnswer must be a finite number.`);
       }
+      if (question.bands !== undefined) {
+        checkBands(question, at, fail);
+      } else if (quiz.recordResults === 'all') {
+        /* Ranked, an estimate's points depend on everybody else's: not
+           something to record a grade by. */
+        fail(`${at}: an estimation question in a quiz that records all answers ("recordResults": "all") ` +
+          'needs bands, so that its points depend on this answer alone and not on the other ' +
+          `participants'. For example: ${BANDS_EXAMPLE}.`);
+      }
+    } else if (question.bands !== undefined) {
+      fail(`${at}: bands only apply to estimation questions.`);
     }
 
     if (question.type === 'ordering') {

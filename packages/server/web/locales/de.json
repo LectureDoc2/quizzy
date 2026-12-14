@@ -104,14 +104,12 @@
   "feedback.closest": "Am nächsten dran von allen {count} Schätzungen!",
   "feedback.rank": "Platz {rank} von {count} Schätzungen",
   "feedback.recorded": "Ihre Antwort wurde erfasst.",
-  "feedback.band.10": "Höchstens 10 % von der richtigen Antwort entfernt",
-  "feedback.band.25": "Höchstens 25 % von der richtigen Antwort entfernt",
-  "feedback.band.50": "Höchstens 50 % von der richtigen Antwort entfernt",
+  "feedback.bandWithin": "Höchstens {percent} % von der richtigen Antwort entfernt",
   "feedback.bandPoints": {
     "one": "{band}: {count} Punkt",
     "other": "{band}: {count} Punkte"
   },
-  "feedback.bandMissed": "Mehr als 50 % daneben: keine Punkte",
+  "feedback.bandMissed": "Mehr als {percent} % daneben: keine Punkte",
 
   "practice.heading": "Üben",
   "practice.expired": "Dieses Übungsspiel ist abgelaufen.",

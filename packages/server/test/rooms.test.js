@@ -10,7 +10,8 @@ import {
   DETACHED_CAP_MIN,
   MAX_ROOMS,
   MAX_PRACTICE_ROOMS,
-  practiceEstimationBand
+  PRACTICE_ESTIMATION_BANDS,
+  estimationBand
 } from '../src/rooms.js';
 
 describe('Room', () => {
@@ -1221,7 +1222,7 @@ describe('Practice rooms', () => {
   }
 
   it('scores an estimate by its relative error, in bands', () => {
-    const points = (answer, correct = 84) => practiceEstimationBand(answer, correct)?.points ?? 0;
+    const points = (answer, correct = 84) => estimationBand(answer, correct)?.points ?? 0;
     assert.strictEqual(points(84), 100);
     assert.strictEqual(points(92.4), 100, 'exactly 10 % off is still within 10 %');
     assert.strictEqual(points(75.6), 100);
@@ -2110,6 +2111,85 @@ describe('Short-answer questions', () => {
       assert.ok(!results.leaderboard.some((e) => e.id === carol.id));
       assert.strictEqual(results.leaderboard.find((e) => e.id === bob.id).score, 100);
     });
+  });
+});
+
+describe('Estimation bands of the author\'s own', () => {
+  const BANDS = [{ within: 5, points: 100 }, { within: 10, points: 60 }, { within: 20, points: 20 }];
+  const question = (extra = {}) => ({ type: 'estimation', text: 'How many?', correctAnswer: 200, bands: BANDS, ...extra });
+
+  function bandRoom(names, quizExtra = {}, practice = false) {
+    const quiz = { title: 'T', questions: [question()], ...quizExtra };
+    const room = practice ? new RoomManager().openPracticeRoom(quiz) : new Room('ABC123', 'token', quiz);
+    const participants = names.map((name) => room.addParticipant({ readyState: 1 }, name));
+    room.startGame();
+    return { room, participants };
+  }
+
+  it('scores each estimate by the first band it fits, whatever the others answered', () => {
+    const { room, participants } = bandRoom(['Alice', 'Bob', 'Carol', 'Dave', 'Erin']);
+    const answers = [200, 189, 225, 240, 241];
+    participants.forEach((p, i) => room.submitAnswer(p.id, answers[i]));
+    const results = room.endQuestion();
+    assert.deepStrictEqual(participants.map((p) => results.scores.get(p.id)), [100, 60, 20, 20, 0]);
+    // Not ranked: nobody gets a place.
+    assert.strictEqual(results.ranks.size, 0);
+  });
+
+  it('gives the band as the verdict, never a rank or the distance', () => {
+    const { room, participants: [alice, bob] } = bandRoom(['Alice', 'Bob']);
+    room.submitAnswer(alice.id, 205);
+    room.submitAnswer(bob.id, 300);
+    const results = room.endQuestion();
+    assert.deepStrictEqual(
+      (({ band, points, bestBand, widestBand }) => ({ band, points, bestBand, widestBand }))(room.getAnswerFeedback(alice.id, results)),
+      { band: 5, points: 100, bestBand: true, widestBand: 20 });
+    const missed = room.getAnswerFeedback(bob.id, results);
+    assert.deepStrictEqual([missed.band, missed.points, missed.bestBand, missed.widestBand], [null, 0, false, 20]);
+    for (const leak of ['correctAnswer', 'rank', 'answerCount', 'difference']) {
+      assert.ok(!(leak in missed), `feedback must not carry ${leak}`);
+    }
+  });
+
+  it('says how many estimates each band scored, in the statistics', () => {
+    const { room, participants } = bandRoom(['Alice', 'Bob', 'Carol']);
+    [201, 230, 500].forEach((answer, i) => room.submitAnswer(participants[i].id, answer));
+    room.endQuestion();
+    assert.deepStrictEqual(room.questionStats[0].bands, [
+      { within: 5, points: 100, count: 1 },
+      { within: 10, points: 60, count: 0 },
+      { within: 20, points: 20, count: 1 }
+    ]);
+  });
+
+  it('records the band points in a quiz that records all answers', () => {
+    const { room, participants: [alice] } = bandRoom(['Alice'], { recordResults: 'all' });
+    room.submitAnswer(alice.id, 215);
+    room.endQuestion();
+    room.state = 'ended';
+    assert.deepStrictEqual(room.getIndividualResults()[0].answers,
+      [{ questionIndex: 0, answer: 215, points: 60 }]);
+  });
+
+  it('replaces practice\'s default bands', () => {
+    const { room, participants: [student] } = bandRoom(['Practice'], {}, true);
+    room.submitAnswer(student.id, 218); // 9 % off: 100 by the defaults, 60 by these bands
+    assert.strictEqual(student.score, 60);
+  });
+
+  it('leaves a live estimate without bands ranked, and practice on its defaults', () => {
+    const live = new Room('ABC123', 'token', { title: 'T', questions: [question({ bands: undefined })] });
+    assert.strictEqual(live.estimationBandsFor(live.quiz.questions[0]), null);
+    const { room } = bandRoom([], {}, true);
+    assert.strictEqual(room.estimationBandsFor({ type: 'estimation', correctAnswer: 1 }), PRACTICE_ESTIMATION_BANDS);
+  });
+
+  it('finds the band from the narrowest out, and around zero only an exact answer', () => {
+    assert.strictEqual(estimationBand(210, 200, BANDS), BANDS[0], 'exactly 5 % off is within 5 %');
+    assert.strictEqual(estimationBand(215, 200, BANDS), BANDS[1]);
+    assert.strictEqual(estimationBand(-215, -200, BANDS), BANDS[1]);
+    assert.strictEqual(estimationBand(0, 0, BANDS), BANDS[0]);
+    assert.strictEqual(estimationBand(1, 0, BANDS), null);
   });
 });
 

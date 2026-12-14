@@ -224,7 +224,13 @@ const LIVE_QUIZ = {
       text: `${LONG_TEXT} ${STATEMENTS.join(' ')} How many requests can be in the system at once?`,
       correctAnswer: 108
     },
-    { type: 'multiple-choice', randomOrder: false, text: 'Which protocol is connection-oriented?', options: ['TCP', 'UDP'], correctIndices: [0] }
+    { type: 'multiple-choice', randomOrder: false, text: 'Which protocol is connection-oriented?', options: ['TCP', 'UDP'], correctIndices: [0] },
+    {
+      type: 'estimation',
+      text: 'How many milliseconds may a request wait in the queue at most?',
+      correctAnswer: 1250,
+      bands: [{ within: 2.5, points: 100 }, { within: 12.5, points: 50 }, { within: 37.5, points: 10 }]
+    }
   ]
 };
 
@@ -408,6 +414,15 @@ export function definePhoneLayoutTests(engine) {
           presenter.sendJson({ type: 'end_question' });
           await page.waitForSelector('.feedback');
           await check('results: not answered');
+
+          presenter.sendJson({ type: 'next_question' });
+          await page.waitForSelector('#answer-form');
+          await page.fill('#answer', '1400'); // 12 % off: the middle band
+          await page.click('#answer-form button');
+          await page.waitForFunction(() => document.querySelector('#answer-form button').textContent === 'Submitted ✓');
+          presenter.sendJson({ type: 'end_question' });
+          await page.waitForSelector('.feedback__estimate');
+          await check('results: estimation in a band');
 
           presenter.sendJson({ type: 'end_game' });
           await page.waitForFunction(() => document.querySelector('.results h2')?.textContent === 'Final Results');

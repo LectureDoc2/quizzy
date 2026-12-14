@@ -16,7 +16,13 @@ import { loopbackHost, originFor } from '../loopback.js';
 
 const QUESTIONS = [
   { type: 'multiple-choice', randomOrder: false, text: 'Pick the transport protocols', options: ['TCP', 'HTTP', 'UDP'], correctIndices: [0, 2] },
-  { type: 'estimation', text: 'Bits in an IPv6 address?', correctAnswer: 128 },
+  // Bands: a quiz that records all answers needs them.
+  {
+    type: 'estimation',
+    text: 'Bits in an IPv6 address?',
+    correctAnswer: 128,
+    bands: [{ within: 10, points: 100 }, { within: 60, points: 40 }]
+  },
   {
     type: 'short-answer',
     text: 'Same name, different parameter lists?',
@@ -343,6 +349,8 @@ describe('Graded quizzes (browser, full stack)', () => {
         { selected: false, marked: true, tag: 'Correct answer' }
       ]);
 
+      // 64 is 50 % off: the second band.
+      assert.strictEqual(estimate.verdict, 'Within 60 % of the correct answer: 40 points');
       assert.deepStrictEqual(estimate.expected, ['Correct answer: 128']);
 
       assert.strictEqual(term.verdict, 'Not quite.');
@@ -360,6 +368,7 @@ describe('Graded quizzes (browser, full stack)', () => {
       const [choice, estimate, term, order] =
         await answerEverythingWrong({ showCorrectAnswers: true }, { locale: 'de-DE' });
       assert.strictEqual(choice.options[0].tag, 'Richtige Antwort');
+      assert.strictEqual(estimate.verdict, 'Höchstens 60 % von der richtigen Antwort entfernt: 40 Punkte');
       assert.deepStrictEqual(estimate.expected, ['Richtige Antwort: 128']);
       assert.deepStrictEqual(term.expected, ['Akzeptierte Antworten: Overloading of Methods · Überladen von Methoden']);
       assert.deepStrictEqual(order.expected, ['Richtige Reihenfolge:']);

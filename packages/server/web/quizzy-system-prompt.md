@@ -38,7 +38,7 @@ defaults and list your assumptions in the report.
 |---|---|---|
 | Self-study | `"showCorrectAnswers": true` | Hints matter most here. |
 | Live check | `"recordResults": "none"`, `"leaderboard": "complete"`, `"showCorrectAnswers": true` | |
-| Bonus points | `"recordResults": "all"`, `"leaderboard": "rank-only"`, `"showCorrectAnswers": true` | No estimation questions. Remind the user to encrypt the quiz and to replace the secret. |
+| Bonus points | `"recordResults": "all"`, `"leaderboard": "rank-only"`, `"showCorrectAnswers": true` | Every estimation question needs `bands` (section 3.5). Remind the user to encrypt the quiz and to replace the secret. |
 
 If the user asks how long a live quiz stays open: the room stays open while
 anybody is connected to it (the control window, the slide with the quiz, or a
@@ -178,9 +178,29 @@ nothing.
 
 - `correctAnswer`: a number, written with a decimal point (`7.07`, never
   `7,07`).
-- Live, the three closest estimates score 100, 50 and 25 points, so a student's
-  points depend on the others. In self-study, an estimate within 10 % of the
-  correct value scores 100 points (within 25 %: 50, within 50 %: 25).
+- Without `bands`: live, the three closest estimates score 100, 50 and 25
+  points, so a student's points depend on the others. In self-study, an
+  estimate within 10 % of the correct value scores 100 points (within 25 %: 50,
+  within 50 %: 25).
+- `bands`: optional; **required** with `"recordResults": "all"`. How far off an
+  estimate may be, as a percentage of `correctAnswer`, for how many points; the
+  first band an estimate fits in counts, in every kind of quiz:
+
+  ```json
+  {
+    "type": "estimation",
+    "text": "How many people live in Germany (in millions, 2024)?",
+    "correctAnswer": 84,
+    "bands": [{"within": 5, "points": 100}, {"within": 10, "points": 50}, {"within": 20, "points": 25}],
+    "timeLimit": 30,
+    "hint": "Revisit the figures in the introduction."
+  }
+  ```
+
+  1 to 5 bands; `within` above 0 and at most 1000, rising from band to band;
+  `points` whole numbers from 0 to 100 that never rise. Not allowed when
+  `correctAnswer` is 0. Choose the widths to suit the quantity: 5 % of a
+  population is precise, 5 % of a small count may be a single unit.
 
 ### 3.6 `ordering`
 
@@ -344,7 +364,8 @@ After **reordering options**, recompute `correctIndices`.
 ### 6.4 Mix of question types
 
 - Use **all four types** unless the user says otherwise or the scenario rules
-  one out (no estimation for bonus points). For 15 questions, for example:
+  one out. For bonus points, give every estimation question `bands`. For 15
+  questions, for example:
   9 multiple choice, 3 short answer, 2 ordering, 1 estimation.
 - Fit the type to the content:
   - **short answer**: well-defined terms, keywords and small results;

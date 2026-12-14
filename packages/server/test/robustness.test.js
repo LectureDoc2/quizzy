@@ -22,7 +22,7 @@ import { loopbackHost, originFor } from './loopback.js';
 const VALID_QUIZ = {
   title: 'Still Alive',
   questions: [
-    { type: 'multiple-choice', text: 'q', options: ['a', 'b'], correctIndices: [0] }
+    { type: 'multiple-choice', randomOrder: false, text: 'q', options: ['a', 'b'], correctIndices: [0] }
   ]
 };
 
@@ -44,19 +44,19 @@ const MALFORMED_QUIZZES = {
   'a missing type': { questions: [{ text: 'q', options: ['a', 'b'] }] },
   // The original crash: valid enough to look like a question, fatal at scoring.
   'no correctIndices':
-    { questions: [{ type: 'multiple-choice', text: 'q', options: ['a', 'b'], timeLimit: 1 }] },
+    { questions: [{ type: 'multiple-choice', randomOrder: false, text: 'q', options: ['a', 'b'], timeLimit: 1 }] },
   'correctIndices as a number':
-    { questions: [{ type: 'multiple-choice', text: 'q', options: ['a', 'b'], correctIndices: 0 }] },
+    { questions: [{ type: 'multiple-choice', randomOrder: false, text: 'q', options: ['a', 'b'], correctIndices: 0 }] },
   'correctIndices out of range':
-    { questions: [{ type: 'multiple-choice', text: 'q', options: ['a', 'b'], correctIndices: [7] }] },
+    { questions: [{ type: 'multiple-choice', randomOrder: false, text: 'q', options: ['a', 'b'], correctIndices: [7] }] },
   'a string in correctIndices':
-    { questions: [{ type: 'multiple-choice', text: 'q', options: ['a', 'b'], correctIndices: ['0'] }] },
+    { questions: [{ type: 'multiple-choice', randomOrder: false, text: 'q', options: ['a', 'b'], correctIndices: ['0'] }] },
   'options that are not an array':
-    { questions: [{ type: 'multiple-choice', text: 'q', options: 'a,b', correctIndices: [0] }] },
+    { questions: [{ type: 'multiple-choice', randomOrder: false, text: 'q', options: 'a,b', correctIndices: [0] }] },
   'options holding objects':
-    { questions: [{ type: 'multiple-choice', text: 'q', options: [{}, {}], correctIndices: [0] }] },
+    { questions: [{ type: 'multiple-choice', randomOrder: false, text: 'q', options: [{}, {}], correctIndices: [0] }] },
   'a single option':
-    { questions: [{ type: 'multiple-choice', text: 'q', options: ['a'], correctIndices: [0] }] },
+    { questions: [{ type: 'multiple-choice', randomOrder: false, text: 'q', options: ['a'], correctIndices: [0] }] },
   'an estimation with no answer': { questions: [{ type: 'estimation', text: 'q' }] },
   'an unnumeric estimation answer':
     { questions: [{ type: 'estimation', text: 'q', correctAnswer: 'about ten' }] },
@@ -73,7 +73,7 @@ const MALFORMED_QUIZZES = {
   '4000 questions':
     { questions: Array.from({ length: 4000 }, () => ({ type: 'estimation', text: 'q', correctAnswer: 1 })) },
   '2000 options':
-    { questions: [{ type: 'multiple-choice', text: 'q', options: Array(2000).fill('x'), correctIndices: [0] }] }
+    { questions: [{ type: 'multiple-choice', randomOrder: false, text: 'q', options: Array(2000).fill('x'), correctIndices: [0] }] }
 };
 
 /** Raw frames that are not well-formed anything. */
@@ -277,7 +277,7 @@ describe('The server survives hostile input', () => {
       quiz: {
         title: 'Timed',
         questions: [{
-          type: 'multiple-choice', text: 'q', options: ['a', 'b'],
+          type: 'multiple-choice', randomOrder: false, text: 'q', options: ['a', 'b'],
           correctIndices: [0], timeLimit: 1
         }]
       }

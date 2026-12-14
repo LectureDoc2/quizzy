@@ -18,8 +18,8 @@ const QUIZ = {
   title: 'Reconnect Quiz',
   secret: 'high-entropy',
   questions: [
-    { type: 'multiple-choice', text: 'Pick TCP', options: ['TCP', 'UDP'], correctIndices: [0] },
-    { type: 'multiple-choice', text: 'Pick UDP', options: ['TCP', 'UDP'], correctIndices: [1] },
+    { type: 'multiple-choice', randomOrder: false, text: 'Pick TCP', options: ['TCP', 'UDP'], correctIndices: [0] },
+    { type: 'multiple-choice', randomOrder: false, text: 'Pick UDP', options: ['TCP', 'UDP'], correctIndices: [1] },
     { type: 'estimation', text: 'Bits in an IPv4 address?', correctAnswer: 32 }
   ]
 };

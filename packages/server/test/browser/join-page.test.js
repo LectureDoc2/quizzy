@@ -15,7 +15,7 @@ const QUIZ = {
   title: 'Networking Basics',
   secret: 'high-entropy',
   questions: [
-    { type: 'multiple-choice', text: 'Pick one', options: ['TCP', 'UDP'], correctIndices: [0] },
+    { type: 'multiple-choice', randomOrder: false, text: 'Pick one', options: ['TCP', 'UDP'], correctIndices: [0] },
     { type: 'estimation', text: 'Bits in an IPv6 address?', correctAnswer: 128 },
     { type: 'estimation', text: 'Bits in an IPv4 address?', correctAnswer: 32 }
   ]
@@ -261,6 +261,73 @@ describe('Join page (browser, full stack)', () => {
     assert.strictEqual(estimate.verdict, 'Yours was the only estimate.');
     assert.strictEqual(estimate.verdictColor, 'rgb(21, 128, 61)', 'a scoring estimate is green');
     assert.strictEqual(estimate.detail, 'Your answer: 120');
+  });
+
+  it('shows every student the options in an order of their own, and scores what they ticked', async () => {
+    const quiz = {
+      title: 'Shuffled',
+      secret: 'high-entropy',
+      questions: [{
+        type: 'multiple-choice',
+        text: 'Which are connection-oriented?',
+        options: ['TCP', 'UDP', 'SCTP', 'QUIC', 'ICMP', 'ARP', 'DCCP'],
+        correctIndices: [0, 2]
+      }],
+      showCorrectAnswers: true
+    };
+    presenter = connectSocket(`${originFor('ws', loopbackHost(), backendPort)}/ws`);
+    sockets.push(presenter);
+    await presenter.opened;
+    presenter.sendJson({ type: 'create_room', presenterToken: tokenFor(`shuffled-${sockets.length}`, quiz), quiz });
+    roomId = (await presenter.take('room_created')).roomId;
+
+    const students = [];
+    for (const name of ['Alice Adams', 'Bob Brown', 'Carol Clark']) {
+      const page = await openJoinPage();
+      await page.waitForSelector('#join-form');
+      await page.fill('#name', name);
+      await page.click('#join-btn');
+      await page.waitForSelector('.waiting');
+      students.push(page);
+    }
+    presenter.sendJson({ type: 'start_game' });
+
+    const shownOptions = (page) => page.evaluate(() =>
+      [...document.querySelectorAll('.option')].map((n) => n.textContent.trim()));
+    const orders = [];
+    for (const page of students) {
+      await page.waitForSelector('.option');
+      orders.push(await shownOptions(page));
+    }
+    for (const order of orders) assert.deepStrictEqual([...order].sort(), [...quiz.questions[0].options].sort());
+    // 5040 orders of seven options: three students all sharing one is out of the question.
+    assert.ok(new Set(orders.map((order) => order.join())).size > 1, orders.join(' / '));
+
+    // Each ticks TCP and SCTP, wherever they are; the last to submit closes the question.
+    for (const page of students) {
+      await page.locator('.option', { hasText: /^TCP$/ }).click();
+      await page.locator('.option', { hasText: /^SCTP$/ }).click();
+      await page.click('#submit-btn');
+    }
+    for (const [i, page] of students.entries()) {
+      await page.waitForSelector('.feedback');
+      const feedback = await page.evaluate(() => ({
+        verdict: document.querySelector('.feedback__verdict').textContent.trim(),
+        options: [...document.querySelectorAll('.feedback__option')].map((o) => ({
+          text: o.firstChild.textContent.trim(),
+          selected: o.classList.contains('option--selected'),
+          expected: o.classList.contains('feedback__option--expected')
+        }))
+      }));
+      assert.strictEqual(feedback.verdict, 'Correct!');
+      // The results show the options as this student saw them, with their own ticks.
+      assert.deepStrictEqual(feedback.options.map((o) => o.text), orders[i]);
+      for (const option of feedback.options) {
+        const correct = option.text === 'TCP' || option.text === 'SCTP';
+        assert.strictEqual(option.selected, correct, option.text);
+        assert.strictEqual(option.expected, correct, option.text);
+      }
+    }
   });
 
   it('asks for a term with its expected length, and holds back one that is too long', async () => {

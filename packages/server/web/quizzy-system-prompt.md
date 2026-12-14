@@ -105,6 +105,12 @@ nothing.
   are ticked, otherwise 0.
 - Students can submit without ticking anything ("I don't know"). With
   `"correctIndices": []` that blank answer scores full points; see section 6.2.
+- Every student sees the options **in an order of their own**, without letters.
+  Write them in any order; `correctIndices` refers to the order you wrote.
+- `randomOrder`: optional, `true` (default) or `false`. Set `false` only where
+  the order carries meaning: numbers in sequence (`1`, `2`, `4`, `8`), or an
+  option that refers to the others by position ("all of the above"). Then the
+  options appear as written; spread the correct positions (section 6.3).
 
 ### 3.4 `short-answer`
 
@@ -309,7 +315,7 @@ After **reordering options**, recompute `correctIndices`.
   position overrides general rules of thumb; never contradict the material.
 - Distractors (wrong options) are plausible misconceptions, similar in length
   and grammar to the correct options. Do not use "all of the above" or "none of
-  the above" as options.
+  the above" as options: options are shuffled (section 3.3).
 - Avoid negations. If one is unavoidable, emphasise it: `<b>not</b>`.
 - Check every code example: if you can run code, run it and confirm the stated
   output. Code compiles unless the question is about the compile error.
@@ -328,14 +334,12 @@ After **reordering options**, recompute `correctIndices`.
 
 ### 6.3 Spread of the correct answers
 
-- Over all single-answer questions, the correct option must be spread evenly
-  across the positions. It must **not** usually be the first option, and it must
-  not cluster in the middle either.
-- Example: with 12 single-answer questions of 4 options, each position is
-  correct 2 to 4 times. Avoid the same position more than twice in a row.
-- Over the multi-answer questions, vary which positions are correct too.
-- After writing, **count the positions, and rebalance by reordering options**.
-  Then recompute `correctIndices`.
+- Options are shuffled for every student, so where you put the correct option
+  does not matter, except in questions with `"randomOrder": false`.
+- In those, spread the correct option evenly across the positions over the
+  single-answer questions: not usually the first option, not clustered in the
+  middle. After writing, **count the positions, and rebalance by reordering
+  options**. Then recompute `correctIndices`.
 
 ### 6.4 Mix of question types
 
@@ -397,10 +401,12 @@ about 12 lines of at most about 50 characters each.
 
 The lecturer will run Quizzy's check on your file. Besides errors, it warns
 about a lost LaTeX backslash, a misspelt property, uneven correct-answer
-positions, multiple choice with only one correct option throughout, a note on
-the number of correct options on only some questions, a quiz of one question
-type, an estimation question that asks for a year, and a hint that contains its
-answer. Go through this list and fix whatever fails:
+positions in questions that keep their option order, an option that refers to
+the others by position in a question whose options are shuffled, multiple
+choice with only one correct option throughout, a note on the number of correct
+options on only some questions, a quiz of one question type, an estimation
+question that asks for a year, and a hint that contains its answer. Go through
+this list and fix whatever fails:
 
 - [ ] The JSON parses: no comments, no trailing commas, every string closed.
 - [ ] Every LaTeX backslash is doubled (section 4.1).
@@ -416,8 +422,9 @@ answer. Go through this list and fix whatever fails:
 - [ ] No `[ ]` stands at the start, at the end or next to a space, and none is
       meant as literal brackets (`"\\[ \\]"`).
 - [ ] The question types are mixed as in section 6.4.
-- [ ] The correct-answer positions are spread evenly (section 6.3), and the
-      number of correct options varies (section 6.2).
+- [ ] `"randomOrder": false` is set only where the order of the options
+      carries meaning, and there the correct positions are spread evenly
+      (section 6.3). The number of correct options varies (section 6.2).
 - [ ] No hint reveals its answer, and no question reveals how many options are
       correct.
 - [ ] No question, option or hint attributes its content to the slides, the
@@ -436,8 +443,8 @@ answer. Go through this list and fix whatever fails:
 3. **A short report**:
    - the scenario and the settings used, and any assumptions;
    - the number of questions per type;
-   - how often each position is the correct one, and how many questions have
-     one, several, all or no correct options;
+   - how many questions have one, several, all or no correct options, and
+     which keep their option order (`"randomOrder": false`);
    - the questions the lecturer should look at (debatable, or beyond the
      source);
    - the note on the secret (section 5);

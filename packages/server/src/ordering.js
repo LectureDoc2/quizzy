@@ -41,6 +41,27 @@ export function shuffledOrder(n, random = Math.random) {
   return order;
 }
 
+/**
+ * A uniformly random order of `n` items, as the list of item indices in
+ * display order. Unlike shuffledOrder() it may be the identity: for the
+ * options of a multiple-choice question the authored order is one order among
+ * others, not the answer.
+ *
+ * @param {number} n
+ * @param {(max: number) => number} randomInt returns an integer in [0, max);
+ *   the server passes crypto's, so that the orders one participant sees say
+ *   nothing about anybody else's
+ * @returns {number[]}
+ */
+export function randomPermutation(n, randomInt) {
+  const order = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+
 /** Whether `order` lists 0, 1, 2, ... in sequence: the correct order. */
 export function isIdentity(order) {
   return order.every((value, index) => value === index);

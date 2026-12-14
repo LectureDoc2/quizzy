@@ -328,3 +328,36 @@ describe('validateQuiz: lengths', () => {
       [`question 1, option 2: is longer than ${maxOptionLength} characters.`]);
   });
 });
+
+describe('validateQuiz: randomOrder', () => {
+  const quizWith = (question) => ({ title: 'T', questions: [question] });
+  const mc = (randomOrder) =>
+    ({ type: 'multiple-choice', text: 'Pick', options: ['1', '2', '4'], correctIndices: [2], randomOrder });
+
+  it('accepts true and false on a multiple-choice question', () => {
+    assert.strictEqual(validateQuiz(quizWith(mc(true))).valid, true);
+    assert.strictEqual(validateQuiz(quizWith(mc(false))).valid, true);
+  });
+
+  it('refuses anything but a boolean: "false" would shuffle what the author meant to keep', () => {
+    for (const value of ['false', 0, null, 'no']) {
+      assert.deepStrictEqual(validateQuiz(quizWith(mc(value))).errors,
+        ['question 1: randomOrder must be true or false.'], String(value));
+    }
+  });
+
+  it('refuses it on an ordering question, whose items are always shuffled', () => {
+    const quiz = quizWith({ type: 'ordering', text: 'Order', options: ['a', 'b'], randomOrder: false });
+    assert.deepStrictEqual(validateQuiz(quiz).errors,
+      ['question 1: randomOrder does not apply to ordering questions; their items are always shuffled.']);
+  });
+
+  it('refuses it on the other question types', () => {
+    const estimation = quizWith({ type: 'estimation', text: 'How many?', correctAnswer: 3, randomOrder: false });
+    const short = quizWith({ type: 'short-answer', text: 'Name it', acceptedAnswers: ['x'], randomOrder: true });
+    for (const quiz of [estimation, short]) {
+      assert.deepStrictEqual(validateQuiz(quiz).errors,
+        ['question 1: randomOrder only applies to multiple-choice questions.']);
+    }
+  });
+});

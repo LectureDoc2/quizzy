@@ -21,7 +21,10 @@
  *     as something else, without any error;
  *   - a misspelt property (`hints`, `correctIndex`), which the validator
  *     ignores like any property it does not know;
- *   - the correct answer nearly always on the same position;
+ *   - the correct answer nearly always on the same position, in questions
+ *     whose options keep their order (`randomOrder: false`);
+ *   - an option that refers to the others by position ("all of the above")
+ *     in a question whose options each student sees in another order;
  *   - multiple choice where every question has exactly one correct option;
  *   - a note "several answers possible" on only some questions, or a question
  *     that asks for "the two", which tell students how many options are
@@ -53,7 +56,7 @@ const QUIZ_PROPERTIES = [
 ];
 const COMMON_QUESTION_PROPERTIES = ['type', 'text', 'timeLimit', 'hint', 'comment'];
 const TYPE_PROPERTIES = {
-  'multiple-choice': ['options', 'correctIndices'],
+  'multiple-choice': ['options', 'correctIndices', 'randomOrder'],
   'short-answer': ['acceptedAnswers', 'match', 'ignoreSpacesAround'],
   estimation: ['correctAnswer'],
   ordering: ['options'],
@@ -89,6 +92,13 @@ const ALIASES = {
   note: ['comment'],
   notes: ['comment'],
   name: ['title'],
+  shuffle: ['randomOrder'],
+  shuffled: ['randomOrder'],
+  shuffleoptions: ['randomOrder'],
+  randomize: ['randomOrder'],
+  randomise: ['randomOrder'],
+  random: ['randomOrder'],
+  keeporder: ['randomOrder'],
 };
 
 const normalizeName = (name) => name.toLowerCase().replace(/[-_\s]/g, '');
@@ -409,7 +419,9 @@ function chiSquareCritical(df) {
 
 /**
  * Whether the correct options of the single-answer questions sit on some
- * positions far more often than chance would put them there.
+ * positions far more often than chance would put them there. Only questions
+ * that keep their order count: the others are shown to each student in an
+ * order of their own, so where the author put the correct option says nothing.
  *
  * A question with n options puts its correct answer on each position with
  * probability 1/n, so the expected count of a position is the sum of 1/n over
@@ -421,7 +433,7 @@ function chiSquareCritical(df) {
 function positionBias(quiz) {
   const singles = multipleChoice(quiz)
     .map(({ question }) => question)
-    .filter((question) => new Set(question.correctIndices).size === 1);
+    .filter((question) => question.randomOrder === false && new Set(question.correctIndices).size === 1);
   if (singles.length < MIN_QUESTIONS_FOR_PATTERNS) return [];
 
   const positions = Math.max(...singles.map((question) => question.options.length));
@@ -446,10 +458,42 @@ function positionBias(quiz) {
 
   const spread = observed.map((count, p) => `option ${p + 1}: ${count}×`).join(', ');
   return [
-    `In the ${singles.length} multiple-choice questions with one correct option, the correct ` +
+    `In the ${singles.length} multiple-choice questions with one correct option that keep their ` +
+    `order ("randomOrder": false), the correct ` +
     `option is spread unevenly (${spread}). Students notice such patterns and guess from them. ` +
     'Reorder the options of some questions, and adjust correctIndices.',
   ];
+}
+
+/**
+ * Words with which an option points at the other options by where they stand
+ * or by their letter, in English and German, the languages quizzes here are
+ * written in. "None of them" is not among them: it means the same anywhere.
+ */
+const REFERS_TO_POSITIONS = new RegExp([
+  String.raw`\b(?:all|none|both|neither) of the above\b`,
+  String.raw`\b(?:answers?|options?) [A-Z1-9] (?:and|or) [A-Z1-9]\b`,
+  String.raw`\b(?:alle|keine|beide)(?: der| die)? (?:oben genannten|obigen|vorherigen|vorigen)\b`,
+  String.raw`\b(?:antworten?|optionen?) [A-Z1-9] (?:und|oder) [A-Z1-9]\b`,
+].join('|'), 'i');
+
+/**
+ * An option that points at the others by position or letter, in a question
+ * whose options each student sees in an order of their own: "all of the
+ * above" may then stand at the top.
+ */
+function shuffledReferences(quiz) {
+  const found = [];
+  for (const { question, number } of multipleChoice(quiz)) {
+    if (question.randomOrder === false) continue;
+    const option = question.options.findIndex((text) => REFERS_TO_POSITIONS.test(text));
+    if (option === -1) continue;
+    found.push(`question ${number}, option ${option + 1}: refers to other options by where they ` +
+      'stand or by their letter, but every student sees the options in an order of their own, ' +
+      'without letters. Add "randomOrder": false to the question to keep the order as written, ' +
+      'or rephrase the option.');
+  }
+  return found;
 }
 
 function onlySingleAnswers(quiz) {
@@ -521,6 +565,7 @@ export function checkAuthoring(quiz, source) {
     ...about(questionProperties),
     ...about(countsInQuestions),
     ...overall(inconsistentNotes),
+    ...about(shuffledReferences),
     ...overall(positionBias),
     ...overall(onlySingleAnswers),
     ...overall(singleType),

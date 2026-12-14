@@ -1199,7 +1199,7 @@ function createQuizServer(options = {}) {
           // Participants are untrusted; reject anything that is not a well-formed
           // answer for the current question rather than storing it and letting it
           // reach the presenter's results view.
-          const validation = room.validateAnswer(msg.answer);
+          const validation = room.validateAnswer(msg.answer, ws.participantId);
           if (!validation.valid) {
             ws.send(JSON.stringify({ type: 'error', code: validation.code, message: validation.error }));
             return;
@@ -1333,15 +1333,21 @@ function createQuizServer(options = {}) {
     return roomManager.getRoom(ws.roomId);
   }
 
-  /** Send the room's current question to every participant. */
+  /**
+   * Send the room's current question to every participant. One message each,
+   * not a broadcast: each participant sees the options of a multiple-choice
+   * question in an order of their own (see Room.optionOrderFor()).
+   */
   function broadcastQuestion(room) {
-    room.broadcastToParticipants({
-      type: 'question',
-      questionIndex: room.currentQuestionIndex,
-      totalQuestions: room.quiz.questions.length,
-      question: room.getPublicQuestion(),
-      startTime: room.currentQuestionStartTime
-    });
+    for (const [ws, participant] of room.participants) {
+      safeSend(ws, {
+        type: 'question',
+        questionIndex: room.currentQuestionIndex,
+        totalQuestions: room.quiz.questions.length,
+        question: room.getPublicQuestion(participant.id),
+        startTime: room.currentQuestionStartTime
+      });
+    }
   }
 
   /**
@@ -1417,7 +1423,7 @@ function createQuizServer(options = {}) {
         type: 'question',
         questionIndex: room.currentQuestionIndex,
         totalQuestions: room.quiz.questions.length,
-        question: room.getPublicQuestion(),
+        question: room.getPublicQuestion(participantId),
         startTime: room.currentQuestionStartTime,
         alreadyAnswered,
         ...(alreadyAnswered ? { yourAnswer: room.getShownAnswer(participantId) } : {})

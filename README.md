@@ -20,7 +20,11 @@ A real-time, embeddable quiz application designed for integration with any HTML-
 
 ## Supported Question Types
 
-1. **Multiple Choice**: Standard A/B/C selection
+1. **Multiple Choice**: Students tick the options they think are correct. The
+   options appear as written; with `"randomOrder": true` each participant sees
+   them in an order of their own, without letters, so a glance at a
+   neighbour's screen gives nothing away. The control window always shows the
+   options as written.
 2. **Estimation**: Numeric answers with rank-based scoring:
    - 1st closest: 100 points
    - 2nd closest: 50 points
@@ -229,7 +233,10 @@ which the server cannot require but an author almost always wants: see
 [PRESENTER-TOKEN.md](PRESENTER-TOKEN.md). It also warns about how the quiz is
 written: a LaTeX command that lost a backslash (JSON reads `\f`, `\b`, `\n`,
 `\r` and `\t` as control characters), a misspelt or misplaced property (which
-the server ignores), the correct answer mostly in the same position,
+the server ignores), the correct answer mostly in the same position (in
+questions that keep their option order), an option such as "all of the above"
+in a question with `"randomOrder": true` (recognised in English and German
+wording only),
 multiple-choice questions with exactly one correct option throughout, a "several
 answers possible" note on only some questions or a question asking for "the
 two", a quiz of one question type, an estimation question asking for a year,
@@ -314,6 +321,11 @@ the results before the room closes.
 - `options`: Array of 2–26 strings (for multiple-choice), or for ordering 2–10
   distinct strings **in the correct order** — participants get them shuffled.
   Each at most 5,000 characters, rendered as HTML like `text`.
+- `randomOrder`: Optional, for multiple-choice: `true` or `false` (default).
+  `true` shows each participant the options in an order of their own, drawn
+  when the question starts and kept for a rejoin. Leave it out where the order
+  carries meaning (`1`, `2`, `4`, `8`; "all of the above"). An error on any
+  other type; ordering items are always shuffled.
 - Inline SVG drawings may appear in `text` and in `options` (so participants can
   pick or order pictures), not in `acceptedAnswers`. A drawing is rendered at
   exactly its `width` and `height` attributes; no stylesheet scales it down, so
@@ -322,7 +334,7 @@ the results before the room closes.
   multiple-choice option and 140 px in an ordering option (measured on the join
   page). A drawing counts toward the length of its field, and the whole quiz must
   stay under 1 MB.
-- `correctIndices`: Array of zero-based indices of correct options (for multiple-choice). Single-answer questions use a one-element array, e.g. `[0]`. Multi-select questions use multiple indices, e.g. `[0, 2]`.
+- `correctIndices`: Array of zero-based indices of correct options (for multiple-choice), in the order as written. Single-answer questions use a one-element array, e.g. `[0]`. Multi-select questions use multiple indices, e.g. `[0, 2]`.
 - `correctAnswer`: Numeric value (for estimation)
 - `acceptedAnswers`: Array of 1–50 strings (for short-answer), each at most 200
   characters of plain text — not HTML, not math. A part in square brackets is
@@ -610,7 +622,7 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
 - `submit_answer`: Submit an answer, or a changed one: while the question is open, a second
   answer replaces the first. The question closes once every connected participant has answered,
   so a change made before that counts; one that arrives later is refused with `no_open_question`
-  - `answer`: Array of option indices (multiple-choice), a number (estimation), a string
+  - `answer`: Array of indices into the options as received (multiple-choice), a number (estimation), a string
     (short-answer; no longer than the question's `maxLength`, spacing collapsed and umlauts written out),
     or for ordering every index of the question's `options` as received, once each, in the
     participant's order
@@ -663,7 +675,9 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
   their answer as they gave it (for ordering, in the shown order), so the page can show it again and
   offer to change it. `question` carries
   `type`, `text`, `options` and `timeLimit`, and for a short-answer question `answerLength: { min, max }`
-  and `maxLength`, derived from the accepted answers — never the answers themselves. An ordering
+  and `maxLength`, derived from the accepted answers — never the answers themselves. A
+  multiple-choice question's `options` come as written, or with `randomOrder: true` in an order of
+  this participant's own, the same again for a rejoin. An ordering
   question's `options` are shuffled, the same for everybody in the room and never in the correct
   order
 - `answer_accepted`: The answer arrived while the question was open; `replaced: true` if it replaced
@@ -673,7 +687,9 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
   `feedback` carries `band` (10, 25, 50 or `null`) and `points` instead of a rank. Sent again when the
   presenter accepts a short answer after all; the `feedback` of those who gave it then carries
   `acceptedByPresenter: true`. For an ordering question, `feedback.question.options` are the items
-  as they were shown and `feedback.answer` the participant's order as indices into them.
+  as they were shown and `feedback.answer` the participant's order as indices into them. For a
+  multiple-choice question, too, `feedback.question.options` are in the order this participant saw
+  them, and `feedback.answer` and `feedback.expected.correctIndices` are indices into them.
   - In a quiz whose `leaderboard` is `rank-only` or `none` there is **no** `leaderboard` field.
     Instead: `leaderboardMode`, and `standing` with the participant's own `score` and, for
     `rank-only`, `rank` and `of` (how many take part). Nothing about anybody else is sent

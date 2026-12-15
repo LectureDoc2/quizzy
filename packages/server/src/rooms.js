@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt } from 'crypto';
 import { answerLengths, groupAnswers, ignoreSpacesAroundOf, matchesAcceptedAnswer, matchOf, measuredLength, normalizeAnswer, writtenOutAnswer } from './short-answer.js';
-import { invertOrder, isIdentity, isPermutation, shuffledOrder } from './ordering.js';
+import { invertOrder, isIdentity, isPermutation, randomPermutation, shuffledOrder } from './ordering.js';
 
 /**
  * Room identifiers are read aloud and typed in by hand, so the alphabet omits
@@ -163,6 +163,12 @@ class Room {
     // and shared; kept until the next question starts, so that a rejoin and
     // the results show the same order. See ordering.js.
     this.currentOrder = null;
+    // Multiple-choice questions only: the order each participant sees the
+    // options in, as authored option indices, when the question sets
+    // `randomOrder: true`. Per participant, so that a glance at the
+    // neighbour's screen says nothing; dropped with the participant. See
+    // optionOrderFor().
+    this.optionOrders = new Map(); // participantId -> number[]
     this.presenterWss = new Set();
     this.createdAt = Date.now();
     // When the first question was put up, and the name the presenter started
@@ -349,6 +355,7 @@ class Room {
     if (participant) {
       this.participants.delete(ws);
       this.forgetResumeToken(participant.id);
+      this.optionOrders.delete(participant.id);
       this.updateEmptySince();
       return participant;
     }
@@ -448,6 +455,10 @@ class Room {
       }
     }
     this.forgetResumeToken(id);
+    // Their option order too: they can never come back to it, and a loop of
+    // joins that each end in a purge must not grow the map until the next
+    // question (see enforceDetachedCap()).
+    this.optionOrders.delete(id);
     // Somebody who never answered leaves nothing to grade: their record goes
     // with them, and their name is free again.
     const record = this.resultRecords.get(id);
@@ -613,6 +624,7 @@ class Room {
 
   startQuestion() {
     this.currentAnswers = new Map();
+    this.optionOrders = new Map();
     this.currentQuestionStartTime = Date.now();
     this.state = 'question';
     this.clearQuestionTimer();
@@ -652,9 +664,15 @@ class Room {
    * A refusal's `code` is `no_open_question`, or `invalid_answer` for the
    * malformed answers that only a broken client sends; `error` says which.
    *
+   * A multiple-choice or ordering answer names options by where they were
+   * shown to this participant, and is translated here into authored indices.
+   *
+   * @param {*} answer
+   * @param {string} [participantId] whose answer it is; decides the order the
+   *   options of a multiple-choice question were shown in (optionOrderFor())
    * @returns {{valid: boolean, error?: string, code?: string, answer?: number|number[]|string}}
    */
-  validateAnswer(answer) {
+  validateAnswer(answer, participantId) {
     if (this.state !== 'question') {
       return { valid: false, code: 'no_open_question', error: 'No question is currently accepting answers' };
     }
@@ -687,8 +705,13 @@ class Room {
           return { valid: false, code: 'invalid_answer', error: 'Answer contains an invalid option index' };
         }
       }
-      // Normalize so scoring and rendering see a canonical value.
-      return { valid: true, answer: [...new Set(answer)].sort((a, b) => a - b) };
+      // Positions in the list as this participant saw it, translated into
+      // authored indices; then normalized, so that scoring and rendering see
+      // a canonical value. Called with the raw answer every time, so this is
+      // never applied twice.
+      const order = this.optionOrderFor(participantId);
+      const authored = answer.map((position) => order[position]);
+      return { valid: true, answer: [...new Set(authored)].sort((a, b) => a - b) };
     }
 
     if (question.type === 'short-answer') {
@@ -751,7 +774,7 @@ class Room {
 
     // Validated here as well as at the transport layer, so that no caller can
     // place an unvalidated value into currentAnswers.
-    const validation = this.validateAnswer(answer);
+    const validation = this.validateAnswer(answer, participantId);
     if (!validation.valid) return false;
     answer = validation.answer;
 
@@ -810,16 +833,22 @@ class Room {
    *
    * Their page can show this again -- after a reload, while they may still
    * change it, and on the results screen. The same as what is stored, except
-   * for an ordering question: stored are the authored indices (see
-   * validateAnswer()), but the participant only knows the positions the items
-   * were shown in, and the authored order is the correct one, never sent.
+   * for multiple-choice and ordering questions: stored are the authored
+   * indices (see validateAnswer()), but the participant only knows the
+   * positions the options were shown in -- and for an ordering question the
+   * authored order is the correct one, never sent.
    *
    * @returns {number|number[]|string|null}
    */
   getShownAnswer(participantId) {
     const submitted = this.currentAnswers.get(participantId);
     if (submitted === undefined) return null;
-    if (this.getCurrentQuestion()?.type !== 'ordering') return submitted.answer ?? null;
+    const type = this.getCurrentQuestion()?.type;
+    if (type === 'multiple-choice') {
+      const shownAt = invertOrder(this.optionOrderFor(participantId));
+      return submitted.answer.map((option) => shownAt[option]).sort((a, b) => a - b);
+    }
+    if (type !== 'ordering') return submitted.answer ?? null;
     if (!Array.isArray(submitted.answer) || !Array.isArray(this.currentOrder)) return null;
     const shownAt = invertOrder(this.currentOrder);
     return submitted.answer.map((item) => shownAt[item]);
@@ -1305,6 +1334,11 @@ class Room {
       // the same terms; see getExpectedAnswer().
       const order = Array.isArray(this.currentOrder) ? this.currentOrder : [];
       feedback.question.options = order.map((item) => question.options[item]);
+    } else if (question.type === 'multiple-choice') {
+      // The options as this participant saw them; the answer and the correct
+      // options are positions in that list.
+      feedback.question.options = this.optionOrderFor(participantId)
+        .map((option) => question.options[option]);
     }
 
     if (question.type === 'multiple-choice' || question.type === 'short-answer' || question.type === 'ordering') {
@@ -1329,7 +1363,7 @@ class Room {
     }
 
     if (this.showsCorrectAnswers()) {
-      const expected = this.getExpectedAnswer(question);
+      const expected = this.getExpectedAnswer(question, participantId);
       if (expected) feedback.expected = expected;
     }
 
@@ -1342,11 +1376,16 @@ class Room {
    * only ever sent with the feedback on a question that has closed -- nobody
    * can still answer it.
    *
+   * @param {object} question the current question
+   * @param {string} participantId whose list of options the correct ones are
+   *   positions in, for a multiple-choice question
    * @returns {object|null} null when the question has nothing to show.
    */
-  getExpectedAnswer(question) {
+  getExpectedAnswer(question, participantId) {
     if (question.type === 'multiple-choice') {
-      return { correctIndices: [...(question.correctIndices || [])].sort((a, b) => a - b) };
+      const shownAt = invertOrder(this.optionOrderFor(participantId));
+      const correct = (question.correctIndices || []).map((option) => shownAt[option]);
+      return { correctIndices: correct.sort((a, b) => a - b) };
     }
     if (question.type === 'estimation') {
       const correct = Number(question.correctAnswer);
@@ -1453,7 +1492,7 @@ class Room {
    * remember to add its own to that list -- and forgetting it would have sent
    * the answers to every phone in the room.
    */
-  getPublicQuestion() {
+  getPublicQuestion(participantId) {
     const q = this.getCurrentQuestion();
     if (!q) return null;
     const publicQuestion = {
@@ -1470,8 +1509,47 @@ class Room {
       // startQuestion(); the same for everybody and for a rejoin.
       const order = Array.isArray(this.currentOrder) ? this.currentOrder : [];
       publicQuestion.options = order.map((item) => q.options[item]);
+    } else if (q.type === 'multiple-choice') {
+      // In this participant's own order; see optionOrderFor().
+      publicQuestion.options = this.optionOrderFor(participantId)
+        .map((option) => q.options[option]);
     }
     return publicQuestion;
+  }
+
+  /**
+   * The order a participant sees the options of the current multiple-choice
+   * question in, as authored option indices: position i shows option
+   * order[i]. Drawn when it is first needed and kept until the next question
+   * starts, so that a reload, a rejoin and the results show the same list.
+   *
+   * The authored order unless the question sets `randomOrder: true`: an
+   * author opts in, because an option such as "all of the above" only makes
+   * sense where it was put. Also the authored order when nobody in
+   * particular asks (`participantId` absent): that is the order the presenter
+   * sees.
+   *
+   * Otherwise random for each participant, so that what is on the
+   * neighbour's screen says nothing about one's own -- with crypto's
+   * generator, so that the orders one participant sees say nothing about
+   * anybody else's either.
+   *
+   * @param {string} [participantId]
+   * @returns {number[]|null} null unless the current question is a
+   *   multiple-choice question.
+   */
+  optionOrderFor(participantId) {
+    const question = this.getCurrentQuestion();
+    if (question?.type !== 'multiple-choice' || !Array.isArray(question.options)) return null;
+    if (question.randomOrder !== true || participantId === undefined) {
+      return question.options.map((_, index) => index);
+    }
+    let order = this.optionOrders.get(participantId);
+    if (!order) {
+      order = randomPermutation(question.options.length, randomInt);
+      this.optionOrders.set(participantId, order);
+    }
+    return order;
   }
 
   broadcast(message, excludeWs = null) {

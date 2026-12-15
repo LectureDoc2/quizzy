@@ -119,6 +119,18 @@ test('ignoreSpacesAround is a property of short-answer questions', () => {
   assert.match(warnings[0], /question 2: ignoreSpacesAround belongs to short-answer questions/);
 });
 
+test('randomOrder is a property of multiple-choice questions, and its synonyms point to it', () => {
+  const quiz = { questions: [
+    mc('Which?', ['a', 'b', 'c'], [2], { randomOrder: true }),
+    mc('Which?', ['a', 'b'], [0], { shuffle: true }),
+    mc('Which?', ['a', 'b'], [0], { randomize: true })
+  ] };
+  const warnings = advice(quiz).filter((w) => /randomOrder|shuffle|randomize/.test(w));
+  assert.strictEqual(warnings.length, 2);
+  assert.match(warnings[0], /question 2: shuffle .*Did you mean randomOrder\?/s);
+  assert.match(warnings[1], /question 3: randomize .*Did you mean randomOrder\?/s);
+});
+
 test('a property with no likely meaning points to comment', () => {
   const quiz = goodQuiz();
   quiz.questions[0].explanation = 'Because.';
@@ -190,20 +202,73 @@ test('the note is recognised in its usual English and German forms', () => {
 
 /* ------------------------------------------------------------ patterns */
 
-const singles = (positions, optionCount = 3) =>
-  positions.map((p, i) => mc(`Question ${i}?`, Array.from({ length: optionCount }, (_, o) => `Option ${o}`), [p]));
+/** Single-answer questions; in the order as written, unless `extra` says otherwise. */
+const singles = (positions, optionCount = 3, extra = {}) =>
+  positions.map((p, i) => mc(`Question ${i}?`, Array.from({ length: optionCount }, (_, o) => `Option ${o}`), [p], extra));
 
 test('the correct answer nearly always on one position is found', () => {
   const quiz = { questions: [...singles([0, 0, 0, 0, 0]), short('Name it.', ['x'])] };
   const [warning] = matching(quiz, /spread unevenly/);
-  assert.match(warning, /^In the 5 multiple-choice questions with one correct option/);
+  assert.match(warning, /^In the 5 multiple-choice questions with one correct option that keep\s+their order/);
   assert.match(warning.replace(/\s+/g, ' '), /option 1: 5×, option 2: 0×, option 3: 0×/);
+  assert.match(warning.replace(/\s+/g, ' '), /or add "randomOrder": true to questions whose order does not matter/);
+  // Saying so changes nothing: the order as written is the default.
+  const kept = { questions: singles([0, 0, 0, 0, 0], 3, { randomOrder: false }) };
+  assert.strictEqual(matching(kept, /spread unevenly/).length, 1);
 });
 
 test('clustering on the middle positions is found as well', () => {
   // The pattern of a real quiz: 17 of 19 on options 2 and 3.
   const positions = [1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 2, 0, 3];
   assert.strictEqual(matching({ questions: singles(positions, 4) }, /spread unevenly/).length, 1);
+});
+
+test('where the correct option stands does not matter when the options are shuffled', () => {
+  // Every student sees an order of their own, so the authored one gives nothing away.
+  assert.deepStrictEqual(matching({ questions: singles([0, 0, 0, 0, 0], 3, { randomOrder: true }) }, /spread unevenly/), []);
+  // Only those that keep their order are counted: four are too few.
+  const mixed = [...singles([0, 0, 0, 0]), ...singles([0, 0, 0], 3, { randomOrder: true })];
+  assert.deepStrictEqual(matching({ questions: mixed }, /spread unevenly/), []);
+});
+
+test('an option that refers to others by position is found when the options are shuffled', () => {
+  const references = [
+    'All of the above', 'none of the above', 'Both of the above', 'Answers A and B',
+    'option 1 or 3', 'Alle oben genannten', 'keine der obigen', 'Beide vorherigen',
+    'Antworten A und C'
+  ];
+  for (const reference of references) {
+    const quiz = { questions: [mc('Which?', ['a', 'b', reference], [2], { randomOrder: true })] };
+    const warning = matching(quiz, /refers to other options/);
+    assert.strictEqual(warning.length, 1, reference);
+    assert.match(warning[0], /^question 1, option 3: refers to other options by where they stand/);
+    assert.match(warning[0].replace(/\s+/g, ' '), /Remove "randomOrder": true to keep the order as written/);
+  }
+  // Kept in order, meaning the same in any order, or an ordinary option: nothing to say.
+  for (const extra of [{}, { randomOrder: false }]) {
+    assert.deepStrictEqual(matching({ questions: [mc('Which?', ['a', 'All of the above'], [1], extra)] }, /refers to/), []);
+  }
+  for (const option of ['None of them', 'all of these', 'Keine davon', 'above 100 ms', 'Allele']) {
+    const quiz = { questions: [mc('Which?', ['a', option], [0], { randomOrder: true })] };
+    assert.deepStrictEqual(matching(quiz, /refers to/), [], option);
+  }
+});
+
+test('an option that refers to others is found through its markup', () => {
+  const marked = [
+    '<b>All</b> of the above', 'All of the <em>above</em>', 'Answers <code>A</code> and <code>B</code>',
+    'None of the&nbsp;above', '<strong>Keine</strong> der obigen'
+  ];
+  for (const option of marked) {
+    const quiz = { questions: [mc('Which?', ['a', 'b', option], [2], { randomOrder: true })] };
+    assert.strictEqual(matching(quiz, /refers to other options/).length, 1, option);
+  }
+});
+
+test('the warning about an option that refers to others has its line', () => {
+  const quiz = { questions: [mc('Which?', ['a', 'None of the above'], [1], { randomOrder: true })] };
+  const [warning] = checkAuthoring(quiz, JSON.stringify(quiz, null, 2)).filter((w) => /refers to/.test(w));
+  assert.match(warning, /^line \d+/);
 });
 
 test('an even spread, and too few questions, raise nothing', () => {

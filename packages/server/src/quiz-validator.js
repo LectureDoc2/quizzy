@@ -282,6 +282,21 @@ function checkQuiz(quiz) {
     if (question.ignoreSpacesAround !== undefined && question.type !== 'short-answer') {
       fail(`${at}: ignoreSpacesAround only applies to short-answer questions.`);
     }
+    /* With true, each participant sees a multiple-choice question's options in
+       an order of their own; without it, in the order as written. Strictly a
+       boolean: a "true" string would quietly keep the order the author meant to
+       give up. The
+       items of an ordering question are always shuffled -- unshuffled, they
+       would show the answer. */
+    if (question.randomOrder !== undefined) {
+      if (question.type === 'ordering') {
+        fail(`${at}: randomOrder does not apply to ordering questions; their items are always shuffled.`);
+      } else if (question.type !== 'multiple-choice') {
+        fail(`${at}: randomOrder only applies to multiple-choice questions.`);
+      } else if (typeof question.randomOrder !== 'boolean') {
+        fail(`${at}: randomOrder must be true or false.`);
+      }
+    }
 
     if (question.type === 'short-answer') {
       if (question.match !== undefined && !MATCH_MODES.includes(question.match)) {

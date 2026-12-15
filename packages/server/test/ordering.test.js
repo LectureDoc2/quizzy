@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { invertOrder, isIdentity, isPermutation, shuffledOrder } from '../src/ordering.js';
+import { randomInt } from 'node:crypto';
+import { invertOrder, isIdentity, isPermutation, randomPermutation, shuffledOrder } from '../src/ordering.js';
 
 /** A small seeded generator, so that a failure can be reproduced. */
 function seeded(seed) {
@@ -35,6 +36,26 @@ describe('shuffledOrder', () => {
     for (let run = 0; run < 2000; run++) seen.add(shuffledOrder(3, random).join());
     // 3! = 6 orders, less the correct one.
     assert.deepStrictEqual([...seen].sort(), ['0,2,1', '1,0,2', '1,2,0', '2,0,1', '2,1,0']);
+  });
+});
+
+describe('randomPermutation', () => {
+  it('is a permutation of every size', () => {
+    for (let n = 0; n <= 10; n++) {
+      assert.ok(isPermutation(randomPermutation(n, randomInt), n));
+    }
+  });
+
+  it('draws every order, the identity included, about equally often', () => {
+    // 3 items, 6 orders, 6000 draws: each order about 1000 times.
+    const counts = new Map();
+    for (let run = 0; run < 6000; run++) {
+      const key = randomPermutation(3, randomInt).join();
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    assert.strictEqual(counts.size, 6);
+    assert.ok(counts.has('0,1,2'));
+    for (const count of counts.values()) assert.ok(count > 800 && count < 1200, String(count));
   });
 });
 

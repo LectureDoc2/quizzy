@@ -439,6 +439,53 @@ describe('Server integration', () => {
     });
   });
 
+  describe('multiple-choice options in an order of each participant\'s own (randomOrder: true)', () => {
+    const SHUFFLED = {
+      title: 'Shuffled',
+      secret: 'another-high-entropy-secret',
+      questions: [{
+        type: 'multiple-choice',
+        randomOrder: true,
+        text: 'Which are connection-oriented?',
+        options: ['TCP', 'UDP', 'SCTP', 'QUIC', 'ICMP', 'ARP', 'DCCP'],
+        correctIndices: [0, 2]
+      }]
+    };
+
+    it('sends each participant their own order, and scores the options they meant', async () => {
+      const presenter = await openRoom(tokenFor('michael', SHUFFLED), SHUFFLED);
+      const roomId = presenter.created.roomId;
+      const players = [];
+      for (const name of ['Alice Adams', 'Bob Brown', 'Carol Clark', 'Dave Davis']) {
+        players.push(await joinRoom(roomId, name));
+      }
+      send(presenter.ws, { type: 'start_game' });
+      const questions = await Promise.all(players.map((p) => waitFor(p.ws, 'question')));
+      const orders = questions.map((q) => q.question.options);
+      for (const order of orders) {
+        assert.deepStrictEqual([...order].sort(), [...SHUFFLED.questions[0].options].sort());
+      }
+      // 5040 orders of seven options: four participants all sharing one is out of the question.
+      assert.ok(new Set(orders.map((order) => order.join())).size > 1);
+
+      // Everybody ticks TCP and SCTP, wherever they were shown.
+      const results = waitFor(presenter.ws, 'question_results');
+      const verdicts = players.map((p) => waitFor(p.ws, 'results'));
+      players.forEach((p, i) => {
+        send(p.ws, { type: 'submit_answer', answer: [orders[i].indexOf('SCTP'), orders[i].indexOf('TCP')] });
+      });
+      const msg = await results;
+      for (const answer of msg.answers) {
+        assert.deepStrictEqual(answer.answer, [0, 2]);
+        assert.strictEqual(answer.points, 100);
+      }
+      for (const [i, verdict] of (await Promise.all(verdicts)).entries()) {
+        assert.strictEqual(verdict.feedback.isCorrect, true);
+        assert.deepStrictEqual(verdict.feedback.question.options, orders[i]);
+      }
+    });
+  });
+
   describe('feedback on the results screen', () => {
     async function twoPlayers() {
       const presenter = await openRoom();

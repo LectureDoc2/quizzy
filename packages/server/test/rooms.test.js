@@ -2113,6 +2113,154 @@ describe('Short-answer questions', () => {
   });
 });
 
+describe('Multiple-choice options in an order of each participant\'s own (randomOrder: true)', () => {
+  const OPTIONS = ['TCP', 'UDP', 'SCTP', 'QUIC', 'ICMP', 'ARP'];
+  const question = (extra = {}) => ({
+    type: 'multiple-choice', text: 'Which are connection-oriented?', options: OPTIONS, correctIndices: [0, 2],
+    randomOrder: true, ...extra
+  });
+
+  function choiceRoom(names, extra, quizExtra = {}) {
+    const room = new Room('ABC123', 'token', { title: 'Net', questions: [question(extra), question(extra)], ...quizExtra });
+    const participants = names.map((name) => room.addParticipant({ readyState: 1 }, name));
+    room.startGame();
+    return { room, participants };
+  }
+
+  /** The positions at which `participantId` was shown the options `texts`. */
+  function positionsOf(room, participantId, texts) {
+    const shown = room.getPublicQuestion(participantId).options;
+    return texts.map((text) => shown.indexOf(text));
+  }
+
+  it('shows every participant all options, each in an order of their own', () => {
+    const names = Array.from({ length: 12 }, (_, i) => `Student${String.fromCharCode(65 + i)}`);
+    const { room, participants } = choiceRoom(names);
+    const orders = participants.map((p) => room.getPublicQuestion(p.id).options);
+    for (const order of orders) assert.deepStrictEqual([...order].sort(), [...OPTIONS].sort());
+    // 720 orders for six options: twelve participants all sharing one is out of the question.
+    assert.ok(new Set(orders.map((order) => order.join())).size > 1);
+  });
+
+  it('keeps a participant\'s order for the whole question, and draws a new one with the next', () => {
+    const { room, participants: [alice] } = choiceRoom(['Alice']);
+    const first = room.getPublicQuestion(alice.id);
+    assert.deepStrictEqual(room.getPublicQuestion(alice.id), first);
+    let changed = false;
+    // A new question draws again; over a few questions some order must differ.
+    for (let run = 0; run < 20 && !changed; run++) {
+      room.startQuestion();
+      changed = room.getPublicQuestion(alice.id).options.join() !== first.options.join();
+    }
+    assert.ok(changed);
+  });
+
+  it('keeps the order as written without randomOrder: true, and for the presenter', () => {
+    for (const extra of [{ randomOrder: undefined }, { randomOrder: false }]) {
+      const { room, participants } = choiceRoom(['Alice', 'Bob', 'Carol'], extra);
+      for (const p of participants) assert.deepStrictEqual(room.getPublicQuestion(p.id).options, OPTIONS);
+      assert.strictEqual(room.optionOrders.size, 0);
+    }
+    const shuffled = choiceRoom(['Bob']);
+    assert.deepStrictEqual(shuffled.room.getPublicQuestion().options, OPTIONS);
+  });
+
+  it('maps an answer from the positions as shown to the options as written', () => {
+    const { room, participants: [alice, bob] } = choiceRoom(['Alice', 'Bob']);
+    for (const p of [alice, bob]) {
+      const answer = positionsOf(room, p.id, ['SCTP', 'TCP']);
+      assert.deepStrictEqual(room.validateAnswer(answer, p.id), { valid: true, answer: [0, 2] });
+    }
+    room.submitAnswer(alice.id, positionsOf(room, alice.id, ['TCP', 'SCTP']));
+    room.submitAnswer(bob.id, positionsOf(room, bob.id, ['TCP']));
+    const results = room.endQuestion();
+    assert.strictEqual(results.scores.get(alice.id), 100);
+    assert.strictEqual(results.scores.get(bob.id), 0);
+    // Stored, scored and exported as written.
+    assert.deepStrictEqual(alice.answers[0].answer, [0, 2]);
+    assert.deepStrictEqual(room.questionStats[0].options.map((o) => o.count), [2, 0, 1, 0, 0, 0]);
+  });
+
+  it('shows the answer again, and the feedback, in the participant\'s own order', () => {
+    const { room, participants: [alice] } = choiceRoom(['Alice'], {}, { showCorrectAnswers: true });
+    const shown = room.getPublicQuestion(alice.id).options;
+    const answer = positionsOf(room, alice.id, ['UDP', 'SCTP']).sort((a, b) => a - b);
+    room.submitAnswer(alice.id, answer);
+    assert.deepStrictEqual(room.getShownAnswer(alice.id), answer);
+
+    const feedback = room.getAnswerFeedback(alice.id, room.endQuestion());
+    assert.deepStrictEqual(feedback.question.options, shown);
+    assert.deepStrictEqual(feedback.answer, answer);
+    assert.strictEqual(feedback.isCorrect, false);
+    assert.deepStrictEqual(feedback.expected.correctIndices,
+      positionsOf(room, alice.id, ['TCP', 'SCTP']).sort((a, b) => a - b));
+  });
+
+  it('gives a rejoining participant the order they had', () => {
+    const { room, participants: [alice] } = choiceRoom(['Alice']);
+    const ws = [...room.participants.keys()][0];
+    const before = room.getPublicQuestion(alice.id);
+    const token = room.resumeTokenFor(alice.id);
+    room.detachParticipant(ws);
+    room.reattachParticipant(token, { readyState: 1 });
+    assert.deepStrictEqual(room.getPublicQuestion(alice.id), before);
+  });
+
+  it('forgets the order of a participant who is gone for good, but not of one who only dropped', () => {
+    const { room, participants: [alice, bob, carol] } = choiceRoom(['Alice', 'Bob', 'Carol']);
+    for (const p of [alice, bob, carol]) room.getPublicQuestion(p.id);
+    assert.strictEqual(room.optionOrders.size, 3);
+    const [aliceWs, bobWs, carolWs] = [...room.participants.keys()];
+
+    room.detachParticipant(aliceWs);
+    assert.ok(room.optionOrders.has(alice.id));
+    room.purgeParticipant(alice.id); // kicked, expired, or evicted by the cap
+    assert.ok(!room.optionOrders.has(alice.id));
+
+    room.removeParticipant(bobWs);
+    assert.ok(!room.optionOrders.has(bob.id));
+
+    room.detachParticipant(carolWs);
+    room.sweepDetached(Date.now() + 24 * 60 * 60 * 1000);
+    assert.strictEqual(room.optionOrders.size, 0);
+  });
+
+  it('does not grow with a loop of joins that each drop, during one question', () => {
+    const { room } = choiceRoom(['Alice']);
+    for (let i = 0; i < 500; i++) {
+      const ws = { readyState: 1 };
+      const p = room.addParticipant(ws, `Visitor ${i}`);
+      room.getPublicQuestion(p.id); // the question is sent on joining
+      room.detachParticipant(ws);
+    }
+    // At most one order per participant the room still knows: Alice and the
+    // detached ones within the cap.
+    assert.ok(room.optionOrders.size <= 1 + room.detachedCap(), `${room.optionOrders.size} orders`);
+  });
+
+  it('applies to practice games, whose quiz is frozen and shared', () => {
+    const frozen = { title: 'Net', questions: [question()] };
+    Object.freeze(frozen.questions[0].options);
+    Object.freeze(frozen.questions[0]);
+    Object.freeze(frozen.questions);
+    Object.freeze(frozen);
+    const room = new RoomManager().openPracticeRoom(frozen);
+    const p = room.addParticipant({ readyState: 1 }, 'Practice');
+    assert.doesNotThrow(() => room.startGame());
+    assert.deepStrictEqual([...room.getPublicQuestion(p.id).options].sort(), [...OPTIONS].sort());
+    assert.deepStrictEqual(frozen.questions[0].options, OPTIONS);
+  });
+
+  it('has no option order for other question types', () => {
+    const room = new Room('ABC123', 'token', { title: 'T', questions: [
+      { type: 'estimation', text: 'How many?', correctAnswer: 3 }
+    ] });
+    const p = room.addParticipant({ readyState: 1 }, 'Alice');
+    room.startGame();
+    assert.strictEqual(room.optionOrderFor(p.id), null);
+  });
+});
+
 describe('Ordering questions', () => {
   const ITEMS = ['<code>byte</code>', '<code>short</code>', '<code>long</code>', '<code>float</code>'];
   const QUIZ = { title: 'Java', questions: [{

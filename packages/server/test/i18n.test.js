@@ -93,6 +93,23 @@ describe('createI18n', () => {
     assert.strictEqual(createI18n({ locale: 'en' }, resources).formatNumber(12345.5), '12,345.5');
   });
 
+  it('writes huge and tiny numbers as a power of ten, and small ones with their first digits', () => {
+    const en = createI18n({ locale: 'en' }, resources);
+    const de = createI18n({ locale: 'de' }, resources);
+    const nbsp = '\u00A0';
+    assert.strictEqual(en.formatNumber(1e308), `1${nbsp}×${nbsp}10³⁰⁸`);
+    assert.strictEqual(de.formatNumber(-Number.MAX_VALUE), `-1,797693135${nbsp}×${nbsp}10³⁰⁸`);
+    assert.strictEqual(en.formatNumber(1e-7), `1${nbsp}×${nbsp}10\u207B⁷`);
+    assert.strictEqual(en.formatNumber(Number.MIN_VALUE), `5${nbsp}×${nbsp}10\u207B³²⁴`);
+    assert.strictEqual(en.formatNumber(1e15), `1${nbsp}×${nbsp}10¹⁵`);
+    assert.strictEqual(en.formatNumber(999999999999999), '999,999,999,999,999');
+    assert.strictEqual(en.formatNumber(0.0005), '0.0005');
+    assert.strictEqual(de.formatNumber(0.000123456), '0,000123');
+    assert.strictEqual(en.formatNumber(0.001), '0.001');
+    assert.strictEqual(en.formatNumber(0), '0');
+    assert.strictEqual(en.formatNumber(NaN), 'NaN');
+  });
+
   it('joins lists in the language', () => {
     assert.strictEqual(createI18n({ locale: 'de' }, resources).formatList([1, 2, 3]), '1, 2 und 3');
     assert.strictEqual(createI18n({ locale: 'en' }, resources).formatList([1, 2]), '1 and 2');

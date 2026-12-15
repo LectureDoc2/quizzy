@@ -17,6 +17,12 @@ import { FALLBACK_LOCALE, LOCALES } from '../locales/index.js';
 
 const PLACEHOLDER = /\{(\w+)\}/g;
 
+/** Exponents as superscripts: 10³⁰⁸. */
+const SUPERSCRIPT = {
+  0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹',
+  '-': '\u207B', '\u2212': '\u207B'
+};
+
 /**
  * The first of `requested` that `supported` has, matched exactly or by its
  * primary language subtag ("de-AT" finds "de"), else `fallback`.
@@ -80,9 +86,34 @@ export function createI18n({ locale, explicit = false }, resources = LOCALES) {
     .filter((tag, i, all) => resources[tag] && all.indexOf(tag) === i)
     .map((tag) => ({ messages: resources[tag], plurals: new Intl.PluralRules(tag) }));
   const numbers = new Intl.NumberFormat(locale, { useGrouping: 'min2' });
+  // Up to 10 significant digits: enough to recognise an estimate as typed.
+  const powers = new Intl.NumberFormat(locale, { notation: 'scientific', maximumSignificantDigits: 10 });
+  const small = new Intl.NumberFormat(locale, { maximumSignificantDigits: 3 });
   const lists = new Intl.ListFormat(locale, { type: 'conjunction' });
 
-  const format = (value) => (typeof value === 'number' ? numbers.format(value) : String(value));
+  /**
+   * A number for a person to read: as the language writes it; from a
+   * quadrillion on, or below a millionth, as a power of ten (1.8 × 10³⁰⁸),
+   * because 309 digits do not fit on a phone; and below a thousandth with its
+   * first three significant digits, which the plain format rounds to 0.
+   */
+  function formatNumber(value) {
+    const size = Math.abs(value);
+    if (size === 0 || !Number.isFinite(size)) return numbers.format(value);
+    if (size >= 1e15 || size < 1e-6) {
+      let mantissa = '';
+      let exponent = '';
+      for (const { type, value: part } of powers.formatToParts(value)) {
+        if (type === 'exponentInteger' || type === 'exponentMinusSign') exponent += part;
+        else if (type !== 'exponentSeparator') mantissa += part;
+      }
+      // No-break spaces: "× 10³⁰⁸" on a line of its own would read as a second number.
+      return `${mantissa}\u00A0×\u00A010${[...exponent].map((c) => SUPERSCRIPT[c] ?? c).join('')}`;
+    }
+    return (size < 1e-3 ? small : numbers).format(value);
+  }
+
+  const format = (value) => (typeof value === 'number' ? formatNumber(value) : String(value));
   const find = (key) => sources.find(({ messages }) => Object.hasOwn(messages, key));
 
   /**

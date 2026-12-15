@@ -56,6 +56,13 @@
     }
   }
 
+  /* The code as the link gave it: one too long for the screen breaks rather
+     than widening the page. Real codes are six characters. */
+  .room-code {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
   .results {
     text-align: center;
   }

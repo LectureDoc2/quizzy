@@ -62,7 +62,7 @@ const WALL_OF_TEXT = `${LONG_TEXT} ${STATEMENTS.join(' ')} ${STATEMENTS.join(' '
 
 /** Long enough to scroll on either phone, whatever the type. */
 const LONG = {
-  'multiple-choice': { type: 'multiple-choice', randomOrder: false, text: LONG_TEXT, options: STATEMENTS, correctIndices: [0, 2, 3, 6] },
+  'multiple-choice': { type: 'multiple-choice', text: LONG_TEXT, options: STATEMENTS, correctIndices: [0, 2, 3, 6] },
   ordering: { type: 'ordering', text: `${LONG_TEXT} Order the statements as listed.`, options: STATEMENTS },
   'short-answer': {
     type: 'short-answer',
@@ -227,7 +227,7 @@ describe('Question screen on a phone (browser, full stack)', () => {
   });
 
   describe('the time left, in Submit', () => {
-    const timed = (timeLimit) => ({ type: 'multiple-choice', randomOrder: false, text: 'Pick one', options: ['TCP', 'UDP'], correctIndices: [0], timeLimit });
+    const timed = (timeLimit) => ({ type: 'multiple-choice', text: 'Pick one', options: ['TCP', 'UDP'], correctIndices: [0], timeLimit });
     const button = (page) => page.$eval('#submit-btn', (el) => ({
       text: el.textContent.replace(/\s+/g, ' ').trim(),
       urgent: el.classList.contains('submit--urgent'),
@@ -272,7 +272,7 @@ describe('Question screen on a phone (browser, full stack)', () => {
   });
 
   it('leaves Submit in its place under the options of a question that fits the screen', async () => {
-    const short = { type: 'multiple-choice', randomOrder: false, text: 'Pick one', options: ['TCP', 'UDP'], correctIndices: [0] };
+    const short = { type: 'multiple-choice', text: 'Pick one', options: ['TCP', 'UDP'], correctIndices: [0] };
     const { page } = await onQuestion(short, PHONES['a 6.3" phone']);
     const gap = await page.evaluate(() => {
       const options = document.querySelectorAll('#options .option');

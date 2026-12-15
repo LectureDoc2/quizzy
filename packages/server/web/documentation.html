@@ -304,28 +304,29 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           the same note to every multiple-choice question.
         </p>
         <p>
-          Every student sees the options in an order of their own, so a quick
-          look at a neighbour's screen gives nothing away, and it does not
-          matter where you put the correct option. The options have no letters.
-          Your control window shows them as you wrote them, so when you talk
-          about the results, name an option by its text, not by its place.
+          Students see the options in the order you wrote them. Add
+          <code>"randomOrder": true</code> and every student sees them in an
+          order of their own instead, so a quick look at a neighbour's screen
+          gives nothing away, and it does not matter where you put the correct
+          option. <code>correctIndices</code> still counts in the order you
+          wrote. The options have no letters. Your control window shows them as
+          you wrote them, so when you talk about the results, name an option by
+          its text, not by its place.
         </p>
-        <p>
-          When the order matters, for example for numbers in sequence or an
-          option such as “all of the above”, add <code>"randomOrder": false</code>
-          and everybody sees the options as written:
-        </p>
-        <script type="application/json" class="snippet" data-kind="question" data-label="Multiple choice, options kept in order">
+        <script type="application/json" class="snippet" data-kind="question" data-label="Multiple choice, in an order of each student's own">
 {
   "type": "multiple-choice",
-  "text": "How many bits does an IPv4 address have?",
-  "options": ["8", "16", "32", "64", "128"],
-  "correctIndices": [2],
-  "randomOrder": false,
-  "timeLimit": 20,
-  "hint": "Revisit the slide on IP addresses."
+  "text": "Which of these protocols are connection-oriented?",
+  "options": ["TCP", "UDP", "SCTP", "ICMP"],
+  "correctIndices": [0, 2],
+  "randomOrder": true,
+  "timeLimit": 30
 }
         </script>
+        <p>
+          Leave it out when the order matters: for numbers in sequence, or for an
+          option such as “all of the above”, which only makes sense at the end.
+        </p>
 
         <h3 id="short-answer">Short answer</h3>
         <p>
@@ -656,11 +657,11 @@ My name, for the author note: [Prof. Jane Doe]</pre>
               written with one backslash;</li>
             <li>a misspelt or misplaced property, which Quizzy ignores, such as
               <code>hints</code> instead of <code>hint</code>;</li>
-            <li>an option such as “all of the above” in a question whose
-              options are shuffled;</li>
+            <li>an option such as “all of the above” in a question with
+              <code>"randomOrder": true</code>;</li>
             <li>patterns students can guess from: the correct answer mostly in
-              the same position (in questions with
-              <code>"randomOrder": false</code>), only one correct option in every
+              the same position (in questions without
+              <code>"randomOrder": true</code>), only one correct option in every
               multiple-choice question, a note such as “several answers
               possible” on only some questions, or a question that asks for
               “the two” correct options;</li>

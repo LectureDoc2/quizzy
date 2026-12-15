@@ -164,9 +164,10 @@ class Room {
     // the results show the same order. See ordering.js.
     this.currentOrder = null;
     // Multiple-choice questions only: the order each participant sees the
-    // options in, as authored option indices, unless the question sets
-    // `randomOrder: false`. Per participant, so that a glance at the
-    // neighbour's screen says nothing. See optionOrderFor().
+    // options in, as authored option indices, when the question sets
+    // `randomOrder: true`. Per participant, so that a glance at the
+    // neighbour's screen says nothing; dropped with the participant. See
+    // optionOrderFor().
     this.optionOrders = new Map(); // participantId -> number[]
     this.presenterWss = new Set();
     this.createdAt = Date.now();
@@ -354,6 +355,7 @@ class Room {
     if (participant) {
       this.participants.delete(ws);
       this.forgetResumeToken(participant.id);
+      this.optionOrders.delete(participant.id);
       this.updateEmptySince();
       return participant;
     }
@@ -453,6 +455,10 @@ class Room {
       }
     }
     this.forgetResumeToken(id);
+    // Their option order too: they can never come back to it, and a loop of
+    // joins that each end in a purge must not grow the map until the next
+    // question (see enforceDetachedCap()).
+    this.optionOrders.delete(id);
     // Somebody who never answered leaves nothing to grade: their record goes
     // with them, and their name is free again.
     const record = this.resultRecords.get(id);
@@ -1517,12 +1523,16 @@ class Room {
    * order[i]. Drawn when it is first needed and kept until the next question
    * starts, so that a reload, a rejoin and the results show the same list.
    *
-   * Random for each participant, so that what is on the neighbour's screen
-   * says nothing about one's own -- with crypto's generator, so that the
-   * orders one participant sees say nothing about anybody else's either. The
-   * authored order when the question sets `randomOrder: false`, or when
-   * nobody in particular asks (`participantId` absent): that is the order the
-   * presenter sees.
+   * The authored order unless the question sets `randomOrder: true`: an
+   * author opts in, because an option such as "all of the above" only makes
+   * sense where it was put. Also the authored order when nobody in
+   * particular asks (`participantId` absent): that is the order the presenter
+   * sees.
+   *
+   * Otherwise random for each participant, so that what is on the
+   * neighbour's screen says nothing about one's own -- with crypto's
+   * generator, so that the orders one participant sees say nothing about
+   * anybody else's either.
    *
    * @param {string} [participantId]
    * @returns {number[]|null} null unless the current question is a
@@ -1531,7 +1541,7 @@ class Room {
   optionOrderFor(participantId) {
     const question = this.getCurrentQuestion();
     if (question?.type !== 'multiple-choice' || !Array.isArray(question.options)) return null;
-    if (question.randomOrder === false || participantId === undefined) {
+    if (question.randomOrder !== true || participantId === undefined) {
       return question.options.map((_, index) => index);
     }
     let order = this.optionOrders.get(participantId);

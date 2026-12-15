@@ -19,7 +19,7 @@ const ORANGE = 'rgb(249, 115, 22)';
 const DANGER = 'rgb(220, 38, 38)';
 
 const QUESTIONS = {
-  'multiple-choice': { type: 'multiple-choice', randomOrder: false, text: 'Pick UDP', options: ['TCP', 'UDP', 'QUIC'], correctIndices: [1], timeLimit: 60 },
+  'multiple-choice': { type: 'multiple-choice', text: 'Pick UDP', options: ['TCP', 'UDP', 'QUIC'], correctIndices: [1], timeLimit: 60 },
   estimation: { type: 'estimation', text: 'Bits in an IPv4 address?', correctAnswer: 32, timeLimit: 60 },
   'short-answer': { type: 'short-answer', text: 'Same name, different parameters?', acceptedAnswers: ['Overloading'], timeLimit: 60 },
   ordering: { type: 'ordering', text: 'Order by size', options: ['byte', 'short', 'int', 'long'], timeLimit: 60 }

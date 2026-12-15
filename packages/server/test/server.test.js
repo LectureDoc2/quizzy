@@ -42,9 +42,6 @@ const QUIZ = {
   questions: [
     {
       type: 'multiple-choice',
-      // The order as written, so that answers can name options by index;
-      // shuffled options have tests of their own.
-      randomOrder: false,
       text: 'Which are <b>connection-oriented</b>?',
       options: ['TCP', 'UDP', 'SCTP'],
       correctIndices: [0, 2]
@@ -442,12 +439,13 @@ describe('Server integration', () => {
     });
   });
 
-  describe('multiple-choice options in an order of each participant\'s own', () => {
+  describe('multiple-choice options in an order of each participant\'s own (randomOrder: true)', () => {
     const SHUFFLED = {
       title: 'Shuffled',
       secret: 'another-high-entropy-secret',
       questions: [{
         type: 'multiple-choice',
+        randomOrder: true,
         text: 'Which are connection-oriented?',
         options: ['TCP', 'UDP', 'SCTP', 'QUIC', 'ICMP', 'ARP', 'DCCP'],
         correctIndices: [0, 2]

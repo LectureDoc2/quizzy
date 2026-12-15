@@ -10,6 +10,7 @@ import assert from 'node:assert';
 import { createQuizServer } from '../../src/server.js';
 import { startStaticServer, launchBrowser, openPage, tokenFor, connectSocket } from './harness.js';
 import { loopbackHost, originFor } from '../loopback.js';
+import { NAME_MAX_LENGTH } from '../../src/name-rules.js';
 
 const QUIZ = {
   title: 'Networking Basics',
@@ -461,6 +462,88 @@ describe('Join page (browser, full stack)', () => {
     // specific one is reserved for a real join attempt (see server.test.js).
     assert.ok(!seen.hasForm, 'a finished quiz must not offer a join form');
     assert.match(seen.error, /Unable to open that session/);
+  });
+
+  it('sends no estimate that is not a finite number, and shows the largest as a power of ten', async () => {
+    const page = await openJoinPage();
+    await page.waitForSelector('#join-form');
+    await page.fill('#name', 'Curious Student');
+    await page.click('#join-btn');
+    await page.waitForSelector('.waiting');
+    presenter.sendJson({ type: 'start_game' });
+    await page.waitForSelector('.option');
+    presenter.sendJson({ type: 'end_question' });
+    await page.waitForSelector('.feedback');
+    presenter.sendJson({ type: 'next_question' });
+    await page.waitForSelector('#answer');
+
+    const submit = '#answer-form button';
+    const room = quizServer.roomManager.getRoom(roomId);
+    for (const typed of ['1e309', '-1e309', '1e99999', '']) {
+      await page.fill('#answer', typed);
+      await page.click(submit);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      assert.strictEqual(room.currentAnswers.size, 0, `${typed || 'nothing'} is not sent`);
+      assert.strictEqual(await page.$eval(submit, (b) => b.textContent.trim()), 'Submit', `${typed || 'nothing'}: still to be submitted`);
+    }
+    await page.fill('#answer', '1.7976931348623157e308');
+    await page.click(submit);
+    await page.waitForSelector('.feedback__estimate');
+    const detail = await page.$eval('.feedback__estimate', (el) => el.textContent.trim());
+    assert.strictEqual(detail, 'Your answer: 1.797693135\u00A0×\u00A010³⁰⁸');
+  });
+
+  it('shows a hostile room code, practice id or language as text and nothing else', async () => {
+    const hostile = [
+      '<img src=x onerror="window.__pwned=1">', '"><script>window.__pwned=1</script>', 'x'.repeat(10_000),
+      '\u202Eevil', '%00', '../../etc/passwd', 'ABC%20123'
+    ];
+    for (const value of hostile) {
+      const query = encodeURIComponent(value);
+      for (const path of [`join.html?room=${query}`, `join.html?practice=${query}`, `join.html?room=ZZZZZZ&lang=${query}`]) {
+        const page = await openPage(browser);
+        pages.push(page);
+        await page.goto(`${statics.origin}/${path}`);
+        await page.waitForSelector('.error, .practice-actions');
+        const seen = await page.evaluate(() => ({
+          pwned: window.__pwned === 1,
+          injected: document.querySelectorAll('#content img, #content script').length,
+          overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth
+        }));
+        assert.deepStrictEqual(seen, { pwned: false, injected: 0, overflow: false }, `${path.slice(0, 60)}`);
+        await page.close();
+        pages.pop();
+      }
+    }
+  });
+
+  it('lets a student join with a name typed as letters and separate accents', async () => {
+    const page = await openJoinPage();
+    await page.waitForSelector('#join-form');
+    const typed = 'Jose\u0301 Nu\u0301n\u0303ez';
+    await page.fill('#name', typed);
+    await page.click('#join-btn');
+    await page.waitForSelector('.waiting');
+    const { name } = await presenter.take('participant_joined');
+    assert.strictEqual(name, typed.normalize('NFC'));
+  });
+
+  it('counts a pasted name as composed, not by the characters it was typed with', async () => {
+    const page = await openJoinPage();
+    await page.waitForSelector('#join-form');
+    // No maxlength: the browser would count code units before NFC, and cut
+    // a name typed with separate accents short.
+    assert.strictEqual(await page.getAttribute('#name', 'maxlength'), null);
+    await page.fill('#name', 'e\u0301'.repeat(NAME_MAX_LENGTH + 1));
+    await page.click('#join-btn');
+    await page.waitForFunction(() => document.getElementById('name-error')?.style.display === 'block');
+    assert.match(await page.textContent('#name-error'), new RegExp(String(NAME_MAX_LENGTH)));
+    const longest = 'e\u0301'.repeat(NAME_MAX_LENGTH);
+    await page.fill('#name', longest);
+    await page.click('#join-btn');
+    await page.waitForSelector('.waiting');
+    const { name } = await presenter.take('participant_joined');
+    assert.strictEqual(name, longest.normalize('NFC'));
   });
 
   it('shows an unknown room code the same generic message', async () => {

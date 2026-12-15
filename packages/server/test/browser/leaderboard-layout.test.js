@@ -21,7 +21,8 @@ describe('Leaderboard layout (browser)', () => {
   const LEADERBOARD = [
     { id: 'p1', name: 'Alice Adams', score: 1000 },
     { id: 'p2', name: 'Bob Brown', score: 50 },
-    { id: 'p3', name: 'Christina Wharton-Fitzgerald', score: 5 }
+    // The longest full name in use that we know of; names may have 120 characters.
+    { id: 'p3', name: 'Karl-Theodor Maria Nikolaus Johann Jacob Philipp Franz Joseph Sylvester Freiherr von und zu Guttenberg', score: 5 }
   ];
 
   before(async () => {

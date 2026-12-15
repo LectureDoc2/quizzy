@@ -370,3 +370,16 @@ describe('answer lengths', () => {
     assert.strictEqual(measuredLength('Überladen'), 10);
   });
 });
+
+it('cleanUp composes a letter and its accent across an invisible character, the first time', () => {
+  const typed = 'a\u200B\u0301';
+  assert.strictEqual(cleanUp(typed), '\u00E1');
+  assert.strictEqual(cleanUp(cleanUp(typed)), cleanUp(typed));
+  assert.ok(matchesAcceptedAnswer({ type: 'short-answer', acceptedAnswers: ['\u00E1b'], match: 'exact' }, 'a\u200B\u0301b'));
+});
+
+it('normalizeAnswer treats a character that NFKC turns into a minus sign like a hyphen', () => {
+  // A subscript minus is a minus sign once decomposed, and that is a hyphen.
+  assert.strictEqual(normalizeAnswer('x\u208By'), 'x y');
+  assert.strictEqual(normalizeAnswer(normalizeAnswer('\u208B')), normalizeAnswer('\u208B'));
+});

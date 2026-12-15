@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { NAME_PATTERN, NAME_MIN_LENGTH, NAME_MAX_LENGTH, checkName, nameLength } from './name-rules.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -22,12 +23,19 @@ function loadBlacklist() {
     return blacklist;
 }
 
-export const NAME_PATTERN = /^(([\p{L}][\p{L}'\- ]{0,48}[\p{L}])|([\p{Nd}]{6,16}))$/u; // a real name or a matriculation number
-export const NAME_MIN_LENGTH = 2;
-export const NAME_MAX_LENGTH = 50;
+export { NAME_PATTERN, NAME_MIN_LENGTH, NAME_MAX_LENGTH, nameLength };
+
+/** The English text of each refusal; the page translates the code instead. */
+const ERRORS = {
+    name_required: 'Name is required',
+    name_too_short: `Name must be at least ${NAME_MIN_LENGTH} characters`,
+    name_too_long: `Name must be at most ${NAME_MAX_LENGTH} characters`,
+    name_invalid_characters: 'Name must contain only letters, spaces, hyphens, and apostrophes'
+};
 
 /**
- * Check a participant's name.
+ * Check a participant's name: the rules the join page applies as well (see
+ * name-rules.js), and then the blacklist.
  *
  * A refusal carries `code` and `params` next to the English `error`, so that
  * the join page can say it in the participant's language (see
@@ -37,37 +45,9 @@ export const NAME_MAX_LENGTH = 50;
  *   | {valid: false, error: string, code: string, params?: object}}
  */
 export function validateName(name) {
-    if (!name || typeof name !== 'string') {
-        return { valid: false, code: 'name_required', error: 'Name is required' };
-    }
-
-    const trimmed = name.trim();
-
-    if (trimmed.length < NAME_MIN_LENGTH) {
-        return {
-            valid: false,
-            code: 'name_too_short',
-            params: { min: NAME_MIN_LENGTH },
-            error: `Name must be at least ${NAME_MIN_LENGTH} characters`
-        };
-    }
-
-    if (trimmed.length > NAME_MAX_LENGTH) {
-        return {
-            valid: false,
-            code: 'name_too_long',
-            params: { max: NAME_MAX_LENGTH },
-            error: `Name must be at most ${NAME_MAX_LENGTH} characters`
-        };
-    }
-
-    if (!NAME_PATTERN.test(trimmed)) {
-        return {
-            valid: false,
-            code: 'name_invalid_characters',
-            error: 'Name must contain only letters, spaces, hyphens, and apostrophes'
-        };
-    }
+    const checked = checkName(name);
+    if (!checked.valid) return { ...checked, error: ERRORS[checked.code] };
+    const trimmed = checked.name;
 
     const blacklistSet = loadBlacklist();
     const normalized = trimmed.toLowerCase().replace(/\s+/g, ' ').trim();

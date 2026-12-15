@@ -128,6 +128,7 @@ const KEYBOARD_SUBSTITUTES = {
   '\u2026': '...'
 };
 const SUBSTITUTED = /[\u2018-\u201F\u2010\u2011\u2013\u2014\u2212\u2026]/g;
+const substitute = (c) => KEYBOARD_SUBSTITUTES[c] ?? c;
 const INVISIBLE = /[\u00AD\u200B-\u200D\u2060\uFEFF]/g;
 
 /**
@@ -141,9 +142,12 @@ const INVISIBLE = /[\u00AD\u200B-\u200D\u2060\uFEFF]/g;
 export function cleanUp(text) {
   return collapseWhitespace(
     String(text)
-      .normalize('NFC')
+      // Removed before composing: an invisible character between a letter
+      // and its accent would otherwise keep the two apart, until the next
+      // time the text is cleaned up.
       .replace(INVISIBLE, '')
-      .replace(SUBSTITUTED, (c) => KEYBOARD_SUBSTITUTES[c] ?? c)
+      .normalize('NFC')
+      .replace(SUBSTITUTED, substitute)
   );
 }
 
@@ -335,7 +339,9 @@ function normalize(text, match, symbols) {
   const cleaned = dropSpacesAround(cleanUp(text), symbols);
   if (match === 'exact') return cleaned;
   return collapseWhitespace(
-    foldUmlauts(cleaned.normalize('NFKC').toLowerCase())
+    // Substituted again: NFKC makes some of what cleanUp() substitutes, a
+    // subscript minus into a minus sign, for example.
+    foldUmlauts(cleaned.normalize('NFKC').replace(SUBSTITUTED, substitute).toLowerCase())
       .normalize('NFD')
       .replace(/\p{M}/gu, '')
       .replace(/[-_/‐-―]/g, ' ')
@@ -348,14 +354,17 @@ function normalize(text, match, symbols) {
  *
  * Umlauts written out, because "Groesse" has to fit wherever "Größe" does, and
  * spacing collapsed, so that the space a phone keyboard puts after a word does
- * not use up the allowance for a typo. The same on both sides: the accepted
- * answers are measured with it, and so is what the participant typed.
+ * not use up the allowance for a typo. Invisible characters do not count. The
+ * same on both sides: the accepted answers are measured with it, and so is what
+ * the participant typed.
  *
  * @param {string} text
  * @returns {number}
  */
 export function measuredLength(text) {
-  return collapseWhitespace(foldUmlauts(String(text).normalize('NFC'))).length;
+  // Invisible characters removed first, as in cleanUp(): one between a letter
+  // and its accent keeps NFC from composing the two.
+  return collapseWhitespace(foldUmlauts(String(text).replace(INVISIBLE, '').normalize('NFC'))).length;
 }
 
 /**

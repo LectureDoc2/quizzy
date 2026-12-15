@@ -1,6 +1,7 @@
 import { PROTOCOL_VERSION, PROTOCOL_MISMATCH } from '../../../ld-quiz/src/protocol.js';
 import { createI18n, detectLocale, translatePage } from './i18n.js';
 import { measuredLength } from '../../src/short-answer.js';
+import { checkName } from '../../src/name-rules.js';
 import { attachSortable } from './sortable-list.js';
 
 /** This page's language: ?lang= if given, else the browser's; see i18n.js. */
@@ -104,32 +105,11 @@ class QuizClient {
     this.recordsAllResults = false;
   }
 
-  // Client-side validation (must match server-side). A refusal carries the
-  // same `code` and `params` as the server's, and so the same translation.
-  static NAME_PATTERN = /^(([\p{L}][\p{L}'\- ]{0,48}[\p{L}])|([\p{Nd}]{6,16}))$/u;
-  static NAME_MIN_LENGTH = 2;
-  static NAME_MAX_LENGTH = 50;
-
+  // The server's own rules (see name-rules.js), so the two cannot disagree.
+  // A refusal carries the same `code` and `params` as the server's, and so
+  // the same translation.
   static validateName(name) {
-    if (!name || typeof name !== 'string') {
-      return { valid: false, code: 'name_required' };
-    }
-
-    const trimmed = name.trim();
-
-    if (trimmed.length < QuizClient.NAME_MIN_LENGTH) {
-      return { valid: false, code: 'name_too_short', params: { min: QuizClient.NAME_MIN_LENGTH } };
-    }
-
-    if (trimmed.length > QuizClient.NAME_MAX_LENGTH) {
-      return { valid: false, code: 'name_too_long', params: { max: QuizClient.NAME_MAX_LENGTH } };
-    }
-
-    if (!QuizClient.NAME_PATTERN.test(trimmed)) {
-      return { valid: false, code: 'name_invalid_characters' };
-    }
-
-    return { valid: true, name: trimmed };
+    return checkName(name);
   }
 
   init() {
@@ -449,7 +429,7 @@ class QuizClient {
       <div id="room-state" class="room-state"></div>
       <form id="join-form">
         ${graded ? `<p class="graded-notice" id="graded-notice" role="note">${html('graded.joinNotice')}</p>` : ''}
-        <input type="text" id="name" class="input" placeholder="${html(graded ? 'join.namePlaceholderGraded' : 'join.namePlaceholder')}" maxlength="50" required>
+        <input type="text" id="name" class="input" placeholder="${html(graded ? 'join.namePlaceholderGraded' : 'join.namePlaceholder')}" required>
         ${offerConsent ? `
         <label class="consent-option" for="consent">
           <input type="checkbox" id="consent" class="consent-option__box">

@@ -76,8 +76,109 @@ const ESTIMATION_POINTS = [100, 50, 25];
  */
 function equallyClose(a, b, correct) {
   const scale = Math.max(Math.abs(a), Math.abs(b), Math.abs(correct));
-  const gap = Math.abs(Math.abs(a - correct) - Math.abs(b - correct));
-  return gap <= 8 * Number.EPSILON * scale;
+  // Halved near the end of the range, where a distance can be larger than the
+  // largest double: 1e308 - -1e308 is Infinity, and Infinity - Infinity NaN.
+  // Halving a number that large is exact.
+  const k = scale > 2 ** 1000 ? 0.5 : 1;
+  const gap = Math.abs(Math.abs(a * k - correct * k) - Math.abs(b * k - correct * k));
+  return gap <= 8 * Number.EPSILON * scale * k;
+}
+
+/**
+ * How many times longer than its measured length a short answer may be as it
+ * comes in. Generous, so that what the join page lets through always gets
+ * here: a letter typed as a letter and two separate accents (Vietnamese "ệ")
+ * is three characters before NFC composes it, and repeated spaces count too.
+ */
+const RAW_ANSWER_FACTOR = 4;
+
+/**
+ * Whether `answer` is at most `within` percent off `correct`. Around zero,
+ * where there is no relative error, only an exact answer is. Scores the bands
+ * and counts the estimates within 10 % in the statistics.
+ */
+function isWithin(answer, correct, within) {
+  if (correct === 0) return answer === 0;
+  // The error relative to the correct answer: the difference divided by it,
+  // which is exact to the last digit, so that two answers equally far off
+  // land in the same band. Only a difference of two huge numbers overflows to
+  // Infinity; then the quotient of answer and correct answer says how far off
+  // it is (a quotient that overflows too is simply too far off). Never the
+  // percentage of the correct answer: for a huge one that may overflow as
+  // well, and Infinity <= Infinity would put any answer in the band; for a
+  // tiny one it rounds, and the smallest double has no share smaller than
+  // itself.
+  const difference = Math.abs(answer - correct);
+  const error = Number.isFinite(difference)
+    ? difference / Math.abs(correct)
+    : Math.abs(answer / correct - 1);
+  // The tolerance keeps an answer of exactly 10 % off inside 10 %;
+  // (92.4 - 84) / 84 is 0.10000000000000006 in floating point.
+  return error <= (within / 100) * (1 + 1e-9);
+}
+
+/**
+ * The sum of `values`, a non-empty list of finite numbers, rounded only once:
+ * Shewchuk's algorithm, as in Python's math.fsum. Adding up in turn loses small
+ * values next to large ones that later cancel (2 ** 54 - 2 ** 54 + 1 + 1 + 1
+ * is 0 that way, and 3 here). Not finite when the sum, or a partial sum on the
+ * way, overflows.
+ */
+function exactSum(values) {
+  // Partials that add up to the exact sum so far, without overlapping bits.
+  const partials = [];
+  for (let x of values) {
+    let i = 0;
+    for (let y of partials) {
+      if (Math.abs(x) < Math.abs(y)) [x, y] = [y, x];
+      const hi = x + y;
+      const lo = y - (hi - x);
+      if (lo) partials[i++] = lo;
+      x = hi;
+    }
+    partials.length = i;
+    partials.push(x);
+  }
+  // Added up from the largest, until a partial no longer fits into the sum.
+  let n = partials.length - 1;
+  let hi = partials[n];
+  let lo = 0;
+  while (n > 0) {
+    const x = hi;
+    const y = partials[--n];
+    hi = x + y;
+    lo = y - (hi - x);
+    if (lo) break;
+  }
+  // The sum is halfway between two doubles and was rounded to the even one;
+  // a smaller partial of the same sign says the exact sum lies beyond.
+  if (n > 0 && ((lo < 0 && partials[n - 1] < 0) || (lo > 0 && partials[n - 1] > 0))) {
+    const y = lo * 2;
+    const x = hi + y;
+    if (y === x - hi) hi = x;
+  }
+  return hi;
+}
+
+/**
+ * The mean of `sorted`, a non-empty list of finite numbers in ascending order:
+ * never Infinity, which JSON would turn into null, and never outside their
+ * range, which rounding the quotient can do.
+ */
+function meanOf(sorted) {
+  const n = sorted.length;
+  let mean = exactSum(sorted) / n;
+  // Only estimates near the largest double get here. Each is divided first,
+  // by twice their number, so that no partial sum can overflow; doubling the
+  // result may, to an Infinity of the right sign, which the clamp turns back.
+  if (!Number.isFinite(mean)) mean = 2 * exactSum(sorted.map((v) => v / (2 * n)));
+  return Math.min(sorted[n - 1], Math.max(sorted[0], mean));
+}
+
+/** Halfway between two finite numbers, even when their sum is not finite. */
+function midpoint(a, b) {
+  const sum = a + b;
+  return Number.isFinite(sum) ? sum / 2 : a / 2 + b / 2;
 }
 
 /**
@@ -106,21 +207,7 @@ const PRACTICE_ESTIMATION_BANDS = [
 function estimationBand(answer, correctAnswer, bands = PRACTICE_ESTIMATION_BANDS) {
   const correct = Number(correctAnswer);
   if (!Number.isFinite(correct) || !Number.isFinite(answer)) return null;
-  if (correct === 0) return answer === 0 ? bands[0] : null;
-  // The error relative to the correct answer: the difference divided by it,
-  // which is exact to the last digit, so that two answers equally far off
-  // land in the same band. Only a difference of two huge numbers overflows to
-  // Infinity; then the quotient of answer and correct answer says how far off
-  // it is (a quotient that overflows too is simply too far off). Never the
-  // percentage of the correct answer: for a huge one that may overflow as
-  // well, and Infinity <= Infinity would put any answer in the band.
-  const difference = Math.abs(answer - correct);
-  const error = Number.isFinite(difference)
-    ? difference / Math.abs(correct)
-    : Math.abs(answer / correct - 1);
-  // The tolerance keeps an answer of exactly 10 % off inside the 10 % band;
-  // (92.4 - 84) / 84 is 0.10000000000000006 in floating point.
-  return bands.find((band) => error <= (band.within / 100) * (1 + 1e-9)) ?? null;
+  return bands.find((band) => isWithin(answer, correct, band.within)) ?? null;
 }
 
 /**
@@ -746,10 +833,11 @@ class Room {
         return { valid: false, code: 'invalid_answer', error: 'Answer must be a string' };
       }
       // The join page enforces maxLength on the answer as measured (see
-      // measuredLength()), which ignores repeated spaces. The raw bound only
-      // keeps a broken client from making the server normalize a megabyte.
+      // measuredLength()), which ignores repeated spaces and composes accents.
+      // The raw bound only keeps a broken client from making the server
+      // normalize a megabyte.
       const { maxLength } = answerLengths(question);
-      if (answer.length > 2 * maxLength) {
+      if (answer.length > RAW_ANSWER_FACTOR * maxLength) {
         return { valid: false, code: 'invalid_answer', error: 'Answer is longer than any accepted answer' };
       }
       // Spacing collapsed, so that what the presenter sees is one line.
@@ -953,7 +1041,7 @@ class Room {
     if (!question || question.type !== 'short-answer') return null;
     if (typeof answer !== 'string' || typeof accepted !== 'boolean') return null;
     // Spellings in the group passed validateAnswer(), whose raw bound this is.
-    if (answer.length > 2 * answerLengths(question).maxLength) return null;
+    if (answer.length > RAW_ANSWER_FACTOR * answerLengths(question).maxLength) return null;
     // The form matching compared in: in "exact" mode "*" is not "/*".
     const match = matchOf(question);
     const symbols = ignoreSpacesAroundOf(question);
@@ -1056,16 +1144,16 @@ class Room {
       stat.correctAnswer = Number.isFinite(correctAnswer) ? correctAnswer : null;
       stat.min = sorted.length ? sorted[0] : null;
       stat.max = sorted.length ? sorted[sorted.length - 1] : null;
-      stat.mean = sorted.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+      stat.mean = sorted.length ? meanOf(sorted) : null;
       stat.median = sorted.length
         ? (sorted.length % 2
           ? sorted[(sorted.length - 1) / 2]
-          : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2)
+          : midpoint(sorted[sorted.length / 2 - 1], sorted[sorted.length / 2]))
         : null;
       // A rough "did they know it" signal: answers within 10% of the truth.
       stat.withinTenPercent = stat.correctAnswer === null
         ? null
-        : values.filter(v => Math.abs(v - stat.correctAnswer) <= Math.abs(stat.correctAnswer) * 0.1).length;
+        : values.filter(v => isWithin(v, stat.correctAnswer, 10)).length;
       // With bands of the author's own, how many estimates each one scored:
       // what the points in the export were given for.
       if (Array.isArray(question.bands)) {
@@ -1278,10 +1366,14 @@ class Room {
             participantId,
             answer: data.answer,
             diff: Math.abs(data.answer - correct),
+            // For two distances that are both larger than the largest double,
+            // and so both Infinity; see equallyClose().
+            halfDiff: Math.abs(data.answer / 2 - correct / 2),
             timestamp: data.timestamp
           });
         }
-        entries.sort((a, b) => a.diff - b.diff);
+        // Infinity - Infinity is NaN, which is falsy.
+        entries.sort((a, b) => (a.diff - b.diff) || (a.halfDiff - b.halfDiff));
 
         // Equally close estimates share a place, and the places after them
         // are skipped, as in sport: two tied for first both score 100, the

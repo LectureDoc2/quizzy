@@ -334,9 +334,10 @@ export function definePhoneLayoutTests(engine) {
           const presenter = await socket();
           presenter.sendJson({ type: 'create_room', presenterToken: tokenFor(`${engine}-${phone}`, LIVE_QUIZ), quiz: LIVE_QUIZ });
           const { roomId } = await presenter.take('room_created', 15_000);
-          // Somebody who never answers keeps each question open until it is ended.
+          // Somebody who never answers keeps each question open until it is ended,
+          // with a name as long as real names get, for the leaderboard.
           const bob = await socket();
-          bob.sendJson({ type: 'join_room', roomId, name: 'Bob Brown' });
+          bob.sendJson({ type: 'join_room', roomId, name: 'Karl-Theodor Maria Nikolaus Johann Jacob Philipp Franz Joseph Sylvester Freiherr von und zu Guttenberg' });
           await bob.take('joined');
 
           await page.goto(`${statics.origin}/join.html?room=${roomId}`);
@@ -401,12 +402,13 @@ export function definePhoneLayoutTests(engine) {
           presenter.sendJson({ type: 'next_question' });
           await page.waitForSelector('#answer-form');
           await check('estimation, long');
-          await page.fill('#answer', '50');
+          // The most negative double: shown as a power of ten, not 309 digits.
+          await page.fill('#answer', '-1.7976931348623157e308');
           await page.click('#answer-form button');
           await page.waitForFunction(() => document.querySelector('#answer-form button').textContent === 'Submitted ✓');
           presenter.sendJson({ type: 'end_question' });
           await page.waitForSelector('.feedback__estimate');
-          await check('results: estimation, wrong');
+          await check('results: estimation, wrong and huge');
 
           presenter.sendJson({ type: 'next_question' });
           await onQuestion(page, 5);
@@ -454,9 +456,10 @@ export function definePhoneLayoutTests(engine) {
           await page.click('#practice-next-btn');
           await page.waitForSelector('#answer');
           await check('estimation, short');
-          await page.fill('#answer', '150');
+          await page.fill('#answer', '0.0000001234');
           await page.click('#answer-form button');
           await page.waitForSelector('#practice-countdown');
+          await check('results: estimation, tiny');
           await page.click('#practice-next-btn');
           await page.waitForSelector('.practice-summary__score');
           await check('final score');

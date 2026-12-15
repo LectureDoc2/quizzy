@@ -376,10 +376,15 @@ function hintsThatGiveAway(quiz) {
 
 const ASKS_FOR_A_YEAR = /year|jahr|\bwhen\b|\bwann\b/i;
 
+/**
+ * A year asked for as an estimate, scored by self-study's default bands: 10 %
+ * of a year is two centuries. Bands of the author's own say how close is close
+ * enough, so a question with them is left alone.
+ */
 function yearEstimates(quiz) {
   const found = [];
   quiz.questions.forEach((question, q) => {
-    if (question.type !== 'estimation') return;
+    if (question.type !== 'estimation' || Array.isArray(question.bands)) return;
     const answer = question.correctAnswer;
     if (!Number.isInteger(answer) || answer < 1000 || answer > 2100) return;
     if (!ASKS_FOR_A_YEAR.test(plainText(question.text))) return;

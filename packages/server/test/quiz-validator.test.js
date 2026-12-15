@@ -280,7 +280,7 @@ describe('validateQuiz: estimation bands', () => {
   });
 
   it('refuses a band that is not an object, or whose numbers are out of range', () => {
-    assert.deepStrictEqual(errorsOf([5]), ['question 1, band 1: must be an object such as {"within": 10, "points": 50}.']);
+    assert.deepStrictEqual(errorsOf([5]), ['question 1, band 1: must be an object such as {"within": 10, "points": 100}.']);
     for (const within of [0, -5, 1001, '5', NaN, undefined]) {
       assert.deepStrictEqual(errorsOf([{ within, points: 100 }]),
         ['question 1, band 1: within must be a percentage above 0 and at most 1000.'], String(within));
@@ -294,15 +294,26 @@ describe('validateQuiz: estimation bands', () => {
   it('refuses percentages that do not rise and points that do', () => {
     assert.deepStrictEqual(errorsOf([{ within: 10, points: 100 }, { within: 10, points: 50 }]),
       ['question 1, band 2: within must be larger than in band 1.']);
-    assert.deepStrictEqual(errorsOf([{ within: 10, points: 50 }, { within: 20, points: 100 }]),
-      ['question 1, band 2: points must not be more than in band 1.']);
+    assert.deepStrictEqual(errorsOf([{ within: 10, points: 100 }, { within: 20, points: 50 }, { within: 30, points: 60 }]),
+      ['question 1, band 3: points must not be more than in band 2.']);
     // A broken band is reported on its own, not again as out of order.
     assert.deepStrictEqual(errorsOf([{ within: 'x', points: 'y' }, { within: 5, points: 100 }]), [
       'question 1, band 1: within must be a percentage above 0 and at most 1000.',
       'question 1, band 1: points must be a whole number from 0 to 100.'
     ]);
     assert.deepStrictEqual(errorsOf(['x', { within: 5, points: 100 }]),
-      ['question 1, band 1: must be an object such as {"within": 10, "points": 50}.']);
+      ['question 1, band 1: must be an object such as {"within": 10, "points": 100}.']);
+  });
+
+  it('refuses a first band that gives less than full points', () => {
+    // Otherwise the best estimate would count as wrong in the practice summary
+    // and statistics, and a quiz could not reach its maximum score.
+    for (const points of [0, 50, 99]) {
+      assert.deepStrictEqual(errorsOf([{ within: 5, points }, { within: 10, points: 0 }]), [
+        'question 1, band 1: points must be 100, so that the closest estimates get full points, ' +
+        'as a right answer to any other question does.'
+      ], String(points));
+    }
   });
 
   it('refuses bands around a correct answer of 0, which has no percentage', () => {

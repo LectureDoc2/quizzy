@@ -199,9 +199,10 @@ nothing.
   ```
 
   1 to 5 bands; `within` above 0 and at most 1000, rising from band to band;
-  `points` whole numbers from 0 to 100 that never rise. Not allowed when
-  `correctAnswer` is 0. Choose the widths to suit the quantity: 5 % of a
-  population is precise, 5 % of a small count may be a single unit.
+  `points` whole numbers from 0 to 100 that never rise, 100 in the first band.
+  Not allowed when `correctAnswer` is 0. Choose the widths to suit the
+  quantity: 5 % of a population is precise, 5 % of a small count may be a
+  single unit.
 
 ### 3.6 `ordering`
 

@@ -99,7 +99,9 @@ export function validateQuiz(quiz) {
  * The bands of an estimation question, if it has any; see BAND_LIMITS.
  * A band is `{ within, points }`: an estimate at most `within` percent off the
  * correct answer scores `points`, and the first band it fits in counts. So
- * `within` rises from band to band, and `points` never do.
+ * `within` rises from band to band, and `points` never do. The first band gives
+ * 100 points, as a right answer to any other question does: everything that
+ * counts "correct" answers or adds up the most a quiz can score relies on it.
  */
 function checkBands(question, at, fail) {
   const { bands } = question;
@@ -115,7 +117,7 @@ function checkBands(question, at, fail) {
   bands.forEach((band, index) => {
     const where = `${at}, band ${index + 1}`;
     if (!isPlainObject(band)) {
-      fail(`${where}: must be an object such as {"within": 10, "points": 50}.`);
+      fail(`${where}: must be an object such as {"within": 10, "points": 100}.`);
       return;
     }
     const { within, points } = band;
@@ -129,6 +131,9 @@ function checkBands(question, at, fail) {
     }
     if (!Number.isInteger(points) || points < 0 || points > 100) {
       fail(`${where}: points must be a whole number from 0 to 100.`);
+    } else if (index === 0 && points !== 100) {
+      fail(`${where}: points must be 100, so that the closest estimates get full points, ` +
+        'as a right answer to any other question does.');
     } else if (Number.isInteger(before.points) && points > before.points) {
       fail(`${where}: points must not be more than in band ${index}.`);
     }

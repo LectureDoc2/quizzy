@@ -2191,6 +2191,16 @@ describe('Estimation bands of the author\'s own', () => {
     assert.strictEqual(estimationBand(0, 0, BANDS), BANDS[0]);
     assert.strictEqual(estimationBand(1, 0, BANDS), null);
   });
+
+  it('puts no answer in a band through an overflow, however large the numbers', () => {
+    const wide = [{ within: 200, points: 100 }];
+    // 270 % off; the difference and the percentage would both be Infinity.
+    assert.strictEqual(estimationBand(-1.7e308, 1e308, wide), null);
+    assert.strictEqual(estimationBand(Number.MAX_VALUE, 1e-300, wide), null);
+    assert.strictEqual(estimationBand(1.25e308, 1e308, wide), wide[0]);
+    assert.strictEqual(estimationBand(1.3e308, 1e308, BANDS), null);
+    assert.strictEqual(estimationBand(1.04e308, 1e308, BANDS), BANDS[0]);
+  });
 });
 
 describe('Multiple-choice options in an order of each participant\'s own (randomOrder: true)', () => {

@@ -324,6 +324,13 @@ test('an estimation question asking for a year is found', () => {
   assert.deepStrictEqual(matching(quiz, /looks like a year/), []);
 });
 
+test('a year with bands of the author\'s own is left alone: they say how close is close enough', () => {
+  const quiz = goodQuiz();
+  quiz.questions[5] = estimate('In which year was AES standardised?', 2001,
+    { bands: [{ within: 0.05, points: 100 }, { within: 0.25, points: 50 }] });
+  assert.deepStrictEqual(matching(quiz, /looks like a year/), []);
+});
+
 test('a hint that contains the answer is found', () => {
   const quiz = goodQuiz();
   quiz.questions[4].hint = 'Think of a replay attack.';

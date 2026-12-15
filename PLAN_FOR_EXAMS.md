@@ -3,8 +3,9 @@
 Status: agreed design, not implemented. Two parts of it were split off and
 built first:
 
-- **shuffled multiple-choice options** for every participant, in every mode
-  (`randomOrder`);
+- **shuffled multiple-choice options**: a question with `"randomOrder": true`
+  shows every participant its options in an order of their own, in every mode.
+  Without it, the options keep the order as written;
 - **estimation bands** set by the author (`bands`), which graded quizzes
   require.
 
@@ -32,8 +33,12 @@ Decisions taken:
   earlier, would pass the answer on to the students who get that question
   later. So would a change of rank: a rank that moves after an answer is a
   verdict too.
-- **Options are shuffled per student.** That is `randomOrder`, which is already
-  the default everywhere. Ordering items are shuffled per student as well.
+- **Options are always shuffled per student.** An exam accepts a
+  multiple-choice question only if it sets `"randomOrder": true`; one without
+  it, or with `false`, is refused. The author has to state it, rather than the
+  exam turning it on silently, because an option such as "all of the above"
+  makes no sense shuffled: stating it is the moment to rephrase such options.
+  Ordering items are shuffled per student as well.
 - **Self-paced.** The lecturer starts the exam once everybody has joined. After
   that, joining is possible **only with the lecturer's approval**.
 - **The pause between questions.** There is no correct answer to show during the
@@ -88,8 +93,13 @@ and one `questionTimer`. An exam needs that state **per participant**: a
     estimates given at different times would mean nothing.
   - Every question needs a `timeLimit` (validation error otherwise). The server
     must be able to close every question.
-  - `randomOrder: false` still keeps a multiple-choice question's authored
-    option order.
+  - Every multiple-choice question needs `"randomOrder": true` (validation
+    error otherwise, also for `false`). Error text, for example: "question 3:
+    a multiple-choice question in an exam needs "randomOrder": true, so that
+    every student sees its options in an order of their own. First rephrase any
+    option that refers to the others by position, such as "all of the
+    above"." The authoring check's warning about such options then covers
+    every multiple-choice question of an exam.
 - Validator warnings (`quiz-authoring-advice.js`):
   - fewer than 5 questions (fewer than 120 orders);
   - no `secret`.
@@ -209,7 +219,7 @@ is often on the projector.
 | Threat | Countermeasure |
 |---|---|
 | Answer passed on by a student who has already had the question | No verdict, score, rank or correct answer before the exam ends for everybody. `leaderboard` is ignored, because a change in rank is a verdict too |
-| "Question 7, answer B" | Positions instead of authored indices; options and items shuffled per student; a distinct question order per student |
+| "Question 7, answer B" | Positions instead of authored indices; options and items shuffled per student (an exam refuses a multiple-choice question without `"randomOrder": true`); a distinct question order per student |
 | Predicting other students' orders | `crypto.randomInt`. Orders are never sent ahead: a student only ever holds their current question |
 | A second seat to preview the questions | Entry closes at the start; later joins only with the lecturer's approval; unique names; every seat that answered anything stays in the export (visible evidence) |
 | Restarting the exam by losing the resume token | A re-admitted name continues its lane; nothing ever resets a lane |
@@ -296,6 +306,8 @@ This goes into the documentation's privacy section, the README and DEPLOY.md
   - distinct orders: for small n, all n! orders are handed out before any
     repeats;
   - mapping shuffled answers to authored indices;
+  - refusing an exam with a multiple-choice question that lacks
+    `"randomOrder": true` or sets it to `false`;
   - refusing a wrong `position`;
   - timers that run while a student is detached;
   - continuing a lane on re-admission;

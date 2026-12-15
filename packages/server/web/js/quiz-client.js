@@ -41,9 +41,6 @@ const FINAL_STATES = new Set(['ended', 'kicked', 'superseded', 'fatal']);
 /** Where a practice game sends the student to pick another quiz. */
 const PRACTICE_LIST_URL = 'practice.html';
 
-/** The practice estimate bands (see Room.getAnswerFeedback()) with a verdict. */
-const PRACTICE_BANDS = new Set([10, 25, 50]);
-
 /**
  * "Expected length: 9–18 characters", from the range the server derived from
  * the accepted answers; empty when the range is unusable.
@@ -1225,16 +1222,19 @@ class QuizClient {
           }</strong></div>
         `;
       }
-      if (feedback.answered && this.practice) {
-        // A practice estimate is scored by how far off it is, in bands; the
+      if (feedback.answered && 'band' in feedback) {
+        // Scored by how far off it is, in bands -- the author's, or in a
+        // practice game the defaults (see Room.estimationBandsFor()). The
         // verdict names the band, never the distance or the direction.
         const points = Number(feedback.points) || 0;
-        const band = PRACTICE_BANDS.has(feedback.band);
-        verdict = band
-          ? t('feedback.bandPoints', { band: t(`feedback.band.${feedback.band}`), count: points })
-          : t('feedback.bandMissed');
-        verdictClass = feedback.band === 10 ? 'feedback__verdict--correct'
-          : band ? 'feedback__verdict--partial' : 'feedback__verdict--wrong';
+        const within = Number(feedback.band);
+        const inBand = feedback.band !== null && Number.isFinite(within);
+        const widest = Number(feedback.widestBand);
+        verdict = inBand
+          ? t('feedback.bandPoints', { band: t('feedback.bandWithin', { percent: within }), count: points })
+          : t('feedback.bandMissed', { percent: Number.isFinite(widest) ? widest : '-' });
+        verdictClass = inBand && feedback.bestBand === true ? 'feedback__verdict--correct'
+          : inBand && points > 0 ? 'feedback__verdict--partial' : 'feedback__verdict--wrong';
       } else if (feedback.answered) {
         const rank = Number(feedback.rank);
         const count = Number(feedback.answerCount);

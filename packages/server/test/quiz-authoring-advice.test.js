@@ -131,6 +131,16 @@ test('randomOrder is a property of multiple-choice questions, and its synonyms p
   assert.match(warnings[1], /question 3: randomize .*Did you mean randomOrder\?/s);
 });
 
+test('bands is a property of estimation questions, and its synonyms point to it', () => {
+  const quiz = { questions: [
+    estimate('How many?', 84, { bands: [{ within: 10, points: 100 }] }),
+    estimate('How many?', 84, { tolerance: 10 })
+  ] };
+  const warnings = advice(quiz).filter((w) => /bands|tolerance/.test(w));
+  assert.strictEqual(warnings.length, 1);
+  assert.match(warnings[0], /question 2: tolerance .*Did you mean bands\?/s);
+});
+
 test('a property with no likely meaning points to comment', () => {
   const quiz = goodQuiz();
   quiz.questions[0].explanation = 'Because.';
@@ -311,6 +321,13 @@ test('an estimation question asking for a year is found', () => {
   assert.strictEqual(matching(quiz, /looks like a year/).length, 1);
 
   quiz.questions[5] = estimate('How many students attend the lecture?', 1500);
+  assert.deepStrictEqual(matching(quiz, /looks like a year/), []);
+});
+
+test('a year with bands of the author\'s own is left alone: they say how close is close enough', () => {
+  const quiz = goodQuiz();
+  quiz.questions[5] = estimate('In which year was AES standardised?', 2001,
+    { bands: [{ within: 0.05, points: 100 }, { within: 0.25, points: 50 }] });
   assert.deepStrictEqual(matching(quiz, /looks like a year/), []);
 });
 

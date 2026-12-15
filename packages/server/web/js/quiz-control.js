@@ -736,6 +736,11 @@ class QuizControl {
       optionsEl.append(list);
     } else if (q.type === "estimation" && q.correctAnswer !== undefined) {
       optionsEl.append(el("div", "question__correct-answer", `Correct answer: ${q.correctAnswer}`));
+      if (Array.isArray(q.bands)) {
+        // How the estimates are scored; without bands they are ranked.
+        const bands = q.bands.map((band) => `within ${band.within} %: ${band.points}`).join(" · ");
+        optionsEl.append(el("div", "question__correct-answer", `Points: ${bands}`));
+      }
     } else if (q.type === "short-answer" && Array.isArray(q.acceptedAnswers)) {
       // As written in the quiz, [optional parts] included: plain text, not
       // markup, so textContent like everything else.
@@ -1170,6 +1175,15 @@ class QuizControl {
             "", "", "", "", "",
           ]),
         );
+        // With bands of the author's own: how many estimates each one scored.
+        for (const band of Array.isArray(q.bands) ? q.bands : []) {
+          rows.push(
+            QuizControl.csvRow([
+              "", "", "", "",
+              `within ${band.within} %: ${band.points} points`, "", band.count, share(band.count), "", "",
+            ]),
+          );
+        }
       }
     }
 

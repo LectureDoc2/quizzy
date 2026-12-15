@@ -81,10 +81,11 @@ function equallyClose(a, b, correct) {
 }
 
 /**
- * How a practice estimate scores. Estimation is normally ranked against the
- * rest of the room, which alone is meaningless -- the only estimate is always
- * the closest -- so a practice game scores the relative error instead, on the
- * same 100/50/25 scale the ranking uses.
+ * How a practice estimate scores when its question sets no bands of its own.
+ * Estimation is otherwise ranked against the rest of the room, which alone is
+ * meaningless -- the only estimate is always the closest -- so a practice game
+ * scores the relative error instead, on the same 100/50/25 scale the ranking
+ * uses. See Room.estimationBandsFor().
  */
 const PRACTICE_ESTIMATION_BANDS = [
   { within: 10, points: 100 },
@@ -93,20 +94,33 @@ const PRACTICE_ESTIMATION_BANDS = [
 ];
 
 /**
- * The band a practice estimate falls into, or null when it is further off than
- * the widest one. A correct answer of zero has no relative error, so only an
- * exact answer scores there.
+ * The first of `bands` an estimate falls into, or null when it is further off
+ * than the widest one. A correct answer of zero has no relative error, so only
+ * an exact answer scores there (the validator refuses bands of the author's
+ * own on such a question; practice's defaults still meet it).
+ *
+ * @param {number} answer
+ * @param {number} correctAnswer
+ * @param {{within: number, points: number}[]} [bands] ordered by `within`
  */
-function practiceEstimationBand(answer, correctAnswer) {
+function estimationBand(answer, correctAnswer, bands = PRACTICE_ESTIMATION_BANDS) {
   const correct = Number(correctAnswer);
   if (!Number.isFinite(correct) || !Number.isFinite(answer)) return null;
-  if (correct === 0) return answer === 0 ? PRACTICE_ESTIMATION_BANDS[0] : null;
+  if (correct === 0) return answer === 0 ? bands[0] : null;
+  // The error relative to the correct answer: the difference divided by it,
+  // which is exact to the last digit, so that two answers equally far off
+  // land in the same band. Only a difference of two huge numbers overflows to
+  // Infinity; then the quotient of answer and correct answer says how far off
+  // it is (a quotient that overflows too is simply too far off). Never the
+  // percentage of the correct answer: for a huge one that may overflow as
+  // well, and Infinity <= Infinity would put any answer in the band.
   const difference = Math.abs(answer - correct);
+  const error = Number.isFinite(difference)
+    ? difference / Math.abs(correct)
+    : Math.abs(answer / correct - 1);
   // The tolerance keeps an answer of exactly 10 % off inside the 10 % band;
-  // 92.4 - 84 is 8.400000000000006 in floating point.
-  return PRACTICE_ESTIMATION_BANDS.find(
-    (band) => difference <= Math.abs(correct) * (band.within / 100) * (1 + 1e-9)
-  ) ?? null;
+  // (92.4 - 84) / 84 is 0.10000000000000006 in floating point.
+  return bands.find((band) => error <= (band.within / 100) * (1 + 1e-9)) ?? null;
 }
 
 /**
@@ -249,6 +263,19 @@ class Room {
   /** Whether a participant's feedback names the correct answer. */
   showsCorrectAnswers() {
     return this.quiz.showCorrectAnswers === true;
+  }
+
+  /**
+   * The bands an estimation question is scored by, or null when it is ranked
+   * instead. The author's own bands, in any kind of room; otherwise, in a
+   * practice game, PRACTICE_ESTIMATION_BANDS -- one student has nobody to be
+   * ranked against. A live quiz without bands ranks the estimates, as it
+   * always has; a quiz that records all answers cannot get here without
+   * bands (see quiz-validator.js).
+   */
+  estimationBandsFor(question) {
+    if (Array.isArray(question.bands)) return question.bands;
+    return this.practice ? PRACTICE_ESTIMATION_BANDS : null;
   }
 
   /**
@@ -1039,6 +1066,16 @@ class Room {
       stat.withinTenPercent = stat.correctAnswer === null
         ? null
         : values.filter(v => Math.abs(v - stat.correctAnswer) <= Math.abs(stat.correctAnswer) * 0.1).length;
+      // With bands of the author's own, how many estimates each one scored:
+      // what the points in the export were given for.
+      if (Array.isArray(question.bands)) {
+        const landed = values.map((v) => estimationBand(v, question.correctAnswer, question.bands));
+        stat.bands = question.bands.map((band) => ({
+          within: band.within,
+          points: band.points,
+          count: landed.filter((hit) => hit === band).length
+        }));
+      }
     } else if (question.type === 'ordering') {
       // In the correct order, with how many answers put each item in its
       // place: the item that is misplaced most is the misconception.
@@ -1213,10 +1250,11 @@ class Room {
         scores.set(participantId, points);
         rankings.push({ participantId, points, timestamp: data.timestamp });
       }
-    } else if (question.type === 'estimation' && this.practice) {
-      // Nobody to rank against; see PRACTICE_ESTIMATION_BANDS.
+    } else if (question.type === 'estimation' && this.estimationBandsFor(question)) {
+      // Scored by how far off, not ranked; see estimationBandsFor().
+      const bands = this.estimationBandsFor(question);
       for (const [participantId, data] of this.currentAnswers) {
-        const band = practiceEstimationBand(data.answer, question.correctAnswer);
+        const band = estimationBand(data.answer, question.correctAnswer, bands);
         const points = band ? band.points : 0;
         scores.set(participantId, points);
         rankings.push({ participantId, points, timestamp: data.timestamp });
@@ -1345,14 +1383,19 @@ class Room {
       feedback.isCorrect = feedback.answered && (results.scores.get(participantId) || 0) > 0;
       // So the page can say why a verdict changed; see setAnswerAccepted().
       if (submitted?.acceptedByPresenter === true) feedback.acceptedByPresenter = true;
-    } else if (question.type === 'estimation' && this.practice) {
+    } else if (question.type === 'estimation' && this.estimationBandsFor(question)) {
       // The band, never the distance or its direction: either of those, next
-      // to one's own answer, would give the correct answer away.
+      // to one's own answer, would give the correct answer away. Which band
+      // is the best and which the widest, so the page can say how good it was
+      // and how far off one may be at most.
+      const bands = this.estimationBandsFor(question);
       const band = feedback.answered
-        ? practiceEstimationBand(submitted.answer, question.correctAnswer)
+        ? estimationBand(submitted.answer, question.correctAnswer, bands)
         : null;
       feedback.band = band ? band.within : null;
       feedback.points = band ? band.points : 0;
+      feedback.bestBand = band === bands[0];
+      feedback.widestBand = bands[bands.length - 1].within;
     } else if (question.type === 'estimation') {
       feedback.answerCount = this.currentAnswers.size;
       // Shared by equally close estimates, and absent when the quiz's correct
@@ -1766,5 +1809,5 @@ export {
   MAX_ROOMS,
   MAX_PRACTICE_ROOMS,
   PRACTICE_ESTIMATION_BANDS,
-  practiceEstimationBand
+  estimationBand
 };

@@ -104,14 +104,12 @@
   "feedback.closest": "Closest of all {count} estimates!",
   "feedback.rank": "#{rank} closest of {count} estimates",
   "feedback.recorded": "Your answer was recorded.",
-  "feedback.band.10": "Within 10 % of the correct answer",
-  "feedback.band.25": "Within 25 % of the correct answer",
-  "feedback.band.50": "Within 50 % of the correct answer",
+  "feedback.bandWithin": "Within {percent} % of the correct answer",
   "feedback.bandPoints": {
     "one": "{band}: {count} point",
     "other": "{band}: {count} points"
   },
-  "feedback.bandMissed": "More than 50 % off: no points",
+  "feedback.bandMissed": "More than {percent} % off: no points",
 
   "practice.heading": "Practice",
   "practice.expired": "This practice game has expired.",

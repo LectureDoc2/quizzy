@@ -1370,8 +1370,13 @@ describe('Server integration', () => {
   });
 
   describe('graded quizzes: leaderboard, correct answers, recording everything', () => {
-    const openWith = (options, name = 'michael') => {
-      const quiz = { ...QUIZ, ...options };
+    /** A quiz that records all answers needs bands on its estimation question. */
+    const BANDS = [{ within: 10, points: 100 }, { within: 25, points: 50 }];
+    const openWith = (options, name = 'michael', { bands = options.recordResults === 'all' } = {}) => {
+      const questions = bands
+        ? QUIZ.questions.map((q) => (q.type === 'estimation' ? { ...q, bands: BANDS } : q))
+        : QUIZ.questions;
+      const quiz = { ...QUIZ, questions, ...options };
       return openRoom(tokenFor(name, quiz), quiz).then((presenter) => ({ ...presenter, quiz }));
     };
 
@@ -1495,14 +1500,30 @@ describe('Server integration', () => {
       });
     });
 
-    it('warns the presenter about an estimation question in a quiz that records all answers', async () => {
-      const graded = await openWith({ recordResults: 'all' });
-      assert.strictEqual(graded.created.type, 'room_created');
-      assert.strictEqual(graded.created.warnings.length, 1);
-      assert.match(graded.created.warnings[0], /^question 2: is an estimation question in a quiz that records all answers/);
+    it('refuses a quiz that records all answers and ranks an estimation question', async () => {
+      const ranked = await openWith({ recordResults: 'all' }, 'michael', { bands: false });
+      assert.strictEqual(ranked.created.type, 'error');
+      assert.strictEqual(ranked.created.code, 'invalid_quiz');
+      assert.match(ranked.created.message, /question 2: an estimation question in a quiz that records all answers/);
 
-      const plain = await openWith({}, 'another lecturer');
-      assert.deepStrictEqual(plain.created.warnings, []);
+      const banded = await openWith({ recordResults: 'all' }, 'another lecturer');
+      assert.strictEqual(banded.created.type, 'room_created');
+      assert.deepStrictEqual(banded.created.warnings, []);
+    });
+
+    it('scores a banded estimate by its band, and tells the participant which', async () => {
+      const presenter = await openWith({ recordResults: 'all' });
+      const alice = await joinRoom(presenter.created.roomId, 'Alice Adams');
+      send(presenter.ws, { type: 'start_game' });
+      await waitFor(alice.ws, 'question');
+      send(alice.ws, { type: 'submit_answer', answer: [0, 2] });
+      await waitFor(alice.ws, 'results');
+      send(presenter.ws, { type: 'next_question' });
+      await waitFor(alice.ws, 'question');
+      send(alice.ws, { type: 'submit_answer', answer: 150 }); // 17 % off: the 25 % band
+      const { feedback } = await waitFor(alice.ws, 'results');
+      assert.deepStrictEqual([feedback.band, feedback.points, feedback.bestBand, feedback.widestBand], [25, 50, false, 25]);
+      assert.ok(!('rank' in feedback));
     });
 
 

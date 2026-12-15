@@ -59,7 +59,7 @@ const COMMON_QUESTION_PROPERTIES = ['type', 'text', 'timeLimit', 'hint', 'commen
 const TYPE_PROPERTIES = {
   'multiple-choice': ['options', 'correctIndices', 'randomOrder'],
   'short-answer': ['acceptedAnswers', 'match', 'ignoreSpacesAround'],
-  estimation: ['correctAnswer'],
+  estimation: ['correctAnswer', 'bands'],
   ordering: ['options'],
 };
 const TYPE_OF_PROPERTY = {
@@ -68,6 +68,7 @@ const TYPE_OF_PROPERTY = {
   match: 'short-answer',
   ignoreSpacesAround: 'short-answer',
   correctAnswer: 'estimation',
+  bands: 'estimation',
 };
 
 /**
@@ -99,6 +100,11 @@ const ALIASES = {
   randomize: ['randomOrder'],
   randomise: ['randomOrder'],
   random: ['randomOrder'],
+  band: ['bands'],
+  tolerance: ['bands'],
+  tolerances: ['bands'],
+  ranges: ['bands'],
+  scoring: ['bands'],
 };
 
 const normalizeName = (name) => name.toLowerCase().replace(/[-_\s]/g, '');
@@ -370,10 +376,15 @@ function hintsThatGiveAway(quiz) {
 
 const ASKS_FOR_A_YEAR = /year|jahr|\bwhen\b|\bwann\b/i;
 
+/**
+ * A year asked for as an estimate, scored by self-study's default bands: 10 %
+ * of a year is two centuries. Bands of the author's own say how close is close
+ * enough, so a question with them is left alone.
+ */
 function yearEstimates(quiz) {
   const found = [];
   quiz.questions.forEach((question, q) => {
-    if (question.type !== 'estimation') return;
+    if (question.type !== 'estimation' || Array.isArray(question.bands)) return;
     const answer = question.correctAnswer;
     if (!Number.isInteger(answer) || answer < 1000 || answer > 2100) return;
     if (!ASKS_FOR_A_YEAR.test(plainText(question.text))) return;

@@ -206,7 +206,7 @@ My name, for the author note: [Prof. Jane Doe]</pre>
                 <th>Good to know</th>
                 <td data-label="Self-study">Hints help most here.</td>
                 <td data-label="Check during a lecture">With <code>"recordResults": "named"</code>, students can agree to have their name and final score in your results file.</td>
-                <td data-label="Bonus points">No estimation questions. Ensure the secret is a true secret.</td>
+                <td data-label="Bonus points">Estimation questions need <a href="#estimation"><code>bands</code></a>. Ensure the secret is a true secret.</td>
               </tr>
             </tbody>
           </table>
@@ -415,8 +415,7 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           score 100, 50 and 25 points. On the practice page, an estimate within
           10 % of the correct value scores 100 points (within 25 %: 50, within
           50 %: 25). So ask for quantities rather than years: 10 % of 2001 is two
-          centuries. Since the live points depend on the other students, do not
-          use estimation questions for bonus points.
+          centuries.
         </p>
         <script type="application/json" class="snippet" data-kind="question" data-label="Estimation">
 {
@@ -427,6 +426,36 @@ My name, for the author note: [Prof. Jane Doe]</pre>
   "hint": "Revisit the figures in the introduction."
 }
         </script>
+        <p>
+          With <code>"bands"</code>, you decide how close is close enough, and
+          the points no longer depend on the other students. Each band says how
+          far off an estimate may be, as a percentage of the correct answer,
+          and how many points it then scores; the first band that fits counts.
+          Bands apply on the practice page too. A quiz with
+          <code>"recordResults": "all"</code> needs bands on every estimation
+          question.
+        </p>
+        <script type="application/json" class="snippet" data-kind="question" data-label="Estimation with bands">
+{
+  "type": "estimation",
+  "text": "How many people live in Germany (in millions, 2024)?",
+  "correctAnswer": 84,
+  "bands": [
+    { "within": 5, "points": 100 },
+    { "within": 10, "points": 50 },
+    { "within": 20, "points": 25 }
+  ],
+  "timeLimit": 30,
+  "hint": "Revisit the figures in the introduction."
+}
+        </script>
+        <p class="note">
+          Up to 5 bands, each wider than the one before, with points from 0 to
+          100 that never go up. A band is from 0.001 % to 1000 % wide, with at
+          most three decimals, such as 2.5 or 0.125. The first band gives 100 points, as a right
+          answer to any other question does. Bands cannot be used when the
+          correct answer is 0, because there is no percentage of 0.
+        </p>
 
         <h3 id="ordering">Ordering</h3>
         <p>

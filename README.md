@@ -25,7 +25,7 @@ A real-time, embeddable quiz application designed for integration with any HTML-
    them in an order of their own, without letters, so a glance at a
    neighbour's screen gives nothing away. The control window always shows the
    options as written.
-2. **Estimation**: Numeric answers with rank-based scoring:
+2. **Estimation**: Numeric answers. Without `bands`, rank-based scoring:
    - 1st closest: 100 points
    - 2nd closest: 50 points
    - 3rd closest: 25 points
@@ -37,6 +37,11 @@ A real-time, embeddable quiz application designed for integration with any HTML-
    In [practice mode](#practice-mode) there is nobody to rank against, so an
    estimate scores by its relative error instead: within 10 % → 100, within
    25 % → 50, within 50 % → 25 points.
+
+   With `bands` (see [Quiz JSON Format](#quiz-json-format)) the author sets
+   the relative errors and their points, and they apply in every mode: an
+   estimate's points then depend on that estimate alone. A graded quiz
+   (`"recordResults": "all"`) requires them.
 3. **Short Answer**: The participant types a term; 100 points if it is one of
    the question's `acceptedAnswers`, 0 otherwise. By default the comparison
    ignores case, spacing, hyphens, slashes, quotes and diacritics, treats `ue`
@@ -336,6 +341,13 @@ the results before the room closes.
   stay under 1 MB.
 - `correctIndices`: Array of zero-based indices of correct options (for multiple-choice), in the order as written. Single-answer questions use a one-element array, e.g. `[0]`. Multi-select questions use multiple indices, e.g. `[0, 2]`.
 - `correctAnswer`: Numeric value (for estimation)
+- `bands`: Optional, for estimation; required when `recordResults` is `"all"`. 1–5 objects
+  `{ "within": 5, "points": 100 }`: an estimate at most `within` percent off `correctAnswer` scores
+  `points`, and the first band it fits in counts. `within` is a percentage from 0.001 to 1000
+  with at most three decimals, and rises from band to band; `points` are whole numbers from 0 to 100 that never rise, and the first band
+  gives 100, as a right answer to any other question does. Not allowed with a
+  `correctAnswer` of 0. They replace the ranking in a live quiz and the default bands in practice
+  mode; the CSV export counts the estimates per band.
 - `acceptedAnswers`: Array of 1–50 strings (for short-answer), each at most 200
   characters of plain text — not HTML, not math. A part in square brackets is
   optional: `"Overloading [of Methods]"` accepts "Overloading" and "Overloading
@@ -401,8 +413,8 @@ the results before the room closes.
       asks the lecturer, who removes the old entry in the control view's participant list; that
       frees the name, and what the entry answered so far stays in the CSV, marked as removed;
     - a participant who leaves stays in the results, however long ago they left;
-    - the validator warns about estimation questions: in a live quiz an estimate is scored by its
-      place among everybody's estimates, so its points depend on the other participants.
+    - every estimation question needs `bands`: ranked by its place among everybody's estimates,
+      an estimate's points would depend on the other participants.
 
   Nothing is stored permanently in any mode. The results live in the server's memory and leave it
   only in the CSV the lecturer downloads once the quiz has ended; the server discards them shortly
@@ -683,8 +695,10 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
 - `answer_accepted`: The answer arrived while the question was open; `replaced: true` if it replaced
   an earlier one. Not sent for the answer that closes the question: `results` follows instead
 - `results`: Round results with `leaderboard`, `questionIndex`, and `waiting`. In a practice game
-  also `practice: true`, `totalQuestions` and `advanceInMs` (time left on the countdown), and an estimate's
-  `feedback` carries `band` (10, 25, 50 or `null`) and `points` instead of a rank. Sent again when the
+  also `practice: true`, `totalQuestions` and `advanceInMs` (time left on the countdown). An estimate
+  scored in bands (a question with `bands`, or any in a practice game) has `feedback` with `band` (the
+  `within` of the band it fell in, or `null`), `points`, `bestBand` (`true` for the first band) and
+  `widestBand` (the last band's `within`) instead of a rank. Sent again when the
   presenter accepts a short answer after all; the `feedback` of those who gave it then carries
   `acceptedByPresenter: true`. For an ordering question, `feedback.question.options` are the items
   as they were shown and `feedback.answer` the participant's order as indices into them. For a

@@ -225,37 +225,113 @@ describe('validateQuiz: quiz options', () => {
     { type: 'estimation', text: 'Q2', correctAnswer: 42 },
     { type: 'estimation', text: 'Q3', correctAnswer: 7 }
   ];
+  const BANDS = [{ within: 5, points: 100 }, { within: 10, points: 50 }];
 
-  it('warns about every estimation question of a quiz that records all answers, and says why', () => {
+  it('refuses every estimation question without bands in a quiz that records all answers, and says why', () => {
     const result = validateQuiz(quizWithOptions({ recordResults: 'all' }, mixed));
-    assert.strictEqual(result.valid, true, 'a warning does not make a quiz invalid');
-    assert.deepStrictEqual(result.errors, []);
-    assert.strictEqual(result.warnings.length, 2);
-    assert.match(result.warnings[0], /^question 2: is an estimation question in a quiz that records all answers/);
-    assert.match(result.warnings[0], /"recordResults": "all"/);
-    assert.match(result.warnings[0], /scored by its place among everybody's estimates/);
-    assert.match(result.warnings[0], /depend on the other participants/);
-    assert.match(result.warnings[1], /^question 3: /);
-  });
-
-  it('does not warn when not all answers are recorded, or without an estimation question', () => {
-    for (const recordResults of [undefined, 'none', 'named']) {
-      assert.deepStrictEqual(validateQuiz(quizWithOptions({ recordResults }, mixed)).warnings, []);
-    }
-    assert.deepStrictEqual(validateQuiz(quizWithOptions({ recordResults: 'all' })).warnings, []);
-  });
-
-  it('has no warnings for a quiz that is not valid', () => {
-    const result = validateQuiz(quizWithOptions({ recordResults: 'all', leaderboard: 'hidden' }, mixed));
     assert.strictEqual(result.valid, false);
-    assert.deepStrictEqual(result.warnings, []);
+    assert.strictEqual(result.errors.length, 2);
+    assert.match(result.errors[0], /^question 2: an estimation question in a quiz that records all answers/);
+    assert.match(result.errors[0], /"recordResults": "all"/);
+    assert.match(result.errors[0], /needs bands/);
+    assert.match(result.errors[0], /depend on this answer alone/);
+    assert.match(result.errors[0], /"bands": \[\{"within": 5, "points": 100\}/);
+    assert.match(result.errors[1], /^question 3: /);
+
+    const banded = mixed.map((q) => (q.type === 'estimation' ? { ...q, bands: BANDS } : q));
+    assert.deepStrictEqual(validateQuiz(quizWithOptions({ recordResults: 'all' }, banded)),
+      { valid: true, errors: [], warnings: [] });
   });
 
-  it('points a warning at the line of its question', () => {
+  it('lets other quizzes rank estimates without bands, as before', () => {
+    for (const recordResults of [undefined, 'none', 'named']) {
+      assert.deepStrictEqual(validateQuiz(quizWithOptions({ recordResults }, mixed)),
+        { valid: true, errors: [], warnings: [] });
+    }
+  });
+
+  it('points the error at the line of its question', () => {
     const quiz = quizWithOptions({ recordResults: 'all' }, mixed);
     const text = JSON.stringify(quiz, null, 2);
-    const [located] = locateQuizMessages(text, validateQuiz(quiz).warnings);
-    assert.match(located, /^line \d+: question 2: is an estimation question/);
+    const [located] = locateQuizMessages(text, validateQuiz(quiz).errors);
+    assert.match(located, /^line \d+: question 2: an estimation question/);
+  });
+});
+
+describe('validateQuiz: estimation bands', () => {
+  const estimate = (bands, extra = {}) =>
+    ({ title: 'T', questions: [{ type: 'estimation', text: 'How many?', correctAnswer: 84, bands, ...extra }] });
+  const errorsOf = (bands, extra) => validateQuiz(estimate(bands, extra)).errors;
+
+  it('accepts one to five bands with rising percentages and points that never rise', () => {
+    assert.deepStrictEqual(errorsOf([{ within: 10, points: 100 }]), []);
+    assert.deepStrictEqual(errorsOf([{ within: 0.001, points: 100 }, { within: 12.345, points: 50 }]), []);
+    assert.deepStrictEqual(errorsOf([
+      { within: 0.5, points: 100 }, { within: 1, points: 100 }, { within: 5, points: 50 },
+      { within: 50, points: 10 }, { within: 1000, points: 0 }
+    ]), []);
+  });
+
+  it('refuses anything but a list of one to five bands', () => {
+    const six = Array.from({ length: 6 }, (_, i) => ({ within: i + 1, points: 100 - i }));
+    for (const bands of [[], six, 'tight', { within: 5, points: 100 }, null]) {
+      assert.match(errorsOf(bands)[0], /^question 1: bands must be a list of 1 to 5 bands, such as "bands": \[/,
+        JSON.stringify(bands));
+    }
+  });
+
+  it('refuses a band that is not an object, or whose numbers are out of range', () => {
+    assert.deepStrictEqual(errorsOf([5]), ['question 1, band 1: must be an object such as {"within": 10, "points": 100}.']);
+    // Narrower than 0.001 %, or finer than that, the join page could not show
+    // the band the estimate is scored by.
+    for (const within of [0, -5, 1001, '5', NaN, undefined, 0.0009, 0.0004, 1.2345, 1000.5e-4]) {
+      assert.deepStrictEqual(errorsOf([{ within, points: 100 }]),
+        ['question 1, band 1: within must be a percentage from 0.001 to 1000, with at most 3 decimals.'], String(within));
+    }
+    for (const points of [-1, 101, 50.5, '100', undefined]) {
+      assert.deepStrictEqual(errorsOf([{ within: 5, points }]),
+        ['question 1, band 1: points must be a whole number from 0 to 100.'], String(points));
+    }
+  });
+
+  it('refuses percentages that do not rise and points that do', () => {
+    assert.deepStrictEqual(errorsOf([{ within: 10, points: 100 }, { within: 10, points: 50 }]),
+      ['question 1, band 2: within must be larger than in band 1.']);
+    assert.deepStrictEqual(errorsOf([{ within: 10, points: 100 }, { within: 20, points: 50 }, { within: 30, points: 60 }]),
+      ['question 1, band 3: points must not be more than in band 2.']);
+    // A broken band is reported on its own, not again as out of order.
+    assert.deepStrictEqual(errorsOf([{ within: 'x', points: 'y' }, { within: 5, points: 100 }]), [
+      'question 1, band 1: within must be a percentage from 0.001 to 1000, with at most 3 decimals.',
+      'question 1, band 1: points must be a whole number from 0 to 100.'
+    ]);
+    assert.deepStrictEqual(errorsOf(['x', { within: 5, points: 100 }]),
+      ['question 1, band 1: must be an object such as {"within": 10, "points": 100}.']);
+  });
+
+  it('refuses a first band that gives less than full points', () => {
+    // Otherwise the best estimate would count as wrong in the practice summary
+    // and statistics, and a quiz could not reach its maximum score.
+    for (const points of [0, 50, 99]) {
+      assert.deepStrictEqual(errorsOf([{ within: 5, points }, { within: 10, points: 0 }]), [
+        'question 1, band 1: points must be 100, so that the closest estimates get full points, ' +
+        'as a right answer to any other question does.'
+      ], String(points));
+    }
+  });
+
+  it('refuses bands around a correct answer of 0, which has no percentage', () => {
+    assert.deepStrictEqual(errorsOf([{ within: 10, points: 100 }], { correctAnswer: 0 }),
+      ['question 1: bands need a correctAnswer other than 0, since they are a percentage of it.']);
+  });
+
+  it('refuses bands on other question types', () => {
+    const quiz = { title: 'T', questions: [
+      { type: 'multiple-choice', text: 'Q', options: ['A', 'B'], correctIndices: [0], bands: [] },
+      { type: 'short-answer', text: 'Q', acceptedAnswers: ['x'], bands: [] },
+      { type: 'ordering', text: 'Q', options: ['a', 'b'], bands: [] }
+    ] };
+    assert.deepStrictEqual(validateQuiz(quiz).errors, [1, 2, 3].map((n) =>
+      `question ${n}: bands only apply to estimation questions.`));
   });
 });
 

@@ -4,7 +4,7 @@ How to keep a Quizzy server up to date that was installed as described in
 [DEPLOY.md](DEPLOY.md): the checkout in `/srv/quizzy`, owned by root and only read by
 the backend; the backend running as `quizzy-backend.service`; Caddy configured from
 the copies in `/etc/caddy`. References like "DEPLOY.md §10a" point into that
-document. A server set up before the checkout became root-owned needs §7 once.
+document.
 
 **Restarting the backend ends every running lecture and practice game**, because
 room state lives only in its memory. Restart it when no lecture is running. The
@@ -18,7 +18,6 @@ steps below say which of them restart something:
 | §4 Changing the configuration | backend: **yes**; Caddy: no, but clients reconnect |
 | §5 System packages, Node.js and Caddy | when Node.js or a library it uses changed: **yes** |
 | §5a Automatic security updates (every morning, 6:00–7:00) | on mornings when Node.js or a library it uses changed: **yes** |
-| §7 Moving to the hardened layout (once) | **yes** — restarts the backend |
 
 ---
 
@@ -138,20 +137,6 @@ sudo systemctl restart quizzy-backend
 `systemctl edit` reloads systemd's view of the unit when the editor closes; the
 restart is what makes the backend see the new values.
 
-To switch on the [practice usage statistics](README.md#usage-statistics) on a
-server set up before they existed, add these lines to the `[Service]` section
-the same way (DEPLOY.md §11a):
-
-```ini
-Environment=PRACTICE_STATS_DIR=/var/lib/quizzy
-StateDirectory=quizzy
-StateDirectoryMode=0700
-```
-
-After the restart, the backend's log says `Practice statistics are kept in
-/var/lib/quizzy.` The CSV files appear a few minutes after midnight following
-the first day with practice games: `sudo ls -l /var/lib/quizzy`.
-
 **Caddy** — host name, backend address, TLS snippet and DNS-01 credentials are in
 `/etc/caddy/quizzy.env` (DEPLOY.md §10c, §10d):
 
@@ -194,36 +179,6 @@ restarting anything.
 To move to another Node.js major version, run the NodeSource setup script of that
 line (DEPLOY.md §5, e.g. `setup_28.x` instead of `setup_26.x`), then
 `sudo apt install -y nodejs`, check `node --version`, and restart the backend.
-
-**A server still on Node.js 24** moves to 26, the line Quizzy now tests against, the
-same way, once, when no lecture is running. Node.js 25 and later no longer ship
-corepack, which used to provide pnpm. pnpm is now installed on its own (DEPLOY.md
-§9), so remove corepack's `pnpm` links first, while corepack is still there:
-
-```bash
-sudo corepack disable                    # removes the pnpm links corepack made
-curl -fsSL https://deb.nodesource.com/setup_26.x | sudo -E bash -
-sudo apt install -y nodejs
-node --version                           # expect v26.x
-sudo npm install --global pnpm
-cd /srv/quizzy && sudo pnpm install --frozen-lockfile && sudo pnpm build
-sudo systemctl restart quizzy-backend
-```
-
-**A server that already runs Node.js 26 with corepack** installed through npm (as
-an earlier version of these instructions said) switches the same way:
-
-```bash
-sudo corepack disable
-sudo npm uninstall --global corepack
-sudo npm install --global pnpm
-```
-
-If `npm install --global pnpm` fails with `EEXIST`, Node.js was upgraded before
-`corepack disable` ran, and corepack's old links are still there:
-`ls -l /usr/bin/pnpm /usr/bin/pnpx` shows them pointing at files that no longer
-exist. Remove both (`sudo rm /usr/bin/pnpm /usr/bin/pnpx`) and install again.
-
 The backend unit and the render worker units (DEPLOY.md §11) need no change: both
 start `/usr/bin/node`.
 
@@ -251,9 +206,7 @@ Unattended-Upgrade::Origins-Pattern {
 EOF
 ```
 
-(If Node.js came from Ubuntu itself, the fallback in DEPLOY.md §5, it is covered
-already; the `site=` line then does nothing.) Check that the daily run is on, and
-that both patterns are now allowed:
+Check that the daily run is on, and that both patterns are now allowed:
 
 ```bash
 apt-config dump APT::Periodic::Unattended-Upgrade              # ... "1";
@@ -355,51 +308,9 @@ Errors from `pnpm install` or `pnpm build` (`ERR_PNPM_…`) are covered in
 
 | symptom | cause | fix |
 |---|---|---|
-| `git pull` → `detected dubious ownership in repository` | The tree is still owned by `quizzy`, from before the hardened layout | §7 |
 | `git pull` → `cannot open '.git/FETCH_HEAD': Permission denied` | The pull ran without `sudo` | Pull with `sudo`: the tree belongs to root |
 | `git pull` → `Your local changes … would be overwritten` | A file was edited inside `/srv/quizzy`, e.g. `pnpm-workspace.yaml` by pnpm or the practice catalog by hand | `sudo git status` shows which. Discard with `sudo git checkout <file>`; keep a server-only catalog outside the checkout (§3) |
 | Every new quiz is refused with "could not be prepared for display" | The render worker fails | [DEPLOY.md §14](DEPLOY.md#14-troubleshooting-quick-reference) |
 | `systemctl reload caddy` fails | Caddy rejected the new configuration and kept the old one | `sudo journalctl -u caddy -n 20`; validate as in §2 |
 | The backend restarted with nobody restarting it, between 6:00 and 7:00 or during an `apt upgrade` | `needrestart` restarted it after an upgrade replaced Node.js or a library it uses (§5) | Expected. `/var/log/unattended-upgrades/` says what was installed. Run §5 when no lecture is running; if lectures start that early, move the automatic run (§5a) |
 
----
-
-## 7. Moving to the hardened layout (once)
-
-Servers installed before this layout ran the backend with write access to its own
-checkout, let Caddy's admin API listen on `localhost:2019`, and rendered quizzes
-inside the backend. SECURITY_ARCHITECTURE.md explains why each of those mattered.
-Moving over takes one backend restart, so do it when no lecture is running.
-
-1. **Update the application** as in §1 — but skip its restart for now.
-2. **Give the tree back to root:**
-
-   ```bash
-   sudo chown -R root:root /srv/quizzy
-   ```
-
-   The `safe.directory` exception recorded for root (former DEPLOY.md §8) is no
-   longer needed; it does no harm if it stays.
-3. **Replace the backend unit** with the one in DEPLOY.md §11a, keeping your own
-   `Environment=` lines:
-
-   ```bash
-   sudo systemctl edit --full quizzy-backend
-   ```
-
-4. **Optional, recommended: the render worker service.** Create the two units of
-   DEPLOY.md §11c and add `Environment=RENDER_SOCKET=/run/quizzy-render.sock` to the
-   backend unit.
-5. **Caddy:** add `CADDY_ADMIN=unix//run/caddy/admin.sock` to
-   `/etc/caddy/quizzy.env` (DEPLOY.md §10c), add the two `RuntimeDirectory` lines to
-   the drop-in (DEPLOY.md §11b), and install the new Caddyfile as in §2.
-6. **Restart everything:**
-
-   ```bash
-   sudo systemctl daemon-reload
-   sudo systemctl enable --now quizzy-render.socket     # only with step 4
-   sudo systemctl restart quizzy-backend caddy
-   ```
-
-7. **Check** with items 6–8 of the verification checklist in DEPLOY.md §12, and
-   open a room with the math demo.

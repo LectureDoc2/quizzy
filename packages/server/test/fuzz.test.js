@@ -49,14 +49,14 @@ const anyText = fc.oneof(
   fc.string({ unit: fc.constantFrom(' ', '\t', 'a', 'Z', '-', "'", '\u00E9', 'e', '\u0301', '\u00A0', '\u200B'), maxLength: 60 })
 );
 
-/** Bands as the validator accepts them: `within` rising, `points` never. */
+/** Bands as the validator accepts them: `within` rising, `points` never, 100 in the first. */
 const validBands = fc.array(
   fc.record({ within: fc.double({ min: 1e-6, max: 1000, noNaN: true }), points: fc.integer({ min: 0, max: 100 }) }),
   { minLength: 1, maxLength: 5 }
 ).map((bands) => {
   const withins = [...new Set(bands.map((b) => b.within))].sort((a, b) => a - b);
   const points = bands.map((b) => b.points).sort((a, b) => b - a);
-  return withins.map((within, i) => ({ within, points: points[i] }));
+  return withins.map((within, i) => ({ within, points: i === 0 ? 100 : points[i] }));
 });
 
 /** An estimate near `correct`, so that the band edges are hit, or anywhere at all. */
@@ -185,15 +185,17 @@ describe('Fuzzing: estimates', () => {
     }));
   });
 
-  it('scores a practice game\'s estimates by bands, out of the best band\'s points', () => {
+  it('scores a practice game\'s estimates by bands, and counts the first band as right', () => {
     fc.assert(fc.property(nonZeroFinite, validBands, finite, (correct, bands, answer) => {
       const { room, participants: [student] } = openRoom({ ...QUESTIONS.banded, correctAnswer: correct, bands }, { practice: true });
       room.submitAnswer(student.id, answer);
       if (room.state === 'question') room.endQuestion();
       const summary = room.getPracticeSummary();
-      assert.strictEqual(summary.maxScore, bands[0].points);
-      assert.ok(summary.score <= summary.maxScore);
-      assert.strictEqual(summary.correct, estimationBand(answer, correct, bands) === bands[0] ? 1 : 0);
+      const band = estimationBand(answer, correct, bands);
+      assert.strictEqual(summary.score, band ? band.points : 0);
+      assert.strictEqual(summary.maxScore, 100);
+      // Right: full points, which the first band always gives.
+      assert.strictEqual(summary.correct, band?.points === 100 ? 1 : 0);
     }));
   });
 });

@@ -84,7 +84,7 @@ const BANDED_QUIZ = {
   title: 'Banded',
   questions: [{
     type: 'estimation', text: 'How far?', correctAnswer: 1e308, timeLimit: 30,
-    bands: [{ within: 5, points: 80 }, { within: 200, points: 40 }]
+    bands: [{ within: 5, points: 100 }, { within: 200, points: 40 }]
   }]
 };
 
@@ -446,7 +446,7 @@ describe('The server survives hostile input', () => {
     await assertServerStillWorks('extreme names and room codes');
   });
 
-  it('scores a practice estimate near the largest double by its band, out of the best band\'s points', async () => {
+  it('scores a practice estimate near the largest double by its band', async () => {
     const ws = await connect();
     ws.send(JSON.stringify({ type: 'start_practice', protocolVersion: PROTOCOL_VERSION, quizId: 'banded' }));
     await waitForMessage(ws, 'question', 'the practice game should start');
@@ -456,6 +456,6 @@ describe('The server survives hostile input', () => {
     assert.strictEqual(feedback.points, 0, '-1.7e308 is 270 % off 1e308');
     ws.send(JSON.stringify({ type: 'practice_next' }));
     const { summary } = await waitForMessage(ws, 'game_ended', 'the game should end');
-    assert.deepStrictEqual(summary, { score: 0, maxScore: 80, correct: 0, total: 1 });
+    assert.deepStrictEqual(summary, { score: 0, maxScore: 100, correct: 0, total: 1 });
   });
 });

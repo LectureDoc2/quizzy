@@ -199,3 +199,49 @@ test('validateName gives each refusal a code, and the length limits as parameter
         ]
     );
 });
+
+/* ------------------------------------------------- combining marks */
+
+test('validateName accepts a name typed as letters and separate combining marks, as one name', () => {
+    const composed = validateName('Jos\u00E9 Mu\u00F1oz');
+    const decomposed = validateName('Jose\u0301 Mun\u0303oz');
+    assert.strictEqual(decomposed.valid, true);
+    assert.strictEqual(decomposed.name, composed.name, 'returned in NFC, like the composed form');
+});
+
+test('validateName accepts names in scripts that need combining marks', () => {
+    for (const name of [
+        '\u092A\u094D\u0930\u093F\u092F\u093E', // Devanagari: Priya
+        '\u0915\u094D\u0937\u0924\u094D\u0930\u093F\u092F', // Devanagari, with a conjunct
+        '\u0E13\u0E31\u0E10\u0E1E\u0E25', // Thai: Natthaphon
+        'Nguy\u1EC5n V\u0103n An', // Vietnamese, precomposed
+        'Nguye\u0302\u0303n', // Vietnamese, two marks on one letter
+        '\u0645\u064F\u062D\u064E\u0645\u0651\u064E\u062F', // Arabic with vowel marks
+        '\u05E9\u05B8\u05C1\u05DC\u05D5\u05B9\u05DD' // Hebrew with points
+    ]) {
+        const result = validateName(name);
+        assert.strictEqual(result.valid, true, `Expected ${JSON.stringify(name)} to be valid`);
+        assert.strictEqual(result.name, name.normalize('NFC'));
+    }
+});
+
+test('validateName refuses a mark that stands first, on its own, after a space, or piles up', () => {
+    for (const name of [
+        '\u0301Jose', // first
+        '\u0301\u0301', // nothing but marks
+        'Ana \u0301Lopez', // after a space
+        "O'\u0301Connor", // after an apostrophe
+        'Z\u0351\u0352\u0353\u0354\u0355alg', // five marks on one letter
+        'Jose' + '\u0301'.repeat(6) // at the end: NFC folds one into the e, five remain
+    ]) {
+        assert.strictEqual(validateName(name).code, 'name_invalid_characters', `Expected ${JSON.stringify(name)} to be refused`);
+    }
+    assert.strictEqual(validateName('Z\u0351\u0352\u0353\u0354alg').valid, true, 'four marks on one letter are allowed');
+});
+
+test('validateName measures the length after composing', () => {
+    // 50 letters, each followed by a combining accent: 100 code units typed,
+    // 50 once composed.
+    assert.strictEqual(validateName('e\u0301'.repeat(50)).valid, true);
+    assert.strictEqual(validateName('e\u0301'.repeat(51)).code, 'name_too_long');
+});

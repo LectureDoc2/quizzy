@@ -327,7 +327,7 @@ describe('Extreme names', () => {
   const BOUNDARIES = [
     ['A', false], ['Al', true], ['A'.repeat(50), true], ['A'.repeat(51), false],
     [' Al ', true], ['12345', false], ['123456', true], ['1'.repeat(16), true], ['1'.repeat(17), false],
-    ['Al1', false], ['-Al', false], ["Al'", false], ['A l', true], ['A l', false]
+    ['Al1', false], ['-Al', false], ["Al'", false], ['A l', true], ['A\u00A0l', false]
   ];
   for (const [name, valid] of BOUNDARIES) {
     it(`${valid ? 'accepts' : 'refuses'} ${label(name)}`, () => {

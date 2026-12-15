@@ -34,17 +34,17 @@ export const RAW_NUMBER_LITERALS = Object.freeze([
 
 /** Strings at the edges of what a text field can hold. */
 export const EXTREME_STRINGS = Object.freeze([
-  '', ' ', '   ', '\t\n\r', ' ', '​', '﻿', '  ', '　',
+  '', ' ', '   ', '\t\n\r', '\u00A0', '\u200B', '\uFEFF', '\u2028\u2029', '\u3000',
   '\u0000', 'a\u0000b', '\u0007', '\u001B[31m', '\u007F', '\u0085',
-  '\uD800', '\uDC00', 'a\uDFFFb', '􏿿', // lone and paired surrogates
-  '😀', '👩‍👩‍👧‍👦', '🇩🇪', 'é', 'é', 'Z͓͔͕͖͑͒', // emoji, ZWJ, flag, NFD, NFC, Zalgo
-  '‮evil', '⁦x⁩', // bidi overrides
-  'ﷺ', '㎒', 'ﬃ', 'ß', 'İ', 'ı', // NFKC- and case-expanding
+  '\uD800', '\uDC00', 'a\uDFFFb', '\uDBFF\uDFFF', // lone and paired surrogates
+  '\uD83D\uDE00', '\uD83D\uDC69\u200D\uD83D\uDC69\u200D\uD83D\uDC67\u200D\uD83D\uDC66', '\uD83C\uDDE9\uD83C\uDDEA', 'e\u0301', '\u00E9', 'Z\u0351\u0352\u0353\u0354\u0355\u0356', // emoji, ZWJ, flag, NFD, NFC, Zalgo
+  '\u202Eevil', '\u2066x\u2069', // bidi overrides
+  '\uFDFA', '\u3392', '\uFB03', '\u00DF', '\u0130', '\u0131', // NFKC- and case-expanding
   '__proto__', 'constructor', 'toString', 'hasOwnProperty',
   '<script>alert(1)</script>', '"><img src=x onerror=alert(1)>', '&amp;', '${1}', '{{1}}',
   '=1+1', '+1', '-1', '@SUM(A1)', '\t=1', // spreadsheet formulas
   '0', '-0', 'NaN', 'Infinity', '1e999', 'null', 'true', '[]', '{}',
-  'x'.repeat(10_000), ' '.repeat(10_000), '́'.repeat(1000)
+  'x'.repeat(10_000), ' '.repeat(10_000), '\u0301'.repeat(1000)
 ]);
 
 /** JSON values that are not what a field expects. */
@@ -78,8 +78,8 @@ export function nonFiniteNumbers(value, path = '$', found = []) {
 export function label(value) {
   if (typeof value === 'number') return Object.is(value, -0) ? '-0' : String(value);
   if (typeof value === 'string') {
-    const shown = value.length > 24 ? `${value.slice(0, 12)}…(${value.length})` : value;
-    return JSON.stringify(shown).replace(/[\u0000-\u001F\u007F-￿]/g,
+    const shown = value.length > 24 ? `${value.slice(0, 12)}\u2026(${value.length})` : value;
+    return JSON.stringify(shown).replace(/[\u0000-\u001F\u007F-\uFFFF]/g,
       (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
   }
   if (value === undefined) return 'undefined';

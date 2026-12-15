@@ -199,6 +199,33 @@ Neither suite needs Caddy or a running backend; the tests start their own server
 CI (`.github/workflows/ci.yml`) runs both suites and the build on every push to
 `main` and on every pull request.
 
+### Extreme values and fuzzing
+
+Everything a student can send (answers of every type, names, room codes,
+resume tokens, practice quiz ids, consent) is tried two ways, as part of
+`pnpm test`:
+
+- `test/extreme-values.test.js` with fixed lists of values at the edges, kept in
+  `test/extreme-values.js`: NaN, ±0, ±Infinity, the largest and smallest
+  doubles, empty and huge strings, lone surrogates, decomposed accents, bidi
+  overrides, and JSON of the wrong type. `test/robustness.test.js` sends the
+  same values over a real socket, as raw frames, since only a raw frame can
+  carry `1e999` (which arrives as Infinity).
+- `test/fuzz.test.js` with values that [fast-check](https://fast-check.dev)
+  makes up, checked against what must hold for any of them: estimates against
+  exact arithmetic with `BigInt`, the ranking against the distances, short
+  answers and names against what the page lets through.
+
+A new field a student controls gets a section in both files. The fuzz tests run
+200 cases per property. To search longer, or to replay a failure from the seed
+it printed:
+
+```bash
+cd packages/server
+FUZZ_RUNS=20000 node --test test/fuzz.test.js
+FUZZ_SEED=1189991873 node --test test/fuzz.test.js
+```
+
 ### Coverage
 
 `pnpm test` runs the unit and integration tests with Node's built-in coverage

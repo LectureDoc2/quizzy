@@ -18,6 +18,9 @@ import { createHash } from 'crypto';
 import { createQuizServer, MAX_QUIZ_SIZE } from '../src/server.js';
 import { PROTOCOL_VERSION } from '../../ld-quiz/src/protocol.js';
 import { loopbackHost, originFor } from './loopback.js';
+import { buildPracticeCatalog } from '../src/practice-catalog.js';
+import { prepareQuiz } from '../src/quiz-pipeline.js';
+import { RAW_NUMBER_LITERALS, EXTREME_STRINGS, EXTREME_JSON } from './extreme-values.js';
 
 const VALID_QUIZ = {
   title: 'Still Alive',
@@ -76,6 +79,27 @@ const MALFORMED_QUIZZES = {
     { questions: [{ type: 'multiple-choice', text: 'q', options: Array(2000).fill('x'), correctIndices: [0] }] }
 };
 
+/** A practice quiz scored by wide bands around an answer near the largest double. */
+const BANDED_QUIZ = {
+  title: 'Banded',
+  questions: [{
+    type: 'estimation', text: 'How far?', correctAnswer: 1e308, timeLimit: 30,
+    bands: [{ within: 5, points: 80 }, { within: 200, points: 40 }]
+  }]
+};
+
+/** Every kind of question, so that each kind of answer meets the extremes. */
+const EVERY_KIND_QUIZ = {
+  title: 'Every kind',
+  questions: [
+    { type: 'estimation', text: 'Ranked', correctAnswer: -1e308 },
+    { type: 'estimation', text: 'Banded', correctAnswer: 1e308, bands: [{ within: 200, points: 100 }] },
+    { type: 'multiple-choice', text: 'Which?', options: ['a', 'b', 'c'], correctIndices: [0], randomOrder: true },
+    { type: 'short-answer', text: 'Name it', acceptedAnswers: ['Ada Lovelace'] },
+    { type: 'ordering', text: 'Sort', options: ['1', '2', '3'] }
+  ]
+};
+
 /** Raw frames that are not well-formed anything. */
 const MALFORMED_MESSAGES = [
   '', ' ', 'null', 'undefined', '[]', '{}', '42', '"a string"', 'true',
@@ -111,10 +135,18 @@ describe('The server survives hostile input', () => {
   const sockets = [];
 
   before(async () => {
+    const { catalog: practiceCatalog } = await buildPracticeCatalog({
+      resultsSeconds: 60,
+      quizzes: [{ id: 'banded', file: 'banded.json' }]
+    }, () => BANDED_QUIZ, { prepareQuiz });
     quizServer = createQuizServer({
       // Generous, so that the rate limiter is not what makes this test pass.
-      limits: { maxMessagesPerWindow: 100000, maxFailedAttemptsPerWindow: 100000, maxRoomsPerIp: 100000 },
-      heartbeatIntervalMs: 60000
+      limits: {
+        maxMessagesPerWindow: 100000, maxFailedAttemptsPerWindow: 100000, maxRoomsPerIp: 100000,
+        maxPracticeGamesPerIp: 100000
+      },
+      heartbeatIntervalMs: 60000,
+      practiceCatalog
     });
     port = await quizServer.listen(0, host);
   });
@@ -288,5 +320,142 @@ describe('The server survives hostile input', () => {
     await settle(1400); // let the timer fire
 
     await assertServerStillWorks('an auto-ended question');
+  });
+
+  /**
+   * Every literal and JSON value of extreme-values.js, as an answer to every
+   * kind of question, as raw frames: `1e999` arrives as Infinity, and only a
+   * raw frame can send it. A fourth participant never answers, so that each
+   * question stays open for all of them.
+   */
+  it('takes extreme answers to every kind of question, and the export stays finite', async () => {
+    const presenter = await connect();
+    presenter.send(JSON.stringify({
+      type: 'create_room', protocolVersion: PROTOCOL_VERSION, presenterToken: tokenFor('every-kind', EVERY_KIND_QUIZ),
+      quiz: EVERY_KIND_QUIZ
+    }));
+    const { roomId } = await waitForMessage(presenter, 'room_created', 'setup: the room should exist');
+
+    const students = [];
+    for (const name of ['Ada', 'Grace', 'Edsger', 'Barbara']) {
+      const student = await connect();
+      student.send(JSON.stringify({ type: 'join_room', protocolVersion: PROTOCOL_VERSION, roomId, name }));
+      await waitForMessage(student, 'joined', `setup: ${name} should join`);
+      students.push(student);
+    }
+    presenter.send(JSON.stringify({ type: 'start_game' }));
+
+    // What each of the first three ends with, so that something valid is scored.
+    const LAST = [
+      ['1.7976931348623157e308', '-1e308', '0'],
+      ['-1.7e308', '1.7976931348623157e308', '1e-400'],
+      ['[2]', '[0,0]', '[]'],
+      ['"Ada Lovelace"', `"${'x'.repeat(5)}"`, '"=1+1"'],
+      ['[2,1,0]', '[0,1,2]', '[1,0,2]']
+    ];
+    const frames = [
+      ...RAW_NUMBER_LITERALS, ...RAW_NUMBER_LITERALS.map((n) => `[${n}]`), ...RAW_NUMBER_LITERALS.map((n) => `[${n},0,1]`),
+      ...EXTREME_STRINGS.map((s) => JSON.stringify(s)),
+      ...EXTREME_JSON.filter((v) => v !== undefined).map((v) => JSON.stringify(v))
+    ];
+    for (let q = 0; q < EVERY_KIND_QUIZ.questions.length; q++) {
+      await waitForMessage(students[3], 'question', `question ${q + 1} should open`);
+      students[3].inbox.length = 0;
+      for (const [i, student] of students.slice(0, 3).entries()) {
+        for (const answer of [...frames, LAST[q][i]]) student.send(`{"type":"submit_answer","answer":${answer}}`);
+      }
+      await settle(200);
+      presenter.send(JSON.stringify({ type: 'end_question' }));
+      await settle(50);
+      presenter.send(JSON.stringify({ type: 'next_question' }));
+    }
+    await settle(200);
+
+    presenter.send(JSON.stringify({ type: 'export_results' }));
+    const { statistics } = await waitForMessage(presenter, 'results_export', 'the export should come');
+    const [ranked, banded, choice, short, ordering] = statistics.questions;
+    // JSON turns Infinity and NaN into null; a number that became null is the bug.
+    for (const stats of [ranked, banded]) {
+      for (const key of ['min', 'max', 'mean', 'median', 'withinTenPercent']) {
+        assert.strictEqual(typeof stats[key], 'number', `${stats.text}: ${key} is ${stats[key]}`);
+      }
+    }
+    assert.strictEqual(ranked.mean, (Number.MAX_VALUE - 1e308) / 3);
+    assert.deepStrictEqual(banded.bands, [{ within: 200, points: 100, count: 2 }],
+      '-1.7e308 is 270 % off 1e308; the largest double and 1e-400 (which is 0) are within 200 %');
+    assert.strictEqual(choice.responseCount, 3);
+    assert.strictEqual(short.responseCount, 3);
+    assert.strictEqual(ordering.responseCount, 3);
+    const ended = presenter.inbox.find((m) => m.type === 'game_ended') ??
+      await waitForMessage(presenter, 'game_ended', 'the game should have ended');
+    assert.ok(ended.leaderboard.every((entry) => Number.isFinite(entry.score)), 'every score is a number');
+    await assertServerStillWorks('extreme answers to every kind of question');
+  });
+
+  it('echoes consent only as a boolean, whatever is sent', async () => {
+    const quiz = { ...VALID_QUIZ, recordResults: 'named' };
+    const presenter = await connect();
+    presenter.send(JSON.stringify({
+      type: 'create_room', protocolVersion: PROTOCOL_VERSION, presenterToken: tokenFor('consent', quiz), quiz
+    }));
+    const { roomId } = await waitForMessage(presenter, 'room_created', 'setup: the room should exist');
+    const student = await connect();
+    student.send(JSON.stringify({ type: 'join_room', protocolVersion: PROTOCOL_VERSION, roomId, name: 'Ada' }));
+    await waitForMessage(student, 'joined', 'setup: the student should join');
+
+    for (const value of [...RAW_NUMBER_LITERALS, '"true"', 'null', '[]', '{}', '[true]', 'true', 'false']) {
+      student.send(`{"type":"set_consent","consent":${value}}`);
+    }
+    await settle(200);
+    const echoed = student.inbox.filter((m) => m.type === 'consent_updated').map((m) => m.consent);
+    assert.deepStrictEqual(echoed, [true, false]);
+  });
+
+  it('lets a name typed with separate accents join as the composed name', async () => {
+    const presenter = await connect();
+    presenter.send(JSON.stringify({
+      type: 'create_room', protocolVersion: PROTOCOL_VERSION, presenterToken: tokenFor('nfd'), quiz: VALID_QUIZ
+    }));
+    const { roomId } = await waitForMessage(presenter, 'room_created', 'setup: the room should exist');
+    const student = await connect();
+    const accent = String.fromCharCode(0x301);
+    student.send(JSON.stringify({ type: 'join_room', protocolVersion: PROTOCOL_VERSION, roomId, name: `Jose${accent} Mun${String.fromCharCode(0x303)}oz` }));
+    await waitForMessage(student, 'joined', 'the name should be accepted');
+    const { name } = await waitForMessage(presenter, 'participant_joined', 'the presenter should hear of it');
+    assert.strictEqual(name, `Jose${accent} Mun${String.fromCharCode(0x303)}oz`.normalize('NFC'));
+  });
+
+  it('tries every extreme name and room code without falling over', async () => {
+    const presenter = await connect();
+    presenter.send(JSON.stringify({
+      type: 'create_room', protocolVersion: PROTOCOL_VERSION, presenterToken: tokenFor('names'), quiz: VALID_QUIZ
+    }));
+    const { roomId } = await waitForMessage(presenter, 'room_created', 'setup: the room should exist');
+    const values = [...EXTREME_STRINGS, ...EXTREME_JSON.filter((v) => v !== undefined)];
+    for (const value of values) {
+      const ws = await connect();
+      for (const type of ['join_room', 'room_status', 'rejoin_room', 'start_practice']) {
+        ws.send(JSON.stringify({
+          type, protocolVersion: PROTOCOL_VERSION, roomId: type === 'join_room' ? roomId : value,
+          name: value, resumeToken: value, quizId: value
+        }));
+      }
+      ws.close();
+    }
+    await settle(300);
+    await assertServerStillWorks('extreme names and room codes');
+  });
+
+  it('scores a practice estimate near the largest double by its band, out of the best band\'s points', async () => {
+    const ws = await connect();
+    ws.send(JSON.stringify({ type: 'start_practice', protocolVersion: PROTOCOL_VERSION, quizId: 'banded' }));
+    await waitForMessage(ws, 'question', 'the practice game should start');
+    ws.send('{"type":"submit_answer","answer":1e999}');
+    ws.send('{"type":"submit_answer","answer":-1.7e308}');
+    const { feedback } = await waitForMessage(ws, 'results', 'the answer should be scored');
+    assert.strictEqual(feedback.points, 0, '-1.7e308 is 270 % off 1e308');
+    ws.send(JSON.stringify({ type: 'practice_next' }));
+    const { summary } = await waitForMessage(ws, 'game_ended', 'the game should end');
+    assert.deepStrictEqual(summary, { score: 0, maxScore: 80, correct: 0, total: 1 });
   });
 });

@@ -85,6 +85,14 @@ function equallyClose(a, b, correct) {
 }
 
 /**
+ * How many times longer than its measured length a short answer may be as it
+ * comes in. Generous, so that what the join page lets through always gets
+ * here: a letter typed as a letter and two separate accents (Vietnamese "ệ")
+ * is three characters before NFC composes it, and repeated spaces count too.
+ */
+const RAW_ANSWER_FACTOR = 4;
+
+/**
  * Whether `answer` is at most `within` percent off `correct`. Around zero,
  * where there is no relative error, only an exact answer is. Scores the bands
  * and counts the estimates within 10 % in the statistics.
@@ -110,15 +118,60 @@ function isWithin(answer, correct, within) {
 }
 
 /**
+ * The sum of `values`, a non-empty list of finite numbers, rounded only once:
+ * Shewchuk's algorithm, as in Python's math.fsum. Adding up in turn loses small
+ * values next to large ones that later cancel (2 ** 54 - 2 ** 54 + 1 + 1 + 1
+ * is 0 that way, and 3 here). Not finite when the sum, or a partial sum on the
+ * way, overflows.
+ */
+function exactSum(values) {
+  // Partials that add up to the exact sum so far, without overlapping bits.
+  const partials = [];
+  for (let x of values) {
+    let i = 0;
+    for (let y of partials) {
+      if (Math.abs(x) < Math.abs(y)) [x, y] = [y, x];
+      const hi = x + y;
+      const lo = y - (hi - x);
+      if (lo) partials[i++] = lo;
+      x = hi;
+    }
+    partials.length = i;
+    partials.push(x);
+  }
+  // Added up from the largest, until a partial no longer fits into the sum.
+  let n = partials.length - 1;
+  let hi = partials[n];
+  let lo = 0;
+  while (n > 0) {
+    const x = hi;
+    const y = partials[--n];
+    hi = x + y;
+    lo = y - (hi - x);
+    if (lo) break;
+  }
+  // The sum is halfway between two doubles and was rounded to the even one;
+  // a smaller partial of the same sign says the exact sum lies beyond.
+  if (n > 0 && ((lo < 0 && partials[n - 1] < 0) || (lo > 0 && partials[n - 1] > 0))) {
+    const y = lo * 2;
+    const x = hi + y;
+    if (y === x - hi) hi = x;
+  }
+  return hi;
+}
+
+/**
  * The mean of `sorted`, a non-empty list of finite numbers in ascending order:
  * never Infinity, which JSON would turn into null, and never outside their
- * range, which rounding alone can do (0.1 + 0.1 + 0.1 is 0.30000000000000004).
+ * range, which rounding the quotient can do.
  */
 function meanOf(sorted) {
   const n = sorted.length;
-  let mean = sorted.reduce((sum, v) => sum + v, 0) / n;
-  // Only estimates near the largest double get here; each is divided first.
-  if (!Number.isFinite(mean)) mean = sorted.reduce((sum, v) => sum + v / n, 0);
+  let mean = exactSum(sorted) / n;
+  // Only estimates near the largest double get here. Each is divided first,
+  // by twice their number, so that no partial sum can overflow; doubling the
+  // result may, to an Infinity of the right sign, which the clamp turns back.
+  if (!Number.isFinite(mean)) mean = 2 * exactSum(sorted.map((v) => v / (2 * n)));
   return Math.min(sorted[n - 1], Math.max(sorted[0], mean));
 }
 
@@ -780,10 +833,11 @@ class Room {
         return { valid: false, code: 'invalid_answer', error: 'Answer must be a string' };
       }
       // The join page enforces maxLength on the answer as measured (see
-      // measuredLength()), which ignores repeated spaces. The raw bound only
-      // keeps a broken client from making the server normalize a megabyte.
+      // measuredLength()), which ignores repeated spaces and composes accents.
+      // The raw bound only keeps a broken client from making the server
+      // normalize a megabyte.
       const { maxLength } = answerLengths(question);
-      if (answer.length > 2 * maxLength) {
+      if (answer.length > RAW_ANSWER_FACTOR * maxLength) {
         return { valid: false, code: 'invalid_answer', error: 'Answer is longer than any accepted answer' };
       }
       // Spacing collapsed, so that what the presenter sees is one line.
@@ -987,7 +1041,7 @@ class Room {
     if (!question || question.type !== 'short-answer') return null;
     if (typeof answer !== 'string' || typeof accepted !== 'boolean') return null;
     // Spellings in the group passed validateAnswer(), whose raw bound this is.
-    if (answer.length > 2 * answerLengths(question).maxLength) return null;
+    if (answer.length > RAW_ANSWER_FACTOR * answerLengths(question).maxLength) return null;
     // The form matching compared in: in "exact" mode "*" is not "/*".
     const match = matchOf(question);
     const symbols = ignoreSpacesAroundOf(question);

@@ -429,7 +429,7 @@ class QuizClient {
       <div id="room-state" class="room-state"></div>
       <form id="join-form">
         ${graded ? `<p class="graded-notice" id="graded-notice" role="note">${html('graded.joinNotice')}</p>` : ''}
-        <input type="text" id="name" class="input" placeholder="${html(graded ? 'join.namePlaceholderGraded' : 'join.namePlaceholder')}" maxlength="50" required>
+        <input type="text" id="name" class="input" placeholder="${html(graded ? 'join.namePlaceholderGraded' : 'join.namePlaceholder')}" required>
         ${offerConsent ? `
         <label class="consent-option" for="consent">
           <input type="checkbox" id="consent" class="consent-option__box">

@@ -14,7 +14,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import fc from 'fast-check';
 import { Room, RoomManager, estimationBand } from '../src/rooms.js';
-import { validateName, NAME_PATTERN, NAME_MIN_LENGTH, NAME_MAX_LENGTH } from '../src/name-validator.js';
+import { validateName, nameLength, NAME_PATTERN, NAME_MIN_LENGTH, NAME_MAX_LENGTH } from '../src/name-validator.js';
 import { checkName } from '../src/name-rules.js';
 import {
   answerLengths, measuredLength, matchesAcceptedAnswer, groupAnswers, normalizeAnswer, MATCH_MODES
@@ -186,6 +186,20 @@ describe('Fuzzing: estimates', () => {
     }));
   });
 
+  it('averages integers exactly, however they cancel', () => {
+    // Whole numbers, so that BigInt adds them up exactly; Number() rounds the
+    // sum once, as the mean must.
+    const whole = fc.double({ min: -(2 ** 80), max: 2 ** 80, noNaN: true }).map(Math.trunc);
+    fc.assert(fc.property(fc.array(whole, { minLength: 1, maxLength: 9 }), (answers) => {
+      const { room, participants } = openRoom({ ...QUESTIONS.estimation, correctAnswer: 1 }, { count: answers.length });
+      answers.forEach((answer, i) => room.submitAnswer(participants[i].id, answer));
+      if (room.state === 'question') room.endQuestion();
+      const { mean, min, max } = room.questionStats[0];
+      const exact = Number(answers.reduce((sum, v) => sum + BigInt(v), 0n)) / answers.length;
+      assert.strictEqual(mean, Math.min(max, Math.max(min, exact)));
+    }));
+  });
+
   it('scores a practice game\'s estimates by bands, and counts the first band as right', () => {
     fc.assert(fc.property(nonZeroFinite, validBands, finite, (correct, bands, answer) => {
       const { room, participants: [student] } = openRoom({ ...QUESTIONS.banded, correctAnswer: correct, bands }, { practice: true });
@@ -243,7 +257,7 @@ describe('Fuzzing: names', () => {
       if (result.code !== 'name_not_allowed') assert.strictEqual(page.valid, result.valid, 'the page and the server agree');
       if (!result.valid) return;
       assert.strictEqual(result.name, result.name.trim().normalize('NFC'));
-      assert.ok(result.name.length >= NAME_MIN_LENGTH && result.name.length <= NAME_MAX_LENGTH);
+      assert.ok(nameLength(result.name) >= NAME_MIN_LENGTH && nameLength(result.name) <= NAME_MAX_LENGTH);
       assert.ok(NAME_PATTERN.test(result.name));
       assert.deepStrictEqual(validateName(result.name), result, 'checking an accepted name again changes nothing');
     }));

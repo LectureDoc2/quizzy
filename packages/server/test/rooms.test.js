@@ -1846,8 +1846,9 @@ describe('Short-answer questions', () => {
     assert.strictEqual(room.validateAnswer('x'.repeat(27)).valid, false);
     // A trailing space does not count against the allowance...
     assert.strictEqual(room.validateAnswer('x'.repeat(26) + ' ').valid, true);
-    // ...but there is a hard bound on the raw text.
-    assert.strictEqual(room.validateAnswer('x' + ' '.repeat(52)).valid, false);
+    // ...but there is a hard bound on the raw text: four times maxLength.
+    assert.strictEqual(room.validateAnswer('x' + ' '.repeat(103)).valid, true);
+    assert.strictEqual(room.validateAnswer('x' + ' '.repeat(104)).valid, false);
     // Umlauts count written out, as they do in maxLength.
     assert.strictEqual(room.validateAnswer('ü'.repeat(13)).valid, true);
     assert.strictEqual(room.validateAnswer('ü'.repeat(14)).valid, false);

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { NAME_PATTERN, NAME_MIN_LENGTH, NAME_MAX_LENGTH, checkName } from './name-rules.js';
+import { NAME_PATTERN, NAME_MIN_LENGTH, NAME_MAX_LENGTH, checkName, nameLength } from './name-rules.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -23,7 +23,7 @@ function loadBlacklist() {
     return blacklist;
 }
 
-export { NAME_PATTERN, NAME_MIN_LENGTH, NAME_MAX_LENGTH };
+export { NAME_PATTERN, NAME_MIN_LENGTH, NAME_MAX_LENGTH, nameLength };
 
 /** The English text of each refusal; the page translates the code instead. */
 const ERRORS = {

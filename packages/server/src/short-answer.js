@@ -354,14 +354,17 @@ function normalize(text, match, symbols) {
  *
  * Umlauts written out, because "Groesse" has to fit wherever "Größe" does, and
  * spacing collapsed, so that the space a phone keyboard puts after a word does
- * not use up the allowance for a typo. The same on both sides: the accepted
- * answers are measured with it, and so is what the participant typed.
+ * not use up the allowance for a typo. Invisible characters do not count. The
+ * same on both sides: the accepted answers are measured with it, and so is what
+ * the participant typed.
  *
  * @param {string} text
  * @returns {number}
  */
 export function measuredLength(text) {
-  return collapseWhitespace(foldUmlauts(String(text).normalize('NFC'))).length;
+  // Invisible characters removed first, as in cleanUp(): one between a letter
+  // and its accent keeps NFC from composing the two.
+  return collapseWhitespace(foldUmlauts(String(text).replace(INVISIBLE, '').normalize('NFC'))).length;
 }
 
 /**

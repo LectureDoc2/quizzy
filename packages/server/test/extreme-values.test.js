@@ -13,7 +13,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { Room, RoomManager, PRACTICE_ESTIMATION_BANDS, estimationBand } from '../src/rooms.js';
-import { validateName, NAME_PATTERN, NAME_MIN_LENGTH, NAME_MAX_LENGTH } from '../src/name-validator.js';
+import { validateName, nameLength, NAME_PATTERN, NAME_MIN_LENGTH, NAME_MAX_LENGTH } from '../src/name-validator.js';
 import { PracticeCatalog } from '../src/practice-catalog.js';
 import { answerLengths, measuredLength, matchesAcceptedAnswer, groupAnswers } from '../src/short-answer.js';
 import {
@@ -213,6 +213,16 @@ describe('Extreme estimates', () => {
       assert.strictEqual(statsOf([Number.MIN_VALUE, Number.MIN_VALUE]).median, Number.MIN_VALUE);
     });
 
+    it('adds up exactly, so that small estimates survive large ones that cancel', () => {
+      // Added up in turn, 2 ** 54 - 2 ** 54 swallows the three ones: 0, not 0.6.
+      assert.strictEqual(statsOf([2 ** 54, -(2 ** 54), 1, 1, 1]).mean, 0.6);
+      assert.strictEqual(statsOf([1e308, 1, -1e308, 1]).mean, 0.5);
+      // Exactly halfway between 1 and the next double, and a little more: that
+      // little decides which way the sum rounds.
+      assert.strictEqual(statsOf([1, 2 ** -53, 2 ** -106]).mean, (1 + 2 ** -52) / 3);
+      assert.strictEqual(statsOf([1, 2 ** -53, -(2 ** -106)]).mean, 1 / 3);
+    });
+
     it('counts estimates within 10 % without overflowing', () => {
       assert.strictEqual(statsOf([-1.7e308, 1.05e308], 1e308).withinTenPercent, 1);
       assert.strictEqual(statsOf([-0, 0], 0).withinTenPercent, 2);
@@ -296,9 +306,33 @@ describe('Extreme short answers', () => {
     const { room, participants: [p] } = openRoom(question);
     assert.strictEqual(room.validateAnswer('x'.repeat(maxLength), p.id).valid, true);
     assert.strictEqual(room.validateAnswer('x'.repeat(maxLength + 1), p.id).valid, false);
-    // Runs of spaces count once, as on the page; the raw bound is twice the limit.
-    assert.strictEqual(room.validateAnswer(`a${' '.repeat(maxLength)}b`, p.id).valid, true);
-    assert.strictEqual(room.validateAnswer(`a${' '.repeat(2 * maxLength)}b`, p.id).valid, false);
+    // Runs of spaces count once, as on the page; the raw bound is four times the limit.
+    assert.strictEqual(room.validateAnswer(`a${' '.repeat(3 * maxLength)}b`, p.id).valid, true);
+    assert.strictEqual(room.validateAnswer(`a${' '.repeat(4 * maxLength)}b`, p.id).valid, false);
+  });
+
+  it('accepts an answer typed with separate accents that the page lets through', () => {
+    // Vietnamese: each letter with two accents, three characters each until
+    // NFC composes them; three times the limit raw, within it once composed.
+    const vietnamese = { type: 'short-answer', text: 'Name it', acceptedAnswers: ['\u1EC7\u1EC7\u1EC7\u1EC7\u1EC7\u1EC7\u1EC7\u1EC7\u1EC7\u1EC7'] };
+    const typed = 'e\u0323\u0302'.repeat(10);
+    assert.ok(typed.length > 2 * answerLengths(vietnamese).maxLength);
+    const { room, participants: [p] } = openRoom(vietnamese);
+    assert.strictEqual(room.validateAnswer(typed, p.id).valid, true);
+    assert.strictEqual(matchesAcceptedAnswer(vietnamese, typed), true);
+  });
+
+  it('does not count an invisible character between a letter and its accent', () => {
+    // A zero-width space keeps NFC from composing the a and its accent, unless
+    // it is removed first; then the answer is "\u00E1b", two characters.
+    const exact = { type: 'short-answer', text: 'Name it', acceptedAnswers: ['\u00E1b'], match: 'exact' };
+    const typed = 'a\u200B\u0301b';
+    assert.strictEqual(measuredLength(typed), 2);
+    const { room, participants: [p] } = openRoom(exact);
+    assert.strictEqual(room.validateAnswer(typed, p.id).valid, true);
+    room.submitAnswer(p.id, typed);
+    const results = room.state === 'results' ? room.scoreQuestion(exact) : room.endQuestion();
+    assert.strictEqual(results.scores.get(p.id), 100);
   });
 
   for (const value of EXTREME_JSON.filter((v) => typeof v !== 'string')) {
@@ -318,14 +352,14 @@ describe('Extreme names', () => {
         return;
       }
       assert.strictEqual(result.name, result.name.trim());
-      assert.ok(result.name.length >= NAME_MIN_LENGTH && result.name.length <= NAME_MAX_LENGTH);
+      assert.ok(nameLength(result.name) >= NAME_MIN_LENGTH && nameLength(result.name) <= NAME_MAX_LENGTH);
       assert.ok(NAME_PATTERN.test(result.name));
       assert.deepStrictEqual(validateName(result.name), result, 'checking an accepted name again changes nothing');
     });
   }
 
   const BOUNDARIES = [
-    ['A', false], ['Al', true], ['A'.repeat(50), true], ['A'.repeat(51), false],
+    ['A', false], ['Al', true], ['A'.repeat(NAME_MAX_LENGTH), true], ['A'.repeat(NAME_MAX_LENGTH + 1), false],
     [' Al ', true], ['12345', false], ['123456', true], ['1'.repeat(16), true], ['1'.repeat(17), false],
     ['Al1', false], ['-Al', false], ["Al'", false], ['A l', true], ['A\u00A0l', false]
   ];

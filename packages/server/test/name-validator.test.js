@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { validateName, isBlacklisted, NAME_PATTERN, NAME_MIN_LENGTH, NAME_MAX_LENGTH } from '../src/name-validator.js';
+import { validateName, isBlacklisted, nameLength, NAME_PATTERN, NAME_MIN_LENGTH, NAME_MAX_LENGTH } from '../src/name-validator.js';
 
 test('validateName accepts valid names', () => {
     const validNames = [
@@ -183,13 +183,13 @@ test('NAME_MIN_LENGTH is 2', () => {
     assert.strictEqual(NAME_MIN_LENGTH, 2);
 });
 
-test('NAME_MAX_LENGTH is 50', () => {
-    assert.strictEqual(NAME_MAX_LENGTH, 50);
+test('NAME_MAX_LENGTH is 120', () => {
+    assert.strictEqual(NAME_MAX_LENGTH, 120);
 });
 
 test('validateName gives each refusal a code, and the length limits as parameters', () => {
     assert.deepStrictEqual(
-        [validateName(''), validateName('A'), validateName('A'.repeat(51)), validateName('R2D2')]
+        [validateName(''), validateName('A'), validateName('A'.repeat(NAME_MAX_LENGTH + 1)), validateName('R2D2')]
             .map(({ code, params }) => ({ code, params })),
         [
             { code: 'name_required', params: undefined },
@@ -228,7 +228,6 @@ test('validateName accepts names in scripts that need combining marks', () => {
 test('validateName refuses a mark that stands first, on its own, after a space, or piles up', () => {
     for (const name of [
         '\u0301Jose', // first
-        '\u0301\u0301', // nothing but marks
         'Ana \u0301Lopez', // after a space
         "O'\u0301Connor", // after an apostrophe
         'Z\u0351\u0352\u0353\u0354\u0355alg', // five marks on one letter
@@ -237,11 +236,46 @@ test('validateName refuses a mark that stands first, on its own, after a space, 
         assert.strictEqual(validateName(name).code, 'name_invalid_characters', `Expected ${JSON.stringify(name)} to be refused`);
     }
     assert.strictEqual(validateName('Z\u0351\u0352\u0353\u0354alg').valid, true, 'four marks on one letter are allowed');
+    // Nothing but marks: no character at all, as nameLength() counts.
+    assert.strictEqual(validateName('\u0301\u0301').code, 'name_too_short');
 });
 
 test('validateName measures the length after composing', () => {
-    // 50 letters, each followed by a combining accent: 100 code units typed,
-    // 50 once composed.
-    assert.strictEqual(validateName('e\u0301'.repeat(50)).valid, true);
-    assert.strictEqual(validateName('e\u0301'.repeat(51)).code, 'name_too_long');
+    // Letters, each followed by a combining accent: twice as many code units
+    // typed as letters once composed.
+    assert.strictEqual(validateName('e\u0301'.repeat(NAME_MAX_LENGTH)).valid, true);
+    assert.strictEqual(validateName('e\u0301'.repeat(NAME_MAX_LENGTH + 1)).code, 'name_too_long');
+});
+
+test('nameLength counts a letter with its marks as one character', () => {
+    assert.strictEqual(nameLength('Jose\u0301 Lo\u0301pez'), 10);
+    assert.strictEqual(nameLength('\u092A\u094D\u0930\u093F\u092F\u093E'), 3); // Priya: three letters, three marks
+    assert.strictEqual(nameLength('\uD840\uDFB7\u7530'), 2); // a letter outside the BMP is one, not two
+});
+
+test('validateName accepts the longest full names in use', () => {
+    for (const name of [
+        'Karl-Theodor Maria Nikolaus Johann Jacob Philipp Franz Joseph Sylvester Freiherr von und zu Guttenberg',
+        'Mar\u00EDa de los \u00C1ngeles Fern\u00E1ndez de C\u00F3rdoba y Figueroa de la Cerda',
+        // Srinivasa Ramanujan Iyengar in Devanagari: 27 code units, 17 characters.
+        '\u0936\u094D\u0930\u0940\u0928\u093F\u0935\u093E\u0938 \u0930\u093E\u092E\u093E\u0928\u0941\u091C\u0928 \u0905\u092F\u094D\u092F\u0902\u0917\u093E\u0930'
+    ]) {
+        assert.strictEqual(validateName(name).valid, true, `Expected ${name} to be valid`);
+    }
+});
+
+test('validateName counts letters, not code units, in scripts with vowel signs', () => {
+    // A Devanagari letter with a vowel sign is two code units and one character.
+    const syllable = '\u0928\u093F';
+    assert.strictEqual(validateName(syllable.repeat(NAME_MAX_LENGTH)).valid, true);
+    assert.strictEqual(validateName(syllable.repeat(NAME_MAX_LENGTH + 1)).code, 'name_too_long');
+});
+
+test('validateName refuses a huge name before normalizing it', () => {
+    // At most ten code units for each character: a letter and four marks,
+    // each outside the BMP. Padding counts, as it comes in.
+    const raw = 10 * NAME_MAX_LENGTH;
+    assert.strictEqual(validateName('Al'.padEnd(raw)).valid, true);
+    assert.strictEqual(validateName('Al'.padEnd(raw + 1)).code, 'name_too_long');
+    assert.strictEqual(validateName('x'.repeat(1_000_000)).code, 'name_too_long');
 });

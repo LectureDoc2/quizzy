@@ -334,9 +334,10 @@ export function definePhoneLayoutTests(engine) {
           const presenter = await socket();
           presenter.sendJson({ type: 'create_room', presenterToken: tokenFor(`${engine}-${phone}`, LIVE_QUIZ), quiz: LIVE_QUIZ });
           const { roomId } = await presenter.take('room_created', 15_000);
-          // Somebody who never answers keeps each question open until it is ended.
+          // Somebody who never answers keeps each question open until it is ended,
+          // with a name as long as real names get, for the leaderboard.
           const bob = await socket();
-          bob.sendJson({ type: 'join_room', roomId, name: 'Bob Brown' });
+          bob.sendJson({ type: 'join_room', roomId, name: 'Karl-Theodor Maria Nikolaus Johann Jacob Philipp Franz Joseph Sylvester Freiherr von und zu Guttenberg' });
           await bob.take('joined');
 
           await page.goto(`${statics.origin}/join.html?room=${roomId}`);

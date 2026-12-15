@@ -159,9 +159,12 @@ it in memory for the room's lifetime. Practice catalog entries drop their
   or a render exists. These limits are denial-of-service bounds, not opinions on
   teaching. A malformed quiz once crashed the process from inside a timer.
 - **Answers are rejected, not coerced**, if they are not the shape the current
-  question accepts (`Room.validateAnswer`).
-- **Names** must match a letters-only pattern of 2–50 characters and pass a
-  blocklist (`name-validator.js`).
+  question accepts (`Room.validateAnswer`). A short answer longer than four
+  times the limit for its question is refused before it is normalized.
+- **Names** must match a letters-only pattern of 2–120 characters, a letter
+  with its accents counting as one, and pass a blocklist (`name-rules.js`,
+  `name-validator.js`). A name longer than 1,200 UTF-16 code units is refused
+  before it is normalized.
 - Every handler sits inside a catch-all that logs and answers "Invalid message".
 
 **The rendering pipeline** (`quiz-pipeline.js`, run only in the render worker,

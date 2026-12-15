@@ -10,6 +10,7 @@ import assert from 'node:assert';
 import { createQuizServer } from '../../src/server.js';
 import { startStaticServer, launchBrowser, openPage, tokenFor, connectSocket } from './harness.js';
 import { loopbackHost, originFor } from '../loopback.js';
+import { NAME_MAX_LENGTH } from '../../src/name-rules.js';
 
 const QUIZ = {
   title: 'Networking Basics',
@@ -525,6 +526,24 @@ describe('Join page (browser, full stack)', () => {
     await page.waitForSelector('.waiting');
     const { name } = await presenter.take('participant_joined');
     assert.strictEqual(name, typed.normalize('NFC'));
+  });
+
+  it('counts a pasted name as composed, not by the characters it was typed with', async () => {
+    const page = await openJoinPage();
+    await page.waitForSelector('#join-form');
+    // No maxlength: the browser would count code units before NFC, and cut
+    // a name typed with separate accents short.
+    assert.strictEqual(await page.getAttribute('#name', 'maxlength'), null);
+    await page.fill('#name', 'e\u0301'.repeat(NAME_MAX_LENGTH + 1));
+    await page.click('#join-btn');
+    await page.waitForFunction(() => document.getElementById('name-error')?.style.display === 'block');
+    assert.match(await page.textContent('#name-error'), new RegExp(String(NAME_MAX_LENGTH)));
+    const longest = 'e\u0301'.repeat(NAME_MAX_LENGTH);
+    await page.fill('#name', longest);
+    await page.click('#join-btn');
+    await page.waitForSelector('.waiting');
+    const { name } = await presenter.take('participant_joined');
+    assert.strictEqual(name, longest.normalize('NFC'));
   });
 
   it('shows an unknown room code the same generic message', async () => {

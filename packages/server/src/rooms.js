@@ -107,13 +107,19 @@ function estimationBand(answer, correctAnswer, bands = PRACTICE_ESTIMATION_BANDS
   const correct = Number(correctAnswer);
   if (!Number.isFinite(correct) || !Number.isFinite(answer)) return null;
   if (correct === 0) return answer === 0 ? bands[0] : null;
-  // The error relative to the correct answer, by division: a difference of two
-  // huge numbers overflows to Infinity, and so may the percentage of a huge
-  // correct answer, and Infinity <= Infinity would put any answer in the band.
-  // A quotient that overflows is simply too far off.
-  const error = Math.abs(answer / correct - 1);
+  // The error relative to the correct answer: the difference divided by it,
+  // which is exact to the last digit, so that two answers equally far off
+  // land in the same band. Only a difference of two huge numbers overflows to
+  // Infinity; then the quotient of answer and correct answer says how far off
+  // it is (a quotient that overflows too is simply too far off). Never the
+  // percentage of the correct answer: for a huge one that may overflow as
+  // well, and Infinity <= Infinity would put any answer in the band.
+  const difference = Math.abs(answer - correct);
+  const error = Number.isFinite(difference)
+    ? difference / Math.abs(correct)
+    : Math.abs(answer / correct - 1);
   // The tolerance keeps an answer of exactly 10 % off inside the 10 % band;
-  // 92.4 / 84 - 1 is 0.10000000000000009 in floating point.
+  // (92.4 - 84) / 84 is 0.10000000000000006 in floating point.
   return bands.find((band) => error <= (band.within / 100) * (1 + 1e-9)) ?? null;
 }
 

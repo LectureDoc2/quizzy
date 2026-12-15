@@ -265,6 +265,7 @@ describe('validateQuiz: estimation bands', () => {
 
   it('accepts one to five bands with rising percentages and points that never rise', () => {
     assert.deepStrictEqual(errorsOf([{ within: 10, points: 100 }]), []);
+    assert.deepStrictEqual(errorsOf([{ within: 0.001, points: 100 }, { within: 12.345, points: 50 }]), []);
     assert.deepStrictEqual(errorsOf([
       { within: 0.5, points: 100 }, { within: 1, points: 100 }, { within: 5, points: 50 },
       { within: 50, points: 10 }, { within: 1000, points: 0 }
@@ -281,9 +282,11 @@ describe('validateQuiz: estimation bands', () => {
 
   it('refuses a band that is not an object, or whose numbers are out of range', () => {
     assert.deepStrictEqual(errorsOf([5]), ['question 1, band 1: must be an object such as {"within": 10, "points": 100}.']);
-    for (const within of [0, -5, 1001, '5', NaN, undefined]) {
+    // Narrower than 0.001 %, or finer than that, the join page could not show
+    // the band the estimate is scored by.
+    for (const within of [0, -5, 1001, '5', NaN, undefined, 0.0009, 0.0004, 1.2345, 1000.5e-4]) {
       assert.deepStrictEqual(errorsOf([{ within, points: 100 }]),
-        ['question 1, band 1: within must be a percentage above 0 and at most 1000.'], String(within));
+        ['question 1, band 1: within must be a percentage from 0.001 to 1000, with at most 3 decimals.'], String(within));
     }
     for (const points of [-1, 101, 50.5, '100', undefined]) {
       assert.deepStrictEqual(errorsOf([{ within: 5, points }]),
@@ -298,7 +301,7 @@ describe('validateQuiz: estimation bands', () => {
       ['question 1, band 3: points must not be more than in band 2.']);
     // A broken band is reported on its own, not again as out of order.
     assert.deepStrictEqual(errorsOf([{ within: 'x', points: 'y' }, { within: 5, points: 100 }]), [
-      'question 1, band 1: within must be a percentage above 0 and at most 1000.',
+      'question 1, band 1: within must be a percentage from 0.001 to 1000, with at most 3 decimals.',
       'question 1, band 1: points must be a whole number from 0 to 100.'
     ]);
     assert.deepStrictEqual(errorsOf(['x', { within: 5, points: 100 }]),

@@ -44,8 +44,19 @@ const QUESTION_TYPES = new Set(['multiple-choice', 'estimation', 'short-answer',
  * The bands of an estimation question: how far off an estimate may be, as a
  * percentage of the correct answer, for how many points. See
  * Room.estimationBandsFor().
+ *
+ * `within` has at most three decimals, so 0.001 % is the narrowest band: the
+ * join page shows a percentage with up to three decimals, and must show the one
+ * the estimate is scored by. That is also far wider than the rounding error of
+ * the scoring's floating-point arithmetic.
  */
-const BAND_LIMITS = { maxBands: 5, maxWithin: 1000 };
+const BAND_LIMITS = { maxBands: 5, minWithin: 0.001, maxWithin: 1000, withinDecimals: 3 };
+
+/** Whether `value` is written with at most `decimals` decimals. */
+const hasAtMostDecimals = (value, decimals) => {
+  const scale = 10 ** decimals;
+  return Math.round(value * scale) / scale === value;
+};
 
 /** What a graded quiz's author is shown to write. */
 const BANDS_EXAMPLE = '"bands": [{"within": 5, "points": 100}, {"within": 10, "points": 50}, {"within": 20, "points": 25}]';
@@ -124,8 +135,11 @@ function checkBands(question, at, fail) {
     // Compared with the band before only where that one's value is sound;
     // otherwise its own message says what is wrong.
     const before = index > 0 && isPlainObject(bands[index - 1]) ? bands[index - 1] : {};
-    if (typeof within !== 'number' || !Number.isFinite(within) || within <= 0 || within > BAND_LIMITS.maxWithin) {
-      fail(`${where}: within must be a percentage above 0 and at most ${BAND_LIMITS.maxWithin}.`);
+    if (typeof within !== 'number' || !Number.isFinite(within) ||
+        within < BAND_LIMITS.minWithin || within > BAND_LIMITS.maxWithin ||
+        !hasAtMostDecimals(within, BAND_LIMITS.withinDecimals)) {
+      fail(`${where}: within must be a percentage from ${BAND_LIMITS.minWithin} to ${BAND_LIMITS.maxWithin}, ` +
+        `with at most ${BAND_LIMITS.withinDecimals} decimals.`);
     } else if (typeof before.within === 'number' && within <= before.within) {
       fail(`${where}: within must be larger than in band ${index}.`);
     }

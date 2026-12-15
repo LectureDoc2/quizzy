@@ -343,8 +343,8 @@ the results before the room closes.
 - `correctAnswer`: Numeric value (for estimation)
 - `bands`: Optional, for estimation; required when `recordResults` is `"all"`. 1–5 objects
   `{ "within": 5, "points": 100 }`: an estimate at most `within` percent off `correctAnswer` scores
-  `points`, and the first band it fits in counts. `within` is above 0, at most 1000 and rises from
-  band to band; `points` are whole numbers from 0 to 100 that never rise, and the first band
+  `points`, and the first band it fits in counts. `within` is a percentage from 0.001 to 1000
+  with at most three decimals, and rises from band to band; `points` are whole numbers from 0 to 100 that never rise, and the first band
   gives 100, as a right answer to any other question does. Not allowed with a
   `correctAnswer` of 0. They replace the ranking in a live quiz and the default bands in practice
   mode; the CSV export counts the estimates per band.

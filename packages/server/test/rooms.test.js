@@ -2201,6 +2201,19 @@ describe('Estimation bands of the author\'s own', () => {
     assert.strictEqual(estimationBand(1.3e308, 1e308, BANDS), null);
     assert.strictEqual(estimationBand(1.04e308, 1e308, BANDS), BANDS[0]);
   });
+
+  it('puts two answers equally far off into the same band, even at a narrow edge', () => {
+    const narrow = [{ within: 0.001, points: 100 }];
+    // 0.001 % of 1e8 is 1000: both edges are in, one step further is out.
+    assert.strictEqual(estimationBand(100001000, 1e8, narrow), narrow[0]);
+    assert.strictEqual(estimationBand(99999000, 1e8, narrow), narrow[0]);
+    assert.strictEqual(estimationBand(100001001, 1e8, narrow), null);
+    assert.strictEqual(estimationBand(99998999, 1e8, narrow), null);
+    // Far narrower than the validator allows, and still symmetric.
+    const tiny = [{ within: 0.000001, points: 100 }];
+    assert.strictEqual(estimationBand(99999999, 1e8, tiny), tiny[0]);
+    assert.strictEqual(estimationBand(100000001, 1e8, tiny), tiny[0]);
+  });
 });
 
 describe('Multiple-choice options in an order of each participant\'s own (randomOrder: true)', () => {

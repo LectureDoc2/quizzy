@@ -31,13 +31,13 @@ const QUIZZES = {
   'two.json': {
     title: 'Two Questions',
     questions: [
-      { type: 'multiple-choice', randomOrder: false, text: 'Which?', options: ['A', 'B', 'C'], correctIndices: [0, 2], timeLimit: 30 },
+      { type: 'multiple-choice', text: 'Which?', options: ['A', 'B', 'C'], correctIndices: [0, 2], timeLimit: 30 },
       { type: 'estimation', text: 'How many?', correctAnswer: 84, timeLimit: 30 }
     ]
   },
   'timed.json': {
     title: 'Timed',
-    questions: [{ type: 'multiple-choice', randomOrder: false, text: 'Quick!', options: ['A', 'B'], correctIndices: [1], timeLimit: 0.2 }]
+    questions: [{ type: 'multiple-choice', text: 'Quick!', options: ['A', 'B'], correctIndices: [1], timeLimit: 0.2 }]
   }
 };
 

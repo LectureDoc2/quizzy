@@ -47,7 +47,7 @@ describe('Room', () => {
   });
 
   it('startGame initializes the first question', () => {
-    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B'], correctIndices: [0] }] };
+    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0] }] };
     const room = new Room('ABC123', 'token', quiz);
     room.startGame();
     assert.strictEqual(room.state, 'question');
@@ -64,7 +64,7 @@ describe('Room', () => {
   });
 
   it('submitAnswer accepts only during question state', () => {
-    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B'], correctIndices: [0] }] };
+    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0] }] };
     const room = new Room('ABC123', 'token', quiz);
     const mockWs = { readyState: 1 };
     const p = room.addParticipant(mockWs, 'Alice');
@@ -85,7 +85,7 @@ describe('Room', () => {
   });
 
   describe('resubmission while others are still answering', () => {
-    const QUIZ = { title: 'Test', questions: [{ type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B', 'C'], correctIndices: [0] }] };
+    const QUIZ = { title: 'Test', questions: [{ type: 'multiple-choice', text: 'Q1', options: ['A', 'B', 'C'], correctIndices: [0] }] };
 
     function roomWith(...names) {
       const room = new Room('ABC123', 'token', QUIZ);
@@ -152,7 +152,7 @@ describe('Room', () => {
   });
 
   it('submitAnswer auto-ends when all participants answered', () => {
-    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B'], correctIndices: [0] }] };
+    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0] }] };
     const room = new Room('ABC123', 'token', quiz);
     let autoEndCalled = false;
     room.onAutoEnd = (results) => {
@@ -176,7 +176,7 @@ describe('Room', () => {
     // answer of somebody who has left stayed in currentAnswers while they
     // left participants, so the two counts could never meet again and every
     // remaining question of that lecture had to be ended by hand.
-    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B'], correctIndices: [0] }] };
+    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0] }] };
     const room = new Room('ABC123', 'token', quiz);
     let autoEndCalled = false;
     room.onAutoEnd = () => {
@@ -201,7 +201,7 @@ describe('Room', () => {
     // An answer can outlive its author -- see the test above -- so 'everybody
     // has answered' must not be read as true of an empty room, which would
     // close the question behind the presenter's back.
-    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B'], correctIndices: [0] }] };
+    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0] }] };
     const room = new Room('ABC123', 'token', quiz);
     let autoEndCalled = false;
     room.onAutoEnd = () => {
@@ -218,7 +218,7 @@ describe('Room', () => {
   });
 
   it('time limit auto-ends question', async () => {
-    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B'], correctIndices: [0], timeLimit: 0.05 }] };
+    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0], timeLimit: 0.05 }] };
     const room = new Room('ABC123', 'token', quiz);
     let autoEndCalled = false;
     room.onAutoEnd = (results) => {
@@ -238,7 +238,7 @@ describe('Room', () => {
     const quiz = {
       title: 'Test',
       questions: [
-        { type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B'], correctIndices: [0], timeLimit: 30 },
+        { type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0], timeLimit: 30 },
         { type: 'estimation', text: 'Q2', correctAnswer: 1 }
       ]
     };
@@ -261,7 +261,7 @@ describe('Room', () => {
   });
 
   it('endQuestion is idempotent', () => {
-    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B'], correctIndices: [0] }] };
+    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0] }] };
     const room = new Room('ABC123', 'token', quiz);
     const ws1 = { readyState: 1 };
     const p1 = room.addParticipant(ws1, 'Alice');
@@ -277,7 +277,7 @@ describe('Room', () => {
   });
 
   it('scoreQuestion multiple-choice: correct gets 100, wrong gets 0', () => {
-    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B'], correctIndices: [0] }] };
+    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0] }] };
     const room = new Room('ABC123', 'token', quiz);
     const ws1 = { readyState: 1 };
     const ws2 = { readyState: 1 };
@@ -373,8 +373,8 @@ describe('Room', () => {
 
   it('nextQuestion advances the game', () => {
     const quiz = { title: 'Test', questions: [
-      { type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B'], correctIndices: [0] },
-      { type: 'multiple-choice', randomOrder: false, text: 'Q2', options: ['A', 'B'], correctIndices: [0] }
+      { type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0] },
+      { type: 'multiple-choice', text: 'Q2', options: ['A', 'B'], correctIndices: [0] }
     ] };
     const room = new Room('ABC123', 'token', quiz);
     room.startGame();
@@ -405,7 +405,7 @@ describe('Room', () => {
 
   it('getPublicQuestion strips correct answer', () => {
     const quiz = { title: 'Test', questions: [
-      { type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B'], correctIndices: [0], correctAnswer: 42, timeLimit: 30 }
+      { type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0], correctAnswer: 42, timeLimit: 30 }
     ] };
     const room = new Room('ABC123', 'token', quiz);
     room.startGame();
@@ -508,7 +508,7 @@ describe('Room', () => {
   });
 
   it('scoreQuestion multi-select: exact match gets 100, partial or wrong gets 0', () => {
-    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B', 'C', 'D'], correctIndices: [0, 2] }] };
+    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', text: 'Q1', options: ['A', 'B', 'C', 'D'], correctIndices: [0, 2] }] };
     const room = new Room('ABC123', 'token', quiz);
     const ws1 = { readyState: 1 };
     const ws2 = { readyState: 1 };
@@ -750,7 +750,7 @@ describe('Room.validateAnswer (untrusted participant input)', () => {
   }
 
   function choiceRoom() {
-    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B', 'C'], correctIndices: [0] }] };
+    const quiz = { title: 'Test', questions: [{ type: 'multiple-choice', text: 'Q1', options: ['A', 'B', 'C'], correctIndices: [0] }] };
     const room = new Room('ABC123', 'token', quiz);
     room.addParticipant({ readyState: 1 }, 'Alice');
     room.startGame();
@@ -839,7 +839,7 @@ describe('Room.validateAnswer (untrusted participant input)', () => {
 describe('Question statistics (post-game export)', () => {
   function playRoom() {
     const quiz = { title: 'Stats', questions: [
-      { type: 'multiple-choice', randomOrder: false, text: '<p>Which are <b>prime</b>?</p>', options: ['2', '4', '7'], correctIndices: [0, 2] },
+      { type: 'multiple-choice', text: '<p>Which are <b>prime</b>?</p>', options: ['2', '4', '7'], correctIndices: [0, 2] },
       { type: 'estimation', text: 'How many?', correctAnswer: 100 }
     ] };
     const room = new Room('ABC123', 'token', quiz);
@@ -937,8 +937,8 @@ describe('Question statistics (post-game export)', () => {
 
 describe('Participant reattach', () => {
   const QUIZ = { title: 'Reattach', questions: [
-    { type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B'], correctIndices: [0] },
-    { type: 'multiple-choice', randomOrder: false, text: 'Q2', options: ['A', 'B'], correctIndices: [1] }
+    { type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0] },
+    { type: 'multiple-choice', text: 'Q2', options: ['A', 'B'], correctIndices: [1] }
   ] };
   const socket = () => ({ readyState: 1 });
 
@@ -1201,7 +1201,7 @@ describe('Practice rooms', () => {
   const QUIZ = {
     title: 'Practice',
     questions: [
-      { type: 'multiple-choice', randomOrder: false, text: 'Pick', options: ['A', 'B', 'C'], correctIndices: [0, 2] },
+      { type: 'multiple-choice', text: 'Pick', options: ['A', 'B', 'C'], correctIndices: [0, 2] },
       { type: 'estimation', text: 'How many?', correctAnswer: 84 },
       { type: 'estimation', text: 'Zero?', correctAnswer: 0 }
     ]
@@ -1348,7 +1348,7 @@ describe('Consent to named results', () => {
   const QUIZ = {
     title: 'Named',
     recordResults: 'named',
-    questions: [{ type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B'], correctIndices: [0] }]
+    questions: [{ type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0] }]
   };
 
   /** Play the one question: every name in `correct` answers right. */
@@ -1460,7 +1460,7 @@ describe('Leaderboard modes', () => {
   const quizWith = (leaderboard) => ({
     title: 'Board',
     leaderboard,
-    questions: [{ type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B'], correctIndices: [0] }]
+    questions: [{ type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0] }]
   });
 
   it('is complete unless the quiz says otherwise, and always in a practice game', () => {
@@ -1501,7 +1501,7 @@ describe('Leaderboard modes', () => {
 
 describe('Correct answers in the feedback (showCorrectAnswers)', () => {
   const QUESTIONS = [
-    { type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B', 'C'], correctIndices: [2, 0] },
+    { type: 'multiple-choice', text: 'Q1', options: ['A', 'B', 'C'], correctIndices: [2, 0] },
     { type: 'estimation', text: 'Q2', correctAnswer: 128 },
     { type: 'short-answer', text: 'Q3', acceptedAnswers: ['Overloading [of Methods]', 'int\\[\\]', 'Overloading of Methods', 'Methoden[ ]überladung'] },
     { type: 'ordering', text: 'Q4', options: ['first', 'second', 'third'] }
@@ -1564,7 +1564,7 @@ describe('Recording all results (recordResults: "all")', () => {
     title: 'Graded',
     recordResults: 'all',
     questions: [
-      { type: 'multiple-choice', randomOrder: false, text: 'Q1', options: ['A', 'B'], correctIndices: [0] },
+      { type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0] },
       { type: 'short-answer', text: 'Q2', acceptedAnswers: ['Overloading'] },
       { type: 'ordering', text: 'Q3', options: ['first', 'second', 'third'] }
     ]
@@ -2090,7 +2090,7 @@ describe('Short-answer questions', () => {
 
     it('applies only to short-answer questions', () => {
       const room = new Room('ABC123', 'token', { title: 'MC', questions: [
-        { type: 'multiple-choice', randomOrder: false, text: 'Q', options: ['a', 'b'], correctIndices: [0] }
+        { type: 'multiple-choice', text: 'Q', options: ['a', 'b'], correctIndices: [0] }
       ] });
       const alice = room.addParticipant({ readyState: 1 }, 'Alice');
       room.startGame();
@@ -2193,10 +2193,11 @@ describe('Estimation bands of the author\'s own', () => {
   });
 });
 
-describe('Multiple-choice options in an order of each participant\'s own', () => {
+describe('Multiple-choice options in an order of each participant\'s own (randomOrder: true)', () => {
   const OPTIONS = ['TCP', 'UDP', 'SCTP', 'QUIC', 'ICMP', 'ARP'];
   const question = (extra = {}) => ({
-    type: 'multiple-choice', text: 'Which are connection-oriented?', options: OPTIONS, correctIndices: [0, 2], ...extra
+    type: 'multiple-choice', text: 'Which are connection-oriented?', options: OPTIONS, correctIndices: [0, 2],
+    randomOrder: true, ...extra
   });
 
   function choiceRoom(names, extra, quizExtra = {}) {
@@ -2234,9 +2235,12 @@ describe('Multiple-choice options in an order of each participant\'s own', () =>
     assert.ok(changed);
   });
 
-  it('keeps the order as written with randomOrder: false, and for the presenter', () => {
-    const { room, participants: [alice] } = choiceRoom(['Alice'], { randomOrder: false });
-    assert.deepStrictEqual(room.getPublicQuestion(alice.id).options, OPTIONS);
+  it('keeps the order as written without randomOrder: true, and for the presenter', () => {
+    for (const extra of [{ randomOrder: undefined }, { randomOrder: false }]) {
+      const { room, participants } = choiceRoom(['Alice', 'Bob', 'Carol'], extra);
+      for (const p of participants) assert.deepStrictEqual(room.getPublicQuestion(p.id).options, OPTIONS);
+      assert.strictEqual(room.optionOrders.size, 0);
+    }
     const shuffled = choiceRoom(['Bob']);
     assert.deepStrictEqual(shuffled.room.getPublicQuestion().options, OPTIONS);
   });
@@ -2280,6 +2284,38 @@ describe('Multiple-choice options in an order of each participant\'s own', () =>
     room.detachParticipant(ws);
     room.reattachParticipant(token, { readyState: 1 });
     assert.deepStrictEqual(room.getPublicQuestion(alice.id), before);
+  });
+
+  it('forgets the order of a participant who is gone for good, but not of one who only dropped', () => {
+    const { room, participants: [alice, bob, carol] } = choiceRoom(['Alice', 'Bob', 'Carol']);
+    for (const p of [alice, bob, carol]) room.getPublicQuestion(p.id);
+    assert.strictEqual(room.optionOrders.size, 3);
+    const [aliceWs, bobWs, carolWs] = [...room.participants.keys()];
+
+    room.detachParticipant(aliceWs);
+    assert.ok(room.optionOrders.has(alice.id));
+    room.purgeParticipant(alice.id); // kicked, expired, or evicted by the cap
+    assert.ok(!room.optionOrders.has(alice.id));
+
+    room.removeParticipant(bobWs);
+    assert.ok(!room.optionOrders.has(bob.id));
+
+    room.detachParticipant(carolWs);
+    room.sweepDetached(Date.now() + 24 * 60 * 60 * 1000);
+    assert.strictEqual(room.optionOrders.size, 0);
+  });
+
+  it('does not grow with a loop of joins that each drop, during one question', () => {
+    const { room } = choiceRoom(['Alice']);
+    for (let i = 0; i < 500; i++) {
+      const ws = { readyState: 1 };
+      const p = room.addParticipant(ws, `Visitor ${i}`);
+      room.getPublicQuestion(p.id); // the question is sent on joining
+      room.detachParticipant(ws);
+    }
+    // At most one order per participant the room still knows: Alice and the
+    // detached ones within the cap.
+    assert.ok(room.optionOrders.size <= 1 + room.detachedCap(), `${room.optionOrders.size} orders`);
   });
 
   it('applies to practice games, whose quiz is frozen and shared', () => {
@@ -2464,7 +2500,7 @@ describe('Ordering questions', () => {
 /* Guards that a validated quiz and a well-behaved server never reach. They are
    tested by putting a room into the state each guard is for. */
 describe('Room: defensive guards', () => {
-  const mcQuestion = { type: 'multiple-choice', randomOrder: false, text: 'Q', options: ['A', 'B'], correctIndices: [0], timeLimit: 5 };
+  const mcQuestion = { type: 'multiple-choice', text: 'Q', options: ['A', 'B'], correctIndices: [0], timeLimit: 5 };
 
   it('removeParticipant of a socket it does not know returns null', () => {
     const room = new Room('ABC123', 'token', { title: 'Test', questions: [] });

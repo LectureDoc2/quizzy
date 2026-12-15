@@ -14,12 +14,12 @@ import { loopbackHost } from '../loopback.js';
 const QUIZZES = {
   geo: {
     title: 'Geo <b>graphy</b>',
-    questions: [{ type: 'multiple-choice', randomOrder: false, text: 'Capital?', options: ['Bonn', 'Berlin'], correctIndices: [1] }]
+    questions: [{ type: 'multiple-choice', text: 'Capital?', options: ['Bonn', 'Berlin'], correctIndices: [1] }]
   },
   net: {
     title: 'Networks',
     questions: [
-      { type: 'multiple-choice', randomOrder: false, text: 'Pick TCP', options: ['TCP', 'UDP'], correctIndices: [0] },
+      { type: 'multiple-choice', text: 'Pick TCP', options: ['TCP', 'UDP'], correctIndices: [0] },
       { type: 'estimation', text: 'Bits in an IPv6 address?', correctAnswer: 128 }
     ]
   },

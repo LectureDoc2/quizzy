@@ -22,9 +22,10 @@
  *   - a misspelt property (`hints`, `correctIndex`), which the validator
  *     ignores like any property it does not know;
  *   - the correct answer nearly always on the same position, in questions
- *     whose options keep their order (`randomOrder: false`);
+ *     whose options keep their order (no `randomOrder: true`);
  *   - an option that refers to the others by position ("all of the above")
- *     in a question whose options each student sees in another order;
+ *     in a question whose options each student sees in another order
+ *     (`randomOrder: true`);
  *   - multiple choice where every question has exactly one correct option;
  *   - a note "several answers possible" on only some questions, or a question
  *     that asks for "the two", which tell students how many options are
@@ -99,7 +100,6 @@ const ALIASES = {
   randomize: ['randomOrder'],
   randomise: ['randomOrder'],
   random: ['randomOrder'],
-  keeporder: ['randomOrder'],
   band: ['bands'],
   tolerance: ['bands'],
   tolerances: ['bands'],
@@ -426,8 +426,9 @@ function chiSquareCritical(df) {
 /**
  * Whether the correct options of the single-answer questions sit on some
  * positions far more often than chance would put them there. Only questions
- * that keep their order count: the others are shown to each student in an
- * order of their own, so where the author put the correct option says nothing.
+ * that keep their order count: those with `randomOrder: true` are shown to
+ * each student in an order of their own, so where the author put the correct
+ * option says nothing.
  *
  * A question with n options puts its correct answer on each position with
  * probability 1/n, so the expected count of a position is the sum of 1/n over
@@ -439,7 +440,7 @@ function chiSquareCritical(df) {
 function positionBias(quiz) {
   const singles = multipleChoice(quiz)
     .map(({ question }) => question)
-    .filter((question) => question.randomOrder === false && new Set(question.correctIndices).size === 1);
+    .filter((question) => question.randomOrder !== true && new Set(question.correctIndices).size === 1);
   if (singles.length < MIN_QUESTIONS_FOR_PATTERNS) return [];
 
   const positions = Math.max(...singles.map((question) => question.options.length));
@@ -465,9 +466,10 @@ function positionBias(quiz) {
   const spread = observed.map((count, p) => `option ${p + 1}: ${count}×`).join(', ');
   return [
     `In the ${singles.length} multiple-choice questions with one correct option that keep their ` +
-    `order ("randomOrder": false), the correct ` +
-    `option is spread unevenly (${spread}). Students notice such patterns and guess from them. ` +
-    'Reorder the options of some questions, and adjust correctIndices.',
+    `order, the correct option is spread unevenly (${spread}). Students notice such patterns ` +
+    'and guess from them. Reorder the options of some questions, and adjust correctIndices; ' +
+    'or add "randomOrder": true to questions whose order does not matter, so that every ' +
+    'student sees their options in an order of their own.',
   ];
 }
 
@@ -483,21 +485,25 @@ const REFERS_TO_POSITIONS = new RegExp([
   String.raw`\b(?:antworten?|optionen?) [A-Z1-9] (?:und|oder) [A-Z1-9]\b`,
 ].join('|'), 'i');
 
+/** An option as a student reads it: without markup, with &nbsp; as a space. */
+const readableText = (html) => plainText(html.replace(/&nbsp;/gi, ' '));
+
 /**
  * An option that points at the others by position or letter, in a question
- * whose options each student sees in an order of their own: "all of the
- * above" may then stand at the top.
+ * whose options each student sees in an order of their own (`randomOrder:
+ * true`): "all of the above" may then stand at the top. Matched against the
+ * text without its markup, so that "<b>All</b> of the above" is found too.
  */
 function shuffledReferences(quiz) {
   const found = [];
   for (const { question, number } of multipleChoice(quiz)) {
-    if (question.randomOrder === false) continue;
-    const option = question.options.findIndex((text) => REFERS_TO_POSITIONS.test(text));
+    if (question.randomOrder !== true) continue;
+    const option = question.options.findIndex((text) => REFERS_TO_POSITIONS.test(readableText(text)));
     if (option === -1) continue;
     found.push(`question ${number}, option ${option + 1}: refers to other options by where they ` +
-      'stand or by their letter, but every student sees the options in an order of their own, ' +
-      'without letters. Add "randomOrder": false to the question to keep the order as written, ' +
-      'or rephrase the option.');
+      'stand or by their letter, but with "randomOrder": true every student sees the options in ' +
+      'an order of their own, without letters. Remove "randomOrder": true to keep the order as ' +
+      'written, or rephrase the option.');
   }
   return found;
 }

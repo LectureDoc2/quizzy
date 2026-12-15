@@ -20,10 +20,11 @@ A real-time, embeddable quiz application designed for integration with any HTML-
 
 ## Supported Question Types
 
-1. **Multiple Choice**: Students tick the options they think are correct. Each
-   participant sees the options in an order of their own, without letters, so
-   a glance at a neighbour's screen gives nothing away; `"randomOrder": false`
-   keeps the order as written. The control window shows the options as written.
+1. **Multiple Choice**: Students tick the options they think are correct. The
+   options appear as written; with `"randomOrder": true` each participant sees
+   them in an order of their own, without letters, so a glance at a
+   neighbour's screen gives nothing away. The control window always shows the
+   options as written.
 2. **Estimation**: Numeric answers. Without `bands`, rank-based scoring:
    - 1st closest: 100 points
    - 2nd closest: 50 points
@@ -239,7 +240,7 @@ written: a LaTeX command that lost a backslash (JSON reads `\f`, `\b`, `\n`,
 `\r` and `\t` as control characters), a misspelt or misplaced property (which
 the server ignores), the correct answer mostly in the same position (in
 questions that keep their option order), an option such as "all of the above"
-in a question whose options are shuffled,
+in a question with `"randomOrder": true`,
 multiple-choice questions with exactly one correct option throughout, a "several
 answers possible" note on only some questions or a question asking for "the
 two", a quiz of one question type, an estimation question asking for a year,
@@ -323,13 +324,12 @@ the results before the room closes.
   formula, `<` and `&lt;` both work.
 - `options`: Array of 2–26 strings (for multiple-choice), or for ordering 2–10
   distinct strings **in the correct order** — participants get them shuffled.
-  Each at most 5,000 characters, rendered as HTML like `text`. Each participant
-  sees a multiple-choice question's options in an order of their own, unless
-  the question sets `randomOrder`.
-- `randomOrder`: Optional, for multiple-choice: `true` (default) or `false`.
-  `false` shows every participant the options as written, for options whose
-  order carries meaning (`1`, `2`, `4`, `8`; "all of the above"). An error on
-  any other type; ordering items are always shuffled.
+  Each at most 5,000 characters, rendered as HTML like `text`.
+- `randomOrder`: Optional, for multiple-choice: `true` or `false` (default).
+  `true` shows each participant the options in an order of their own, drawn
+  when the question starts and kept for a rejoin. Leave it out where the order
+  carries meaning (`1`, `2`, `4`, `8`; "all of the above"). An error on any
+  other type; ordering items are always shuffled.
 - Inline SVG drawings may appear in `text` and in `options` (so participants can
   pick or order pictures), not in `acceptedAnswers`. A drawing is rendered at
   exactly its `width` and `height` attributes; no stylesheet scales it down, so
@@ -686,8 +686,8 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
   offer to change it. `question` carries
   `type`, `text`, `options` and `timeLimit`, and for a short-answer question `answerLength: { min, max }`
   and `maxLength`, derived from the accepted answers — never the answers themselves. A
-  multiple-choice question's `options` come in an order of this participant's own (as written with
-  `randomOrder: false`), the same again for a rejoin. An ordering
+  multiple-choice question's `options` come as written, or with `randomOrder: true` in an order of
+  this participant's own, the same again for a rejoin. An ordering
   question's `options` are shuffled, the same for everybody in the room and never in the correct
   order
 - `answer_accepted`: The answer arrived while the question was open; `replaced: true` if it replaced

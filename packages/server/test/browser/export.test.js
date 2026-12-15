@@ -15,7 +15,6 @@ const QUIZ = {
   questions: [
     {
       type: 'multiple-choice',
-      randomOrder: false,
       text: 'Which of these are <b>connection-oriented</b>?',
       options: ['TCP', 'UDP', 'SCTP'],
       correctIndices: [0, 2]

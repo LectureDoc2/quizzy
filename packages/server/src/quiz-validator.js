@@ -319,9 +319,10 @@ function checkQuiz(quiz) {
     if (question.ignoreSpacesAround !== undefined && question.type !== 'short-answer') {
       fail(`${at}: ignoreSpacesAround only applies to short-answer questions.`);
     }
-    /* Each participant sees a multiple-choice question's options in an order of
-       their own, unless this says otherwise. Strictly a boolean: a "false"
-       string would shuffle options the author meant to keep in order. The
+    /* With true, each participant sees a multiple-choice question's options in
+       an order of their own; without it, in the order as written. Strictly a
+       boolean: a "true" string would quietly keep the order the author meant to
+       give up. The
        items of an ordering question are always shuffled -- unshuffled, they
        would show the answer. */
     if (question.randomOrder !== undefined) {

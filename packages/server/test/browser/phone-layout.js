@@ -203,7 +203,7 @@ const STATEMENTS = [
   'The configuration guarantees that no request is ever dropped.'
 ];
 
-const LONG_CHOICE = { type: 'multiple-choice', randomOrder: false, text: LONG_TEXT, options: STATEMENTS, correctIndices: [0, 2, 3, 6] };
+const LONG_CHOICE = { type: 'multiple-choice', text: LONG_TEXT, options: STATEMENTS, correctIndices: [0, 2, 3, 6] };
 
 /** A live quiz with every question type, long, and a short one at the end. */
 const LIVE_QUIZ = {
@@ -224,7 +224,7 @@ const LIVE_QUIZ = {
       text: `${LONG_TEXT} ${STATEMENTS.join(' ')} How many requests can be in the system at once?`,
       correctAnswer: 108
     },
-    { type: 'multiple-choice', randomOrder: false, text: 'Which protocol is connection-oriented?', options: ['TCP', 'UDP'], correctIndices: [0] },
+    { type: 'multiple-choice', text: 'Which protocol is connection-oriented?', options: ['TCP', 'UDP'], correctIndices: [0] },
     {
       type: 'estimation',
       text: 'How many milliseconds may a request wait in the queue at most?',

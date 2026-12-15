@@ -401,8 +401,8 @@ describe('validateQuiz: randomOrder', () => {
     assert.strictEqual(validateQuiz(quizWith(mc(false))).valid, true);
   });
 
-  it('refuses anything but a boolean: "false" would shuffle what the author meant to keep', () => {
-    for (const value of ['false', 0, null, 'no']) {
+  it('refuses anything but a boolean: "true" would quietly keep the order as written', () => {
+    for (const value of ['true', 'false', 1, 0, null, 'yes']) {
       assert.deepStrictEqual(validateQuiz(quizWith(mc(value))).errors,
         ['question 1: randomOrder must be true or false.'], String(value));
     }

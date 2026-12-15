@@ -15,7 +15,7 @@ const QUIZ = {
   title: 'Networking Basics',
   secret: 'high-entropy',
   questions: [
-    { type: 'multiple-choice', randomOrder: false, text: 'Pick one', options: ['TCP', 'UDP'], correctIndices: [0] },
+    { type: 'multiple-choice', text: 'Pick one', options: ['TCP', 'UDP'], correctIndices: [0] },
     { type: 'estimation', text: 'Bits in an IPv6 address?', correctAnswer: 128 },
     { type: 'estimation', text: 'Bits in an IPv4 address?', correctAnswer: 32 }
   ]
@@ -263,12 +263,13 @@ describe('Join page (browser, full stack)', () => {
     assert.strictEqual(estimate.detail, 'Your answer: 120');
   });
 
-  it('shows every student the options in an order of their own, and scores what they ticked', async () => {
+  it('shows every student the options in an order of their own with randomOrder: true, and scores what they ticked', async () => {
     const quiz = {
       title: 'Shuffled',
       secret: 'high-entropy',
       questions: [{
         type: 'multiple-choice',
+        randomOrder: true,
         text: 'Which are connection-oriented?',
         options: ['TCP', 'UDP', 'SCTP', 'QUIC', 'ICMP', 'ARP', 'DCCP'],
         correctIndices: [0, 2]

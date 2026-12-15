@@ -15,7 +15,7 @@ import { startStaticServer, launchBrowser, openPage, tokenFor, connectSocket } f
 import { loopbackHost, originFor } from '../loopback.js';
 
 const QUESTIONS = [
-  { type: 'multiple-choice', randomOrder: false, text: 'Pick the transport protocols', options: ['TCP', 'HTTP', 'UDP'], correctIndices: [0, 2] },
+  { type: 'multiple-choice', text: 'Pick the transport protocols', options: ['TCP', 'HTTP', 'UDP'], correctIndices: [0, 2] },
   // Bands: a quiz that records all answers needs them.
   {
     type: 'estimation',

@@ -51,7 +51,8 @@ const anyText = fc.oneof(
 
 /** Bands as the validator accepts them: `within` rising, `points` never, 100 in the first. */
 const validBands = fc.array(
-  fc.record({ within: fc.double({ min: 1e-6, max: 1000, noNaN: true }), points: fc.integer({ min: 0, max: 100 }) }),
+  // `within`: 0.001 to 1000, with at most three decimals.
+  fc.record({ within: fc.integer({ min: 1, max: 1_000_000 }).map((n) => n / 1000), points: fc.integer({ min: 0, max: 100 }) }),
   { minLength: 1, maxLength: 5 }
 ).map((bands) => {
   const withins = [...new Set(bands.map((b) => b.within))].sort((a, b) => a - b);

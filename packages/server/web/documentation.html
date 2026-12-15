@@ -326,6 +326,8 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         <p>
           Leave it out when the order matters: for numbers in sequence, or for an
           option such as “all of the above”, which only makes sense at the end.
+          The check below warns about such options only when they are written
+          in English or German; in any other language, look for them yourself.
         </p>
 
         <h3 id="short-answer">Short answer</h3>
@@ -685,7 +687,8 @@ My name, for the author note: [Prof. Jane Doe]</pre>
             <li>a misspelt or misplaced property, which Quizzy ignores, such as
               <code>hints</code> instead of <code>hint</code>;</li>
             <li>an option such as “all of the above” in a question with
-              <code>"randomOrder": true</code>;</li>
+              <code>"randomOrder": true</code>, if it is written in English or
+              German;</li>
             <li>patterns students can guess from: the correct answer mostly in
               the same position (in questions without
               <code>"randomOrder": true</code>), only one correct option in every

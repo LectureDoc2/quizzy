@@ -428,8 +428,9 @@ about 12 lines of at most about 50 characters each.
 The lecturer will run Quizzy's check on your file. Besides errors, it warns
 about a lost LaTeX backslash, a misspelt property, uneven correct-answer
 positions in questions that keep their option order, an option that refers to
-the others by position in a question with `"randomOrder": true`, multiple
-choice with only one correct option throughout, a note on the number of correct
+the others by position in a question with `"randomOrder": true` (only if it is
+written in English or German: in any other language, find such options
+yourself), multiple choice with only one correct option throughout, a note on the number of correct
 options on only some questions, a quiz of one question type, an estimation
 question that asks for a year, and a hint that contains its answer. Go through
 this list and fix whatever fails:

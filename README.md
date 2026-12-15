@@ -240,7 +240,8 @@ written: a LaTeX command that lost a backslash (JSON reads `\f`, `\b`, `\n`,
 `\r` and `\t` as control characters), a misspelt or misplaced property (which
 the server ignores), the correct answer mostly in the same position (in
 questions that keep their option order), an option such as "all of the above"
-in a question with `"randomOrder": true`,
+in a question with `"randomOrder": true` (recognised in English and German
+wording only),
 multiple-choice questions with exactly one correct option throughout, a "several
 answers possible" note on only some questions or a question asking for "the
 two", a quiz of one question type, an estimation question asking for a year,

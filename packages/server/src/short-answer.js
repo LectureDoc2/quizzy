@@ -128,6 +128,7 @@ const KEYBOARD_SUBSTITUTES = {
   '\u2026': '...'
 };
 const SUBSTITUTED = /[\u2018-\u201F\u2010\u2011\u2013\u2014\u2212\u2026]/g;
+const substitute = (c) => KEYBOARD_SUBSTITUTES[c] ?? c;
 const INVISIBLE = /[\u00AD\u200B-\u200D\u2060\uFEFF]/g;
 
 /**
@@ -141,9 +142,12 @@ const INVISIBLE = /[\u00AD\u200B-\u200D\u2060\uFEFF]/g;
 export function cleanUp(text) {
   return collapseWhitespace(
     String(text)
-      .normalize('NFC')
+      // Removed before composing: an invisible character between a letter
+      // and its accent would otherwise keep the two apart, until the next
+      // time the text is cleaned up.
       .replace(INVISIBLE, '')
-      .replace(SUBSTITUTED, (c) => KEYBOARD_SUBSTITUTES[c] ?? c)
+      .normalize('NFC')
+      .replace(SUBSTITUTED, substitute)
   );
 }
 
@@ -335,7 +339,9 @@ function normalize(text, match, symbols) {
   const cleaned = dropSpacesAround(cleanUp(text), symbols);
   if (match === 'exact') return cleaned;
   return collapseWhitespace(
-    foldUmlauts(cleaned.normalize('NFKC').toLowerCase())
+    // Substituted again: NFKC makes some of what cleanUp() substitutes, a
+    // subscript minus into a minus sign, for example.
+    foldUmlauts(cleaned.normalize('NFKC').replace(SUBSTITUTED, substitute).toLowerCase())
       .normalize('NFD')
       .replace(/\p{M}/gu, '')
       .replace(/[-_/‐-―]/g, ' ')

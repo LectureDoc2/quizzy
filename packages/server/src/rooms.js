@@ -76,8 +76,56 @@ const ESTIMATION_POINTS = [100, 50, 25];
  */
 function equallyClose(a, b, correct) {
   const scale = Math.max(Math.abs(a), Math.abs(b), Math.abs(correct));
-  const gap = Math.abs(Math.abs(a - correct) - Math.abs(b - correct));
-  return gap <= 8 * Number.EPSILON * scale;
+  // Halved near the end of the range, where a distance can be larger than the
+  // largest double: 1e308 - -1e308 is Infinity, and Infinity - Infinity NaN.
+  // Halving a number that large is exact.
+  const k = scale > 2 ** 1000 ? 0.5 : 1;
+  const gap = Math.abs(Math.abs(a * k - correct * k) - Math.abs(b * k - correct * k));
+  return gap <= 8 * Number.EPSILON * scale * k;
+}
+
+/**
+ * Whether `answer` is at most `within` percent off `correct`. Around zero,
+ * where there is no relative error, only an exact answer is. Scores the bands
+ * and counts the estimates within 10 % in the statistics.
+ */
+function isWithin(answer, correct, within) {
+  if (correct === 0) return answer === 0;
+  // The error relative to the correct answer: the difference divided by it,
+  // which is exact to the last digit, so that two answers equally far off
+  // land in the same band. Only a difference of two huge numbers overflows to
+  // Infinity; then the quotient of answer and correct answer says how far off
+  // it is (a quotient that overflows too is simply too far off). Never the
+  // percentage of the correct answer: for a huge one that may overflow as
+  // well, and Infinity <= Infinity would put any answer in the band; for a
+  // tiny one it rounds, and the smallest double has no share smaller than
+  // itself.
+  const difference = Math.abs(answer - correct);
+  const error = Number.isFinite(difference)
+    ? difference / Math.abs(correct)
+    : Math.abs(answer / correct - 1);
+  // The tolerance keeps an answer of exactly 10 % off inside 10 %;
+  // (92.4 - 84) / 84 is 0.10000000000000006 in floating point.
+  return error <= (within / 100) * (1 + 1e-9);
+}
+
+/**
+ * The mean of `sorted`, a non-empty list of finite numbers in ascending order:
+ * never Infinity, which JSON would turn into null, and never outside their
+ * range, which rounding alone can do (0.1 + 0.1 + 0.1 is 0.30000000000000004).
+ */
+function meanOf(sorted) {
+  const n = sorted.length;
+  let mean = sorted.reduce((sum, v) => sum + v, 0) / n;
+  // Only estimates near the largest double get here; each is divided first.
+  if (!Number.isFinite(mean)) mean = sorted.reduce((sum, v) => sum + v / n, 0);
+  return Math.min(sorted[n - 1], Math.max(sorted[0], mean));
+}
+
+/** Halfway between two finite numbers, even when their sum is not finite. */
+function midpoint(a, b) {
+  const sum = a + b;
+  return Number.isFinite(sum) ? sum / 2 : a / 2 + b / 2;
 }
 
 /**
@@ -106,21 +154,7 @@ const PRACTICE_ESTIMATION_BANDS = [
 function estimationBand(answer, correctAnswer, bands = PRACTICE_ESTIMATION_BANDS) {
   const correct = Number(correctAnswer);
   if (!Number.isFinite(correct) || !Number.isFinite(answer)) return null;
-  if (correct === 0) return answer === 0 ? bands[0] : null;
-  // The error relative to the correct answer: the difference divided by it,
-  // which is exact to the last digit, so that two answers equally far off
-  // land in the same band. Only a difference of two huge numbers overflows to
-  // Infinity; then the quotient of answer and correct answer says how far off
-  // it is (a quotient that overflows too is simply too far off). Never the
-  // percentage of the correct answer: for a huge one that may overflow as
-  // well, and Infinity <= Infinity would put any answer in the band.
-  const difference = Math.abs(answer - correct);
-  const error = Number.isFinite(difference)
-    ? difference / Math.abs(correct)
-    : Math.abs(answer / correct - 1);
-  // The tolerance keeps an answer of exactly 10 % off inside the 10 % band;
-  // (92.4 - 84) / 84 is 0.10000000000000006 in floating point.
-  return bands.find((band) => error <= (band.within / 100) * (1 + 1e-9)) ?? null;
+  return bands.find((band) => isWithin(answer, correct, band.within)) ?? null;
 }
 
 /**
@@ -1056,16 +1090,16 @@ class Room {
       stat.correctAnswer = Number.isFinite(correctAnswer) ? correctAnswer : null;
       stat.min = sorted.length ? sorted[0] : null;
       stat.max = sorted.length ? sorted[sorted.length - 1] : null;
-      stat.mean = sorted.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+      stat.mean = sorted.length ? meanOf(sorted) : null;
       stat.median = sorted.length
         ? (sorted.length % 2
           ? sorted[(sorted.length - 1) / 2]
-          : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2)
+          : midpoint(sorted[sorted.length / 2 - 1], sorted[sorted.length / 2]))
         : null;
       // A rough "did they know it" signal: answers within 10% of the truth.
       stat.withinTenPercent = stat.correctAnswer === null
         ? null
-        : values.filter(v => Math.abs(v - stat.correctAnswer) <= Math.abs(stat.correctAnswer) * 0.1).length;
+        : values.filter(v => isWithin(v, stat.correctAnswer, 10)).length;
       // With bands of the author's own, how many estimates each one scored:
       // what the points in the export were given for.
       if (Array.isArray(question.bands)) {
@@ -1278,10 +1312,14 @@ class Room {
             participantId,
             answer: data.answer,
             diff: Math.abs(data.answer - correct),
+            // For two distances that are both larger than the largest double,
+            // and so both Infinity; see equallyClose().
+            halfDiff: Math.abs(data.answer / 2 - correct / 2),
             timestamp: data.timestamp
           });
         }
-        entries.sort((a, b) => a.diff - b.diff);
+        // Infinity - Infinity is NaN, which is falsy.
+        entries.sort((a, b) => (a.diff - b.diff) || (a.halfDiff - b.halfDiff));
 
         // Equally close estimates share a place, and the places after them
         // are skipped, as in sport: two tied for first both score 100, the

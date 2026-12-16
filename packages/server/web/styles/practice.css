@@ -1,0 +1,11 @@
+/*
+ * The practice list's own look. A stylesheet rather than a <style> element,
+ * because the page's Content Security Policy (style-src 'self') refuses
+ * inline style elements.
+ */
+body {
+  background-image: url("/background.png");
+  background-size: cover;
+  font-family: system-ui, sans-serif;
+  position: relative;
+}

@@ -257,6 +257,16 @@ start.
   `connect-src` and `img-src` are restricted to this origin, against
   exfiltration. Also `frame-ancestors 'none'`, `Referrer-Policy: no-referrer` and
   `nosniff`. `test/browser/csp.test.js` checks the policy in a real browser.
+- **`join.html` and `practice.html`** carry the same policy, from the same Caddy
+  header and their own `<meta>` copies. `join.html` renders question text and
+  options with `innerHTML`; that markup is written by whoever opened the room,
+  which needs no account, and the sanitizer it went through is a blocklist, not a
+  boundary. The policy is what stops a sanitizer miss from running code in every
+  participant's browser, or sending their resume token elsewhere. `practice.html`
+  renders no quiz markup itself; there it is defence in depth. The same test file
+  plays a quiz with math and code on both pages under the policy, checks that an
+  injected handler does not run, and keeps the header and the three `<meta>`
+  copies in sync.
 - **`documentation.html`** (the authoring tools): `connect-src 'none'` (§4).
   `tools.html` only redirects there.
 - **No ambient authority.** Quizzy sets no cookies. Every privilege travels as an
@@ -270,9 +280,8 @@ start.
 - **No third-party code in browsers.** Of KaTeX and highlight.js, only the
   stylesheets (and KaTeX's fonts) are served, vendored and from this origin. The
   formulas and highlighting arrive pre-rendered.
-- **Not covered:** `join.html` and `practice.html` render quiz markup but carry
-  no CSP yet (§12). On a deck, the component renders inside the deck's origin,
-  under whatever policy the deck sets.
+- **Not covered:** on a deck, the component renders inside the deck's origin,
+  under whatever policy the deck sets (§12).
 
 ---
 
@@ -444,7 +453,6 @@ feedback is only sent once the question has closed.
 |---|---|---|
 | Anyone can open rooms | Rooms and render capacity can be occupied up to the per-address limits; a flood from many addresses can make room creation answer "busy" (running lectures are unaffected) | Needs lecturer identities: a product decision |
 | Presenter token in the control window's URL | Visible on a shared screen and in history | Designed, not implemented: PRESENTER-TOKEN.md |
-| `join.html`, `practice.html` without CSP | They render quiz markup that whoever opened the room controls; the sanitizer is no boundary | Open. A policy like `control.html`'s should fit, since neither page embeds the component |
 | Child mode is not a hard boundary | A worker exploit that defeats Node's permission model has the backend's (hardened) privileges, including loopback access and read access to the quiz files | Socket mode (DEPLOY.md §11c) closes it |
 | Decks on other origins | The component renders quiz markup under the deck's own policy | Outside Quizzy's control |
 | One process holds every room | A bug in Quizzy's own code can still affect every lecture | Mitigated by validation and the stay-up policy (§8) |

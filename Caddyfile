@@ -70,21 +70,34 @@
 		header @component_versioned Cache-Control "public, max-age=31536000, immutable"
 		header @component_moving Cache-Control "no-cache"
 
-		# The control page holds the presenter token, so it gets a strict CSP.
-		# This is the authoritative copy; control.html carries the same policy in
-		# a <meta> tag so that development and non-Caddy deployments are covered.
+		# Three pages get a strict CSP:
+		#
+		#   control.html   holds the presenter token.
+		#   join.html      renders question text and options for participants.
+		#                  Whoever opens a room writes that markup, and opening a
+		#                  room needs no account; the sanitizer it went through
+		#                  is a blocklist, not a security boundary.
+		#   practice.html  lists the practice quizzes and starts them on
+		#                  join.html. It renders no quiz markup itself, but the
+		#                  same policy fits and costs nothing.
+		#
+		# This is the authoritative copy; each page carries the same policy in a
+		# <meta> tag so that development and non-Caddy deployments are covered.
 		#
 		#   script-src 'self'   blocks inline event handlers (onerror=, onload=),
 		#                       which are the only route from injected markup to
 		#                       code execution -- innerHTML never runs <script>.
-		#   connect-src 'self'  matches ws:/wss: on this origin, so the control
-		#                       WebSocket keeps working while exfiltration to any
-		#                       other host is refused.
+		#   connect-src 'self'  matches ws:/wss: on this origin, so the quiz
+		#                       WebSocket (and practice.html's /api/practice)
+		#                       keeps working while exfiltration to any other
+		#                       host is refused.
 		#   img-src             stays narrow on purpose: an <img> pointing at a
 		#                       foreign host is the cheapest way to leak a token.
-		#                       Add explicit hosts here if a quiz needs them.
+		#                       Add explicit hosts here, and in the three <meta>
+		#                       copies, if a quiz needs them.
 		#   style-src-attr      allows the inline style="..." attributes that
-		#                       lecturer-authored quiz HTML and SVG rely on.
+		#                       KaTeX output and lecturer-authored SVG rely on.
+		#   font-src 'self'     KaTeX's fonts are vendored under /katex/fonts/.
 		#
 		# frame-ancestors is set here rather than in the <meta> tag, where it is
 		# ignored by browsers.
@@ -92,7 +105,8 @@
 		# Deliberately NOT applied to index.html / demo.html: those embed the
 		# ld-quiz web component, which injects a <style> element into its shadow
 		# root and would need style-src 'unsafe-inline'.
-		header /control.html {
+		@strict_csp path /control.html /join.html /practice.html
+		header @strict_csp {
 			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'"
 			Referrer-Policy "no-referrer"
 			X-Content-Type-Options "nosniff"

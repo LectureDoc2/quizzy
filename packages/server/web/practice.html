@@ -3,6 +3,31 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <!--
+          Content Security Policy for the list of practice quizzes.
+
+          The page builds its DOM with textContent and the games themselves run on
+          join.html, so this is defence in depth: the same policy as join.html and
+          control.html, which this page fits without exception. connect-src 'self'
+          covers the request to /api/practice.
+
+          Kept in sync with the header set by the Caddyfile, which is authoritative in
+          production. This copy protects development and any non-Caddy deployment.
+          Note that frame-ancestors is ignored in <meta> and only works as a header.
+        -->
+        <meta http-equiv="Content-Security-Policy" content="
+          default-src 'self';
+          script-src 'self';
+          style-src 'self';
+          style-src-attr 'unsafe-inline';
+          img-src 'self' data:;
+          font-src 'self';
+          connect-src 'self';
+          base-uri 'none';
+          object-src 'none';
+          form-action 'none'"
+        />
+        <meta name="referrer" content="no-referrer" />
         <!-- Texts come from locales/<lang>.json, by key; see js/i18n.js. -->
         <title data-i18n="page.practiceTitle">Quizzy</title>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -10,14 +35,7 @@
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="stylesheet" href="/styles/quiz-ui.css" />
         <link rel="stylesheet" href="/styles/join.css" />
-        <style>
-            body {
-                background-image: url("background.png");
-                background-size: cover;
-                font-family: system-ui, sans-serif;
-                position: relative;
-            }
-        </style>
+        <link rel="stylesheet" href="/styles/practice.css" />
     </head>
     <body>
         <main class="practice">

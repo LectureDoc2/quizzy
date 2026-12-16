@@ -359,13 +359,18 @@ the browser tests use Playwright.
   before it installs.
 - **No install scripts**, except esbuild's (`allowBuilds` in
   `pnpm-workspace.yaml`): a dependency cannot run code merely by being installed.
-- **Nothing younger than a week** (`minimumReleaseAge: 10080`). Hijacked releases
-  are usually found and pulled within days. An update that would need a newer
-  version fails instead of installing it.
+- **Nothing younger than three days** (`minimumReleaseAge: 4320`). Hijacked
+  releases are usually found and pulled within hours to a few days. An update that
+  would need a newer version fails instead of installing it. The delay is no
+  longer because vulnerabilities are now exploited about eight days after
+  publication on average (BSI, *Die Lage der IT-Sicherheit in Deutschland 2026*),
+  and a fix should be installed well before that. A fix that cannot wait three
+  days is listed by exact version under `minimumReleaseAgeExclude` in
+  `pnpm-workspace.yaml`, and removed once it is three days old.
 - **No provenance downgrades** (`trustPolicy: no-downgrade`): a version published
   with weaker evidence of its origin than its predecessors is refused, which is
   what a stolen publish token tends to look like.
-- **Updates arrive as pull requests** (Dependabot, weekly, with the same seven-day
+- **Updates arrive as pull requests** (Dependabot, daily, with the same three-day
   cooldown), so they pass CI like any other change.
 - **CI fails on known advisories** of high or critical severity in production
   dependencies (`pnpm audit --prod --audit-level high`). Exceptions are listed in

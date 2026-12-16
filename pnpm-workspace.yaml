@@ -15,9 +15,15 @@ allowBuilds:
 # Supply chain. A hijacked release of a dependency runs with the privileges of
 # whatever imports it -- for katex and highlight.js that used to be the API
 # server itself (see SECURITY_ARCHITECTURE.md §10). Hijacked releases are
-# usually found and pulled within days, so nothing younger than a week is
-# installed: an update that resolves to one fails instead.
-minimumReleaseAge: 10080 # minutes
+# usually found and pulled within hours to a few days, so nothing younger than
+# three days is installed: an update that resolves to one fails instead.
+# Not longer, because a published vulnerability is exploited within about eight
+# days on average (BSI, Die Lage der IT-Sicherheit in Deutschland 2026), so
+# waiting longer for fixes costs more than it protects.
+# A security fix that cannot wait three days goes under
+# minimumReleaseAgeExclude, by exact version (e.g. - "express@5.2.3"), and
+# comes out again once that version is three days old.
+minimumReleaseAge: 4320 # minutes
 # Refuse a version published with weaker evidence of where it came from than
 # the versions before it (say, without the provenance attestation they had) --
 # the signature of a stolen publish token.

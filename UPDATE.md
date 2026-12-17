@@ -1,10 +1,7 @@
 # Quizzy — Updating a Production Server
 
-How to keep a Quizzy server up to date that was installed as described in
-[DEPLOY.md](DEPLOY.md): the checkout in `/srv/quizzy`, owned by root and only read by
-the backend; the backend running as `quizzy-backend.service`; Caddy configured from
-the copies in `/etc/caddy`. References like "DEPLOY.md §10a" point into that
-document.
+These steps assume the [production layout](DEPLOY.md) with a root-owned
+checkout in `/srv/quizzy` and Caddy configuration in `/etc/caddy`.
 
 **Restarting the backend ends every running lecture and practice game**, because
 room state lives only in its memory. Restart it when no lecture is running. The
@@ -32,11 +29,19 @@ sudo git log --oneline HEAD..@{u}       # the new commits
 sudo git diff --stat HEAD @{u}          # the files they change
 ```
 
-- Only files under `quizzes/` change → §3 is enough; nothing needs a restart.
-- `Caddyfile` or `caddy/` changes → this section, then §2.
-- Anything else → this section.
+For a limited change, pull once in `/srv/quizzy` with `sudo git pull`
+and apply each relevant step.
 
-Then update, build and restart:
+- **Practice catalog or files it lists** — [reload the catalog](#3-changing-the-practice-quizzes).
+- **Demo files** in `quizzes/demo/` — run `sudo pnpm build`. Caddy serves
+  copies from `dist/app/demo-quizzes/`. If the catalog also lists a changed
+  demo, reload it too.
+- **Caddyfile or TLS snippets** — [update the installed copies](#2-when-the-caddyfile-or-a-tls-snippet-changed).
+- **Repository notes only** — no further action. The AI prompt in
+  `packages/server/web/` is part of the site and needs a build.
+
+For a full application update, use the commands below. Also follow §2 if
+the Caddy configuration changed.
 
 ```bash
 cd /srv/quizzy
@@ -46,17 +51,9 @@ sudo pnpm build
 sudo systemctl restart quizzy-backend
 ```
 
-- **Everything runs as root**, which owns the tree (DEPLOY.md §8). The backend only
-  reads it, so nothing needs to be handed back to `quizzy` afterwards.
-- **`pnpm install`** is cheap when the dependencies did not change, and it is what
-  keeps `node_modules` matching the lockfile when they did.
-- **pnpm itself** needs no update. When the update pins a newer pnpm
-  (`packageManager` in `package.json`), pnpm switches to that version by itself.
-- **`pnpm build`** regenerates `dist/`, which is not committed. After a release of
-  the component this is what publishes its new versioned URL; [PUBLISH.md](PUBLISH.md)
-  §4 describes what happens to the old one.
-- **The restart** loads the new backend code. Caddy needs nothing: it serves `dist/`
-  straight from disk, so the new pages are live as soon as the build finishes.
+The build replaces `dist/`, including [versioned component URLs](PUBLISH.md#4-after-the-publish).
+Caddy serves the new files immediately. Restarting Node loads the backend
+and practice catalog.
 
 Check the result:
 
@@ -81,10 +78,10 @@ sudo diff -r /srv/quizzy/caddy /etc/caddy/caddy
 
 No output means there is nothing to do. Otherwise:
 
-1. Copy both again with the two `cp` lines of DEPLOY.md §10a.
+1. Copy both again with the two `cp` lines in [DEPLOY.md §10a](DEPLOY.md#10a-install-the-caddyfile-and-its-snippets).
 2. If you changed `email` in the installed Caddyfile (DEPLOY.md §10b), make that
    change again.
-3. Validate with the `caddy validate` line for your profile from DEPLOY.md §12.
+3. Validate with the `caddy validate` line for your profile from [DEPLOY.md §12](DEPLOY.md#12-start-and-verify).
 4. Reload:
 
    ```bash
@@ -94,28 +91,22 @@ No output means there is nothing to do. Otherwise:
 A reload leaves the backend and its rooms alone. A configuration Caddy rejects is
 not applied — the running one stays in place, and `sudo journalctl -u caddy -n 20`
 says why. Caddy does close the WebSocket connections it proxies, though, so
-connected participants and presenters reconnect.
+participants reconnect automatically. Refresh the control window if it reports a lost connection.
 
 ---
 
 ## 3. Changing the practice quizzes
 
-The practice catalog (`quizzes/practice.json`, or the file `PRACTICE_CATALOG`
-names) and the quiz files it lists are read when the backend starts and again on
-reload. A reload, unlike a restart, leaves every running lecture alone.
-
-When an update changes nothing but the files in `quizzes/` (§1 tells you), no
-install, build or restart is needed:
+After pulling changes or editing a local [practice catalog](README.md#practice-mode),
+reload the backend. It rereads the catalog and its quiz files without
+interrupting active games.
 
 ```bash
-cd /srv/quizzy
-sudo git pull
 sudo systemctl reload quizzy-backend
 sudo journalctl -u quizzy-backend -n 20 --no-pager   # "Practice catalog …: N quiz(zes) available."
 ```
 
-The log also names every entry that was skipped. Games already in progress finish
-with the quiz they started with.
+Check the log for skipped entries. Active games keep their original quiz.
 
 Change the catalog in the repository and pull it, rather than editing it in
 `/srv/quizzy`: a local edit there can make the next `git pull` fail. To keep a
@@ -127,7 +118,7 @@ under `/home`: the backend unit's `ProtectHome=true` hides that from the backend
 
 ## 4. Changing the configuration
 
-**Backend** — the variables are listed in DEPLOY.md §13. They live in the unit file:
+**Backend** — see [backend settings](DEPLOY.md#13-backend-configuration). They live in the unit file:
 
 ```bash
 sudo systemctl edit --full quizzy-backend    # add or change Environment= lines

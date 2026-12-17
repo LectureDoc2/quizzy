@@ -12,27 +12,9 @@ implementation departs from the original design, the section says so and why.
 
 ## 1. The problem (before this change)
 
-Two independent things broke, and only one of them was the wifi.
-
-**Server** — `handleDisconnect()` called `room.removeParticipant(ws)`, which
-deleted the record outright. Name, score and answer history were gone the
-instant the socket closed.
-
-**Client** — `quiz-client.js` showed "Connection lost. Please refresh the
-page." on `onclose` and did nothing else. A refresh gave a join form, and typing
-the same name created a **new** participant with score 0.
-
-An Eduroam handover kills the *socket*, but the page stays loaded and the
-`QuizClient` instance still holds the participant's identity. The client simply
-refused to use it, and the server-side deletion made that irreversible.
-
-The presenter already survived exactly this failure (`RoomManager.openRoom()`
-is create-or-resume, keyed on `presenterToken`). Participants had no equivalent
-credential, and that asymmetry was the whole bug. In the lecture that prompted
-this note, some students also pressed the **reload button**, so a reload has to
-be covered as well, not just a dropped socket.
-
----
+A Wi-Fi handover closed the socket and immediately deleted the student’s
+name, score and answers. Reloading created a new participant. Students
+needed to resume both after a network interruption and after a reload.
 
 ## 2. The credential
 
@@ -112,9 +94,9 @@ missed all of them:
    before it finished closing.
 
 **Leaderboard:** includes detached participants with their real score, so ranks
-don't jump around while one person reconnects. The board does **not** say who
-is offline, because it goes to every participant. The presenter gets that
-through `get_participants`, whose entries carry `connected`.
+don't jump around while one person reconnects. The board omits connection status.
+Only participants in `complete` mode get the full leaderboard. The
+presenter can request connection status with `get_participants`.
 
 **Counts:** `count`, `participantCount`, `room_status.participantCount` and the
 `totalParticipants` in `answer_count` all stay *connected right now*.
@@ -211,7 +193,7 @@ and checked by a browser test:
 | condition | how it is met |
 |---|---|
 | Sole purpose is keeping the requested service running | The token identifies one participant to the one room they deliberately joined. No analytics, no correlation across rooms. |
-| Written only on the express act, never on a bare page load | Written when `joined` arrives, after the student typed a name and pressed Join. Test: *writes nothing to the device before the student presses Join*. |
+| Written on `joined` | In a lecture this follows Join. Opening a practice link starts a game automatically. Test: *writes nothing to the device before the student presses Join*. |
 | Session-scoped, not persistent | `sessionStorage`, keyed by room, cleared on `game_ended`. Test: one session key, no `localStorage`, no cookie. |
 | Strictly necessary in fact | Without it, a reload costs the student their score in a quiz that may carry bonus points. |
 | Never leaves the page except to our own server | The token is sent only in `rejoin_room`, never in a URL. Test: the token is never in `page.url()`. |
@@ -289,9 +271,9 @@ would be the largest available change for the smallest remaining case.
 | `packages/server/web/js/quiz-client.js` | backoff-with-jitter reconnect; reconnecting banner over a dimmed, inert screen; `sessionStorage` resume; missed-question and lost-answer notices; final states (ended, kicked, superseded, protocol mismatch) never reconnect |
 | `packages/server/web/join.html`, `styles/join.css` | banner and notice elements; the storage sentence under the form |
 | `packages/server/web/js/quiz-control.js`, `styles/control.css` | "N connected · M reconnecting"; reconnecting participants marked on the leaderboard |
-| `packages/server/test/rooms.test.js` | 17 tests: token secrecy, detach/reattach, scoring after a drop, TTL, sweep, cap, hall-wide drop, purge |
-| `packages/server/test/server.test.js` | 13 tests: the protocol over real sockets, including the failure budget, superseding with quota accounting, kick, ended room |
-| `packages/server/test/browser/reconnect.test.js` | 11 end-to-end tests in Chromium through the `/ws` proxy: reconnect mid-question keeping the selection, answered-then-dropped, missed-question notice, reload button, expiry fallback, duplicated tab, kick, nothing stored before Join, presenter view |
+| `packages/server/test/rooms.test.js` | Token secrecy, detach/reattach, scoring after a drop, TTL, sweep, cap, hall-wide drop, purge |
+| `packages/server/test/server.test.js` | The protocol over real sockets, including the failure budget, superseding with quota accounting, kick, ended room |
+| `packages/server/test/browser/reconnect.test.js` | End-to-end tests in Chromium through the `/ws` proxy: reconnect mid-question keeping the selection, answered-then-dropped, missed-question notice, reload button, expiry fallback, duplicated tab, kick, nothing stored before Join, presenter view |
 | `protocol.test.js`, `robustness.test.js`, `browser/harness.js` | `rejoin_room` is version-checked and survives hostile input |
 | `README.md`, `DEPLOY.md`, `ARCHITECTURE.md` | protocol messages, `DETACHED_RETENTION_MINUTES`, one paragraph on resumable participants |
 

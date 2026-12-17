@@ -4,16 +4,9 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <!--
-          Content Security Policy for the list of practice quizzes.
-
-          The page builds its DOM with textContent and the games themselves run on
-          join.html, so this is defence in depth: the same policy as join.html and
-          control.html, which this page fits without exception. connect-src 'self'
-          covers the request to /api/practice.
-
-          Kept in sync with the header set by the Caddyfile, which is authoritative in
-          production. This copy protects development and any non-Caddy deployment.
-          Note that frame-ancestors is ignored in <meta> and only works as a header.
+          The list fetches /api/practice. Games run on join.html.
+          Mirror the Caddyfile policy for deployments without Caddy.
+          Only the HTTP header enforces frame-ancestors. See SECURITY_ARCHITECTURE.md §7.
         -->
         <meta http-equiv="Content-Security-Policy" content="
           default-src 'self';

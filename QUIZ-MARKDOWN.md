@@ -1,6 +1,7 @@
 # Quiz Markdown
 
-*Draft specification, 2026-11-05. Nothing in this document is implemented yet.*
+*Draft specification, 2026-11-05. The compiler and migration tools are
+proposals. Use [Quiz JSON](README.md#quiz-json-format) with Quizzy today.*
 
 Quiz Markdown is a source format for quizzes that is easier to write by hand
 than the [Quiz JSON format](README.md#quiz-json-format). A compiler turns it
@@ -177,7 +178,7 @@ timeLimit: 30
   of `---`.
 - One `key: value` per line. Blank lines and lines starting with `#` are
   ignored.
-- It is valid YAML, but the compiler reads only this flat form, and it takes a
+- The syntax resembles flat YAML. The compiler takes a
   value's type from the key, not from YAML's guessing: `title: 1.10` is the
   string `"1.10"`, not the number 1.1. Nested values, lists, multi-line strings
   and anchors are errors.
@@ -237,7 +238,7 @@ that is not of this form ends the options.
 
 | Option | Questions | Value | JSON |
 |---|---|---|---|
-| `timeLimit` | all | seconds (a non-negative number), or `none` | `timeLimit`; `none` leaves it out, so the presenter ends the question — also overriding a default from the front matter |
+| `timeLimit` | all | 0 to 3,600 seconds, or `none` | `none` overrides the default by omitting `timeLimit`. Both 0 and omission disable the timer. The question still closes when everyone connected has answered. |
 | `match` | short-answer | `fuzzy`, `strict` or `exact` | `match` |
 | `ignoreSpacesAround` | short-answer | the symbols, written together (`>=`) | `ignoreSpacesAround` |
 | `answer` | estimation (required) | a number | `correctAnswer` |
@@ -506,7 +507,7 @@ Some of the compiler's own messages:
 
 ---
 
-## 11. Tools
+## 11. Proposed tools
 
 - **`node tools/compile-quiz.js <file.quiz.md> [more …] [--check]`** writes the
   `.json` next to each source. `--check` compiles and validates without writing,
@@ -561,22 +562,31 @@ the JSON file:
   rest of the code would then be read as Markdown.
 - A fenced block inside `text` becomes a fenced block on lines of its own.
 
-**Acceptance test.** For each of the ten quizzes under `quizzes/`, converting,
-compiling and validating succeeds, and every question produces equivalent HTML
-after the server's pipeline (`prepareQuiz`) to the original. The only accepted
-differences are `<p>` wrappers around texts made of several blocks, whitespace
-between block elements, and characters escaped as entities (`<<` inside a code
-span becomes `&lt;&lt;`).
+**Acceptance test.** For each quiz under [quizzes/](quizzes/) that the
+draft can represent, convert it, compile it and validate the JSON. Compare
+the rendered questions and options after `prepareQuiz`. Allow only paragraph
+wrappers around multi-block text, whitespace between blocks and equivalent
+HTML entities. Check scoring and settings separately. Identical HTML alone
+cannot show whether the conversion preserved them.
+
+**Migration gaps.** The current draft cannot round-trip every quiz in the
+repository. For example, [the programming demo](quizzes/demo/programming-quiz.en.json)
+uses both shuffled options and a question with no correct option. The
+[exam](quizzes/demo/algorithms-exam-quiz.en.json) requires estimation bands.
+The mapping in §9 omits `randomOrder`, `bands`, `author`, `description`,
+`hint` and `comment`. Section 8.1 also rules out `correctIndices: []`.
 
 ---
 
 ## 14. Open questions
 
-1. **Default `timeLimit` in the front matter.** All 230 questions in `quizzes/`
-   set a time limit, 30 seconds most often (66 of them). The default is the one
-   feature JSON does not have. Keep it?
+1. **Default `timeLimit`.** Should the front matter set a default for all
+   questions, or should each question specify its own limit?
 2. **Headings between questions.** They are an error under §4. Allowing them as
    section markers for the author, dropped from the JSON, would help with long
    quizzes, and would be a backward-compatible change later.
 3. **Converting `\(…\)` to `$…$` in the migration tool.** That would be more
    readable, but the round trip would no longer carry math over byte for byte.
+4. **Migration coverage.** How should the format preserve the fields and
+   empty selection listed in §13? Until that is settled, how should the
+   converter report quizzes it cannot represent?

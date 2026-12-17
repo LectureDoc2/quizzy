@@ -432,39 +432,20 @@ GET /api/config
 }
 ```
 
-Paths are relative to the URL used to reach the endpoint, so nothing has to know
-the public origin — which, behind a reverse proxy, it generally does not. Each
-can be overridden with an environment variable (`PUBLIC_WS_PATH`,
-`PUBLIC_JOIN_PATH`, `PUBLIC_CONTROL_PATH`, `PUBLIC_KATEX_CSS_PATH`,
-`PUBLIC_HIGHLIGHT_CSS_PATH`) or with absolute URLs, which is what lets the quiz
-server live under a path prefix rather than owning a domain root.
-
-Every key listed above is **required**. A component that does not find one of
-them refuses to start rather than falling back to a hardcoded layout: a silently
-wrong path is the failure mode this endpoint exists to remove.
+The component requests `/api/config` at the server origin. It requires a
+compatible `protocolVersion` and five nonempty strings, `ws`, `join`, `control`,
+`katexCss` and `highlightCss`. It resolves these against the server base URL.
+`serverVersion` identifies the release. `maxQuizSize` lets the component check
+the size of the whole `create_room` message before sending it.
+See [backend configuration](DEPLOY.md#13-backend-configuration) for path overrides.
 
 ### Protocol versioning
 
-The component and the server ship on different schedules: a slide deck pins a
-bundled copy and is re-published when its author feels like it, and an
-institutional quiz server is updated when its administrator feels like it.
-`PROTOCOL_VERSION` (see `packages/ld-quiz/src/protocol.js`) is what keeps a stale
-pairing from failing obscurely.
-
-- Clients send `protocolVersion` on `create_room`, `join_room`,
-  `control_connect` and `room_status`.
-- A server that does not speak the announced version replies with
-  `{ "type": "error", "code": "protocol_mismatch", "message": ... }` naming both
-  versions, and closes the socket. It does not count against the abuse limits: a
-  stale deployment is not a prober.
-- A **missing** `protocolVersion` is a mismatch like any other. Defaulting it
-  away would only mean that the first real incompatibility surfaces as a
-  confusing runtime failure instead of as this error.
-
-The version describes the wire format, not the release, and is deliberately
-decoupled from the package version so that a UI-only release does not invalidate
-every embedded copy in the wild. Optional fields and new message types that an
-older peer can ignore, such as the consent fields below, do not bump it.
+[PROTOCOL_VERSION](packages/ld-quiz/src/protocol.js) tracks wire compatibility
+independently of package releases. Optional fields that older peers can ignore
+don't change it. If a handshake omits the version or sends an incompatible one,
+the server replies with an error code of `protocol_mismatch` and closes the
+socket. This doesn't count against the failure limit.
 
 ### WebSocket Messages
 
@@ -475,10 +456,15 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
 [Protocol versioning](#protocol-versioning).
 
 **Presenter → Server:**
-- `create_room`: Create a new quiz room
-  - `protocolVersion`: The wire-format version the client speaks
-  - `presenterToken`: SHA-256 hash of the quiz data or password
-  - `quiz`: The quiz object (rendered server-side)
+- `create_room`: Open a room or resume an unfinished one
+  - `presenterToken`: [SHA-256 of the normalized presenter name, a NUL and the serialized quiz](PRESENTER-TOKEN.md#1-what-the-token-is-and-why-it-matters)
+  - `presenterName`: Optional session label for the export
+  - `quiz`: The decrypted quiz object
+- `control_connect`: Attach the control window with both `roomId` and `presenterToken`
+- `get_participants`: Request the participant list
+- `kick_participant`: Remove the participant identified by `participantId`
+- `export_results`: Request the current statistics
+- `end_game`: End the quiz immediately
 - `start_game`: Begin the quiz
 - `end_question`: End the current question and show results
 - `next_question`: Advance to the next question or end the game
@@ -489,11 +475,9 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
   - `answer`: Any spelling of the answer, as listed in `question_results`
   - `accepted`: Optional, default `true`; `false` takes an earlier acceptance back. Answers the server
     matched itself cannot be counted as wrong this way
-- `control_connect`: Connect to a room as presenter
-  - With `roomId`: join the control channel for that room
-  - Without `roomId`: receive a `sessions_list` of all rooms for this presenter
 
 **Participant → Server:**
+- `room_status`: Check a live room by `roomId` before joining
 - `join_room`: Join a room with a name
   - `roomId`: Room to join
   - `name`: Participant display name
@@ -518,23 +502,21 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
   - `quizId`: A catalog `id`
 - `practice_next`: In a practice game, skip the rest of the results countdown
 
-**Server → Presenter (`ld-quiz` component):**
-- `room_created`: Room was created; includes `roomId`, `quizTitle`, `totalQuestions`
+**Server → Presenter (component and control window):**
+- `room_created`: Reply to `create_room`. Includes `roomId`, `quizTitle`, `totalQuestions`,
+  `resumed`, `state`, `currentQuestionIndex`, `participantCount` and `warnings`
 - `participant_joined` / `participant_left`: Lobby participant count updates. `count` is
   the number connected right now; `reconnecting` is the number whose connection dropped
   and who may still come back. `participant_left` carries `detached: true` for a dropped
   connection, `participant_joined` carries `rejoined: true` for a return.
 
-**Server → Control Window (`quiz-control.js`):**
 - `control_connected`: Initial state after connecting; includes `roomId`, `state`, `quizTitle`, `totalQuestions`, `currentQuestionIndex`, `question`, `participantCount`, `reconnectingCount`, `leaderboard`, and `options` — the quiz's `recordResults`, `leaderboard` and `showCorrectAnswers` as the room applies them
-- `sessions_list`: List of active sessions when no `roomId` was provided
 - `game_started`: Quiz started; includes `questionIndex` and `question`
 - `question_started`: Next question is active; includes `questionIndex` and `question`
 - `question_results`: Question ended; includes `questionIndex`, `answers`, and `leaderboard`. Sent
   again after `accept_answer`; an answer the presenter accepted carries `acceptedByPresenter: true`
 - `answer_count`: Live count of submitted answers during a question. A changed answer does not
   change the count, and sends none
-- `participant_joined` / `participant_left`: Participant count updates, as above
 - `participants_list`: Reply to `get_participants`; each entry has `id`, `name`, `score` and `connected`.
   A quiz with `"recordResults": "all"` also lists those who are gone for good but left answers
   (`left: true`) and those the presenter removed (`removed: true`)
@@ -546,6 +528,7 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
   `{ questionIndex, answer, points, acceptedByPresenter? }`; `null` otherwise
 
 **Server → Participant (`quiz-client.js`):**
+- `kicked`: The presenter removed this participant. The socket closes.
 - `room_status`: Reply to `room_status`; includes `state`, `quizTitle`, `totalQuestions`,
   `currentQuestionIndex`, `participantCount`, `recordsNamedResults` (whether to offer consent) and
   `recordResults` (`all`: say that name and answers are recorded)
@@ -591,9 +574,6 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
 A practice game answers `start_practice` with `joined` (plus `practice: true` and
 `practiceQuizId`) and then the first `question`; `rejoined` carries the same two fields.
 An unknown quiz id is refused with an `error` whose `code` is `practice_unavailable`.
-
-**Server → Broadcast:**
-- `game_ended`: Sent to all connected clients when the quiz ends
 
 **Server → Any Client:**
 - `error`: Error message from the server

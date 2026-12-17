@@ -112,7 +112,7 @@ describe('Results export (browser, full stack)', () => {
     presenter.sendJson({ type: 'next_question' }); // ends the quiz
     await presenter.take('game_ended');
     await page.waitForFunction(
-      () => document.getElementById('export-panel').style.display === 'block'
+      () => document.getElementById('export-panel').hidden === false
     );
 
     const csv = await copyCsv(page);
@@ -197,7 +197,7 @@ describe('Results export (browser, full stack)', () => {
     presenter.sendJson({ type: 'next_question' }); // ends the quiz
     await presenter.take('game_ended');
     await page.waitForFunction(
-      () => document.getElementById('export-panel').style.display === 'block'
+      () => document.getElementById('export-panel').hidden === false
     );
 
     const csv = await copyCsv(page);
@@ -255,7 +255,7 @@ describe('Results export (browser, full stack)', () => {
     presenter.sendJson({ type: 'next_question' }); // ends the quiz
     await presenter.take('game_ended');
     await page.waitForFunction(
-      () => document.getElementById('export-panel').style.display === 'block'
+      () => document.getElementById('export-panel').hidden === false
     );
 
     const csv = await copyCsv(page);
@@ -312,7 +312,7 @@ describe('Results export (browser, full stack)', () => {
     presenter.sendJson({ type: 'next_question' }); // ends the quiz
     await presenter.take('game_ended');
     await page.waitForFunction(
-      () => document.getElementById('export-panel').style.display === 'block'
+      () => document.getElementById('export-panel').hidden === false
     );
 
     const hint = await page.evaluate(() => document.getElementById('export-hint').textContent);
@@ -412,7 +412,7 @@ describe('Results export (browser, full stack)', () => {
     presenter.sendJson({ type: 'next_question' }); // ends the quiz
     await presenter.take('game_ended');
     await page.waitForFunction(
-      () => document.getElementById('export-panel').style.display === 'block'
+      () => document.getElementById('export-panel').hidden === false
     );
 
     const hint = await page.evaluate(() => document.getElementById('export-hint').textContent);

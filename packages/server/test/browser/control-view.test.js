@@ -520,7 +520,7 @@ describe('Control view rendering (browser)', () => {
           participants: [{ id: 'p1', name: 'Alice', score: 0, connected: true }]
         }));
         assert.strictEqual(
-          await page.evaluate(() => document.getElementById('participants-panel').style.display), 'none');
+          await page.evaluate(() => document.getElementById('participants-panel').hidden), true);
       }
     });
 

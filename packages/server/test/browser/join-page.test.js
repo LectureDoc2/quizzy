@@ -536,7 +536,7 @@ describe('Join page (browser, full stack)', () => {
     assert.strictEqual(await page.getAttribute('#name', 'maxlength'), null);
     await page.fill('#name', 'e\u0301'.repeat(NAME_MAX_LENGTH + 1));
     await page.click('#join-btn');
-    await page.waitForFunction(() => document.getElementById('name-error')?.style.display === 'block');
+    await page.waitForFunction(() => document.getElementById('name-error')?.hidden === false);
     assert.match(await page.textContent('#name-error'), new RegExp(String(NAME_MAX_LENGTH)));
     const longest = 'e\u0301'.repeat(NAME_MAX_LENGTH);
     await page.fill('#name', longest);
@@ -647,7 +647,7 @@ describe('Join page (browser, full stack)', () => {
     await page.waitForFunction(
       () => {
         const el = document.getElementById('name-error');
-        return el && el.style.display === 'block' && el.textContent.length > 0;
+        return el && !el.hidden && el.textContent.length > 0;
       },
       { timeout: 3000 }
     );

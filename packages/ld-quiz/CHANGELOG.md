@@ -20,6 +20,10 @@ field; `PROTOCOL_VERSION` is unchanged, as servers ignore fields they do not kno
   The component's stylesheet lost rules no element used (`.quiz-question*`,
   `.quiz-option*`, `.quiz-timer`, `.quiz-leaderboard*`, `.quiz-btn-success`,
   `.quiz-btn-danger`, `.quiz-file-btn`), and its shadow is the pages' lighter one.
+- **The login of an encrypted quiz uses the same name field as the preview.**
+  The hint about reattaching sits under the name field rather than below the
+  form, and a name that is too short gets the component's own message instead
+  of the browser's.
 - **The lobby's join URL is a link, and the room code copies on click.** The
   address under the QR code opens the join page in a new tab, so the
   presenter's page (and its room) stays where it is. Clicking the room code,

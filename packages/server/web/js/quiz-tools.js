@@ -69,6 +69,12 @@ async function copyAndSay(text, output, refusal) {
 
 const readAsText = (file) => file.text();
 
+/** Why the lower box of the code or the formula tool cannot be read back. */
+function notAsAQuizFileWrites(...mistakes) {
+  return 'This is not text as a quiz file writes it. Look for\n' +
+    mistakes.map((mistake) => `  - ${mistake}`).join(',\n') + '.';
+}
+
 /** `analysis-quiz.de.json` -> `analysis-quiz.de.encrypted.txt`, as in quizzes/. */
 function encryptedName(fileName) {
   return fileName.replace(/\.json$/i, '') + '.encrypted.txt';
@@ -272,14 +278,11 @@ function decodeEncoded() {
   try {
     decoded = decodeCodeBlock(encoded);
   } catch {
-    renderMessage(
-      output,
-      'error',
-      'This is not text as a quiz file writes it. Look for\n' +
-        '  - a double quote without a backslash before it (write \\"),\n' +
-        '  - a single backslash (write \\\\, or \\n for a line break),\n' +
-        '  - a real line break (write \\n).',
-    );
+    renderMessage(output, 'error', notAsAQuizFileWrites(
+      'a double quote without a backslash before it (write \\")',
+      'a single backslash (write \\\\, or \\n for a line break)',
+      'a real line break (write \\n)',
+    ));
     return;
   }
 
@@ -349,13 +352,10 @@ function decodeFormulas() {
   try {
     decoded = decodeText(encoded);
   } catch {
-    renderMessage(
-      output,
-      'error',
-      'This is not text as a quiz file writes it. Look for\n' +
-        '  - a double quote without a backslash before it (write \\"),\n' +
-        '  - a real line break (write \\n).',
-    );
+    renderMessage(output, 'error', notAsAQuizFileWrites(
+      'a double quote without a backslash before it (write \\")',
+      'a real line break (write \\n)',
+    ));
     return;
   }
 

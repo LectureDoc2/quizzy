@@ -85,18 +85,11 @@ presenter's own machine.
 
 ## 3. Authentication and authorization
 
-There are no accounts. Three things stand in for them.
-
-**The presenter token** is a bearer credential: whoever presents it controls the
-room. The component derives it in the presenter's browser as
-`SHA-256(normalize(presenterName) ‖ NUL ‖ JSON.stringify(quiz))`, so *the quiz
-file is the secret*, and the name only keeps two lecturers who share a quiz file
-from sharing a session. The server never sees the name, only the hash, and
-compares by equality; `create_room` refuses tokens shorter than 32 characters.
-Because the token is a function of the quiz, a reconnecting deck resumes its
-room by simply sending `create_room` again. Details, and the planned move of
-the token from the control window's URL into an HttpOnly cookie:
-[PRESENTER-TOKEN.md](PRESENTER-TOKEN.md).
+Quizzy has no accounts. The [presenter token](PRESENTER-TOKEN.md#1-what-the-token-is-and-why-it-matters)
+lets a deck resume an unfinished room. The control window must provide both
+the room ID and token. The component also sends `presenterName` as a separate
+export label. The server cleans it and keeps up to 80 UTF-16 code units.
+The name alone grants no access.
 
 **Resume tokens** let a participant whose connection dropped return to their
 seat: 32 random bytes, handed out once in `joined`, never broadcast or logged,
@@ -128,18 +121,10 @@ password strength is the whole defense. The iteration count lives in one module
 (`quiz-encryption.js`) imported by both front ends, so that the browser path
 cannot quietly produce cheaper files than the CLI.
 
-The quiz's **`secret`** field does two jobs. Without it, a participant could
-rebuild the quiz JSON from what the projector showed, compute the presenter
-token, and hold it for every future session of that quiz. And for an encrypted
-quiz, it stops an attacker from recognising a correct password guess by
-regenerating the plaintext. `quiz-secret-advice.js` checks for one (128 bits is
-the target) in both the CLI and the tools on the documentation page.
-
-**Authoring runs in the author's browser.** The tools on `/documentation.html`
-validate, encrypt and generate secrets locally, and the page carries
-`connect-src 'none'`, so "nothing is
-uploaded" is enforced by the browser. There is deliberately no server route that
-accepts a password (see ARCHITECTURE.md, "Authoring runs in the browser").
+A random `secret` makes the quiz JSON hard to reconstruct from projected
+questions. It cannot protect a published plain file or compensate for a weak
+password. Both [authoring tools](ARCHITECTURE.md#authoring-runs-in-the-browser-not-on-the-server)
+and CLI check for missing, short or placeholder secrets.
 
 The API server necessarily receives the plaintext quiz at `create_room` and keeps
 it in memory for the room's lifetime. Practice catalog entries drop their
@@ -250,23 +235,16 @@ start.
 
 ## 7. Browser-side defenses
 
-- **`control.html`** holds the presenter token, so it gets the strictest policy.
-  Caddy sends the authoritative copy; the page repeats it in a `<meta>` tag for
-  non-Caddy setups. `script-src 'self'` neutralises inline event handlers, the
-  only route from injected markup to code execution via `innerHTML`.
-  `connect-src` and `img-src` are restricted to this origin, against
-  exfiltration. Also `frame-ancestors 'none'`, `Referrer-Policy: no-referrer` and
-  `nosniff`. `test/browser/csp.test.js` checks the policy in a real browser.
-- **`join.html` and `practice.html`** carry the same policy, from the same Caddy
-  header and their own `<meta>` copies. `join.html` renders question text and
-  options with `innerHTML`; that markup is written by whoever opened the room,
-  which needs no account, and the sanitizer it went through is a blocklist, not a
-  boundary. The policy is what stops a sanitizer miss from running code in every
-  participant's browser, or sending their resume token elsewhere. `practice.html`
-  renders no quiz markup itself; there it is defence in depth. The same test file
-  plays a quiz with math and code on both pages under the policy, checks that an
-  injected handler does not run, and keeps the header and the three `<meta>`
-  copies in sync.
+- **Control, join and practice pages** share one [Caddy policy](Caddyfile).
+  Each page repeats the content restrictions in a meta tag. Scripts and
+  connections are limited to the same origin. Images can also use data URLs.
+  The pages set a no-referrer policy.
+  Inline style attributes support KaTeX and SVG. Caddy adds
+  `frame-ancestors 'none'` and `nosniff`. See the [browser tests](packages/server/test/browser/csp.test.js).
+- **Quiz markup** reaches `innerHTML` on both the join and control pages.
+  The sanitizer uses a blocklist, so the policy also blocks inline event
+  handlers. The control view inserts participant names and answers as text.
+  The practice list displays no quiz markup.
 - **`documentation.html`** (the authoring tools): `connect-src 'none'` (§4).
   `tools.html` only redirects there.
 - **No ambient authority.** Quizzy sets no cookies. Every privilege travels as an
@@ -277,9 +255,8 @@ start.
 - **CORS:** static files are `Access-Control-Allow-Origin: *`, because decks on
   other origins load the component and stylesheets. The API is GET-only and
   restricted by `ALLOWED_ORIGINS`.
-- **No third-party code in browsers.** Of KaTeX and highlight.js, only the
-  stylesheets (and KaTeX's fonts) are served, vendored and from this origin. The
-  formulas and highlighting arrive pre-rendered.
+- **Rendering** runs in a worker. Browsers load stylesheets and fonts for
+  math and code. The component bundle includes libcrypto and qrcode-generator.
 - **Not covered:** on a deck, the component renders inside the deck's origin,
   under whatever policy the deck sets (§12).
 
@@ -324,16 +301,11 @@ terminates TLS and serves every static file; the API server serves `/api/*` and
 may one day be compromised**, through a dependency or a bug of our own. The
 setup therefore limits what a compromised API server can do:
 
-- **It cannot change the code or the site.** The checkout is owned by root and
-  the service has no writable path at all; it needs none, because it persists
-  nothing. A backend that could write to `/srv/quizzy` could make a compromise
-  survive restarts. Worse, it could change `dist/app`, which Caddy serves to every
-  participant, and so turn one compromised process into code running in every
-  browser that visits.
-- **It cannot reach anything but Caddy.** `IPAddressAllow=localhost` with
-  `IPAddressDeny=any`: no outbound connections, no second stage, no pivot into
-  the campus network, no exfiltration over the network. Off-host connections to
-  the backend's port are dropped as well, even if the firewall is misconfigured.
+- **Read-only checkout.** Root owns the checkout, including the pages Caddy
+  serves. The [backend unit](DEPLOY.md#11a-backend-service) gives the service
+  a writable state directory for optional practice totals.
+- **Loopback traffic.** The default unit combines `IPAddressAllow=localhost`
+  and `IPAddressDeny=any`. Other local services may still be reachable.
 - **It cannot reconfigure Caddy.** On its default `localhost:2019`, Caddy's admin
   API accepts a whole new configuration from any local process. Through it, a
   compromised backend could serve its own pages, or expose any file and
@@ -398,28 +370,22 @@ KaTeX's stylesheet and fonts and highlight.js's stylesheet are **vendored** in
 
 ## 11. Data protection
 
-Nothing about a participant is written to disk: rooms, participants, answers
-and scores exist only in the API server's memory, and a restart discards them.
-The one file output, the optional practice usage statistics
-(`PRACTICE_STATS_DIR`, `practice-stats.js`), holds only totals per quiz and day.
-It has no addresses, ids, names, times of day or per-game records, so it is
-anonymous data; see DEPLOY.md §13a. A participant's data
-outlives their connection by `DETACHED_RETENTION_MINUTES`, and a finished room's
-results by `ENDED_ROOM_RETENTION_MINUTES`, so that it can still be exported. The
-participant's browser keeps only a random resume key, per tab, in
-`sessionStorage`. What to put in the privacy notice: DEPLOY.md §13a. Why the
-planned presenter cookie needs no consent banner: PRESENTER-TOKEN.md §5.
+The backend holds room state in RAM. A restart discards it.
+[Practice statistics](README.md#usage-statistics) optionally persist daily
+totals by quiz and question, including quiz IDs and question excerpts.
+See [retention settings](DEPLOY.md#13a-data-protection).
 
-The post-game export is aggregate, unless the quiz's author opts in to more
-with `recordResults`. A quiz that sets it to `"named"` offers each participant
-an unticked checkbox on the join page; only those who tick it, and do not withdraw before the quiz
-ends, appear in the export, with exactly two fields: name and final score. The
-server freezes that list when the game ends (`Room.snapshotNamedResults()`)
-and sends it to the presenter only from then on. It lives in RAM like
-everything else; it leaves the server only in the CSV the lecturer downloads,
-and from that point the lecturer is responsible for the file. Names cannot
-start a spreadsheet formula: the name validator admits only letters, spaces,
-hyphens and apostrophes, starting with a letter, or a matriculation number.
+A student’s tab stores a resume token in `sessionStorage` for both live and
+practice games. The presenter’s browser can store the name as entered in
+`localStorage`. The control URL contains the token and room ID, and the
+component logs that URL to the browser console.
+
+The [export settings](README.md#quiz-json-format) control which individual
+records accompany the summary. With `recordResults: "named"`, the server
+freezes consent at game end and sends names and final scores for those who
+agreed. The control window generates the CSV in the browser. During play,
+`question_results` already sends presenters participant IDs, names and
+answers, even when the export is aggregate.
 
 A quiz that sets `recordResults` to `"all"` is a graded one, and records
 without asking: every participant's name, each answer they gave and the points
@@ -452,7 +418,7 @@ feedback is only sent once the question has closed.
 | Gap | Consequence | Status |
 |---|---|---|
 | Anyone can open rooms | Rooms and render capacity can be occupied up to the per-address limits; a flood from many addresses can make room creation answer "busy" (running lectures are unaffected) | Needs lecturer identities: a product decision |
-| Presenter token in the control window's URL | Visible on a shared screen and in history | Designed, not implemented: PRESENTER-TOKEN.md |
+| Presenter token in the control window's URL | Visible on a shared screen, in history and in the console | [Proposed cookie](PRESENTER-TOKEN.md#3-proposed-change) |
 | Child mode is not a hard boundary | A worker exploit that defeats Node's permission model has the backend's (hardened) privileges, including loopback access and read access to the quiz files | Socket mode (DEPLOY.md §11c) closes it |
 | Decks on other origins | The component renders quiz markup under the deck's own policy | Outside Quizzy's control |
 | One process holds every room | A bug in Quizzy's own code can still affect every lecture | Mitigated by validation and the stay-up policy (§8) |

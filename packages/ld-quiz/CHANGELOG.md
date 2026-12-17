@@ -32,6 +32,12 @@ field; `PROTOCOL_VERSION` is unchanged, as servers ignore fields they do not kno
   Missing estimation bands in a quiz that records all answers now fail
   validation.
 
+### Fixed
+
+- **The lobby shows the quiz title as text.** It inserted the title as markup,
+  while the preview and the upload escaped it, so a title such as
+  `Lists <ul> and <ol>` lost its tags and could change the lobby's layout.
+
 ## 1.0.1 — 2026-08-23
 
 No change to the element, its attributes, or the wire protocol. A deck pinned to

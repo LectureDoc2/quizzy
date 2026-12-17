@@ -2,29 +2,19 @@
 
 ## Terminology
 
-Used precisely everywhere in this repository. "Host" and "server" on their own
-are avoided, because they can easily be confused.
-
 | Term | What it means |
 |---|---|
 | **Quizzy server** | The deployment described by `DEPLOY.md`: **Caddy** in front, the **API server** (Node, Express + `ws`) behind it. Together they serve the application pages and answer `/api/config` and `/ws`. |
-| **deck** | The presentation carrying `<ld-quiz>` — an uploaded HTML file, or a LectureDoc2 slide set published elsewhere. |
+| **deck** | The presentation carrying `<ld-quiz>` — a page on the Quizzy server or a slide set published elsewhere. |
 | **`server-url`** | The attribute on `<ld-quiz>` naming the Quizzy server the deck talks to. Defaults to the origin the deck itself was served from. |
 | **participant** / **presenter** | The two human roles. The presenter has the deck plus a control window; participants have their phones. |
 | **practice** | A game one participant plays alone, with no presenter, from a quiz in the server's **practice catalog**. The API server moves it on by itself. |
 
-Note that, the component may be bundled
-into the deck by LectureDoc2, installed from npm, or fetched from `/component/`
-on the Quizzy server; it uses neither `import.meta.url` nor `document.currentScript`
-and never consults its own origin. Everything it needs — the WebSocket, the join
-and control pages, the KaTeX stylesheet — is resolved against `server-url`. So
-the component's file origin has no runtime consequence, and only `server-url`
-decides which Quizzy server a deck belongs to.
+The component resolves the API, pages and stylesheets against `server-url`,
+regardless of where the script loads from. See the [embedding guide](packages/ld-quiz/README.md).
 
-Note the Quizzy server is *two programs*, not one. Caddy serves every static
-file; the API server serves no static files at all — one HTTP route
-(`GET /api/config`) and the WebSocket upgrade. That division is why `dist/` is
-shaped the way it is.
+Caddy serves static files and proxies the [HTTP API and WebSocket](README.md#server-api)
+to Node.
 
 ---
 
@@ -37,11 +27,11 @@ flowchart TB
     subgraph qs["Quizzy server — serves the deck too"]
         direction TB
         caddy["<b>Caddy</b><br/>index · demo · join · control<br/>styles · katex<br/>/component/ld-quiz.js"]
-        api["<b>API server</b> (Node)<br/>GET /api/config<br/>WSS /ws"]
+        api["<b>API server</b> (Node)<br/>GET /api/config · /api/practice<br/>WSS /ws"]
         caddy -->|"reverse proxy<br/>/api/* · /ws"| api
     end
 
-    presenter["Presenter<br/>deck uploaded on the index page"]
+    presenter["Presenter<br/>quiz selected on the home page"]
     control["Control window"]
     phone["Participants"]
 
@@ -52,9 +42,8 @@ flowchart TB
     presenter -.->|"QR code"| phone
 ```
 
-Deploy once, open the index page, upload a deck, present. The deck, the
-component, the pages and the API are all one origin, so there is no CORS, no
-`server-url` attribute to set, and nothing to configure.
+Choose a JSON quiz on the home page. The component and API share an origin,
+so you can omit `server-url`.
 
 ## The second case: the deck lives somewhere else
 
@@ -75,7 +64,7 @@ flowchart LR
     end
 
     phone2["Participants<br/>join page"]
-    deck -->|"GET /api/config<br/>WSS /ws"| caddy2
+    deck -->|"GET /api/config · /api/practice<br/>WSS /ws"| caddy2
     phone2 <--> caddy2
 ```
 
@@ -124,12 +113,9 @@ flowchart TB
     class npmpkg pkg
 ```
 
-**`dist/component/` is the only half an embedder ever needs.** One file, plus
-its source map. If a deck on another site is to load the component, this is the
-directory that has to be reachable — nothing else.
-
-**`dist/app/` is the Quizzy server's own website** and is of no interest to
-anyone embedding the component.
+A deck can load the bundle from `dist/component/` or bundle the npm package
+itself. In both cases the Quizzy server still supplies the pages and styles
+in `dist/app/`.
 
 | URL | Source | Served from | Cache |
 |---|---|---|---|
@@ -142,17 +128,8 @@ anyone embedding the component.
 | `/styles/*`, `/katex/*`, `/highlight/*` | `packages/server/web/`, copied | `dist/app/` | default |
 | `/api/config`, `/api/practice`, `/ws` | `packages/server/src/` | API server, via Caddy | — |
 
-Consumers that run a bundler themselves can skip all this and import the
-component's sources from npm instead.
-
-KaTeX is served by the **Quizzy server** — Caddy, out of `dist/app/katex/` — at
-whatever path `/api/config` reports, and `<link>`ed into the component's shadow
-root rather than inlined. Its `@font-face` URLs are relative, so a copy embedded
-in the bundle would resolve the fonts against the *deck's* origin and silently
-replace every formula with a fallback font, precisely in the cross-origin setup
-of the second case. This is a good illustration of the rule above: the
-stylesheet comes from `server-url`, not from wherever the component file was
-loaded from.
+The component links the KaTeX stylesheet from the Quizzy server. Its relative
+font URLs then resolve against that stylesheet even on a cross-origin deck.
 
 ---
 
@@ -225,9 +202,9 @@ sequenceDiagram
     Note over D: the ld-quiz element
     D->>C: GET /api/config
     C->>A: proxy
-    A-->>D: { protocolVersion, ws, join,<br/>control, katexCss, maxQuizSize }
+    A-->>D: { protocolVersion, ws, join,<br/>control, katexCss, highlightCss,<br/>serverVersion, maxQuizSize }
     Note over D: refuses to continue on a<br/>protocolVersion mismatch —<br/>no fallback to hardcoded paths
-    D->>C: link katexCss into the shadow root
+    D->>C: link katexCss and highlightCss into the shadow root
     D->>C: WSS upgrade on ws
 ```
 
@@ -249,25 +226,26 @@ sequenceDiagram
     participant A as API server
     participant P as Participant
 
-    D->>A: create_room (protocolVersion, quiz)
+    D->>A: create_room (protocolVersion, presenterToken, presenterName, quiz)
     Note over A: the quiz is validated for shape<br/>before a room exists at all —<br/>see quiz-validator.js
     A-->>D: room_created { roomId }
     Note over D: renders the join URL and its QR code
     D->>K: window.open(control.html)
-    K->>A: control_connect
+    K->>A: control_connect (protocolVersion, roomId, presenterToken)
     A-->>K: control_connected
 
-    P->>A: join_room { roomId, name, consent? }
+    P->>A: join_room { protocolVersion, roomId, name, consent? }
     A-->>P: joined
     A-->>D: participant_joined
-    A-->>K: participants_list
+    A-->>K: participant_joined
 
     K->>A: start_game
     A-->>P: question
-    A-->>K: question_started
+    A-->>K: game_started
 
     P->>A: submit_answer
     Note over A: rejected, not coerced,<br/>if it is not the shape<br/>this question accepts
+    Note over P: Other participants are still answering
     A-->>P: answer_accepted
     A-->>K: answer_count
 
@@ -280,7 +258,7 @@ sequenceDiagram
     Note over A: ends on the time limit, or once<br/>every present participant has answered
     A-->>D: question_results
     A-->>K: question_results
-    A-->>P: question_results
+    A-->>P: results
 
     opt a right short answer the matching missed
         K->>A: accept_answer { questionIndex, answer }
@@ -290,9 +268,10 @@ sequenceDiagram
     end
 
     K->>A: next_question
-    K->>A: end_game
-    A-->>D: results
-    A-->>K: results_export
+    Note over A: No more questions
+    A-->>D: game_ended
+    A-->>K: game_ended (statistics)
+    A-->>P: game_ended
 ```
 
 Participants can resume, like the presenter. A dropped participant socket
@@ -321,7 +300,7 @@ sequenceDiagram
 
     Note over A: practice catalog loaded at start<br/>and on SIGHUP, each quiz through<br/>the same pipeline as create_room
     S->>A: GET /api/practice (from practice.html)
-    S->>A: start_practice { quizId }
+    S->>A: start_practice { protocolVersion, quizId }
     A-->>S: joined { practice, resumeToken }
     A-->>S: question
     S->>A: submit_answer
@@ -347,19 +326,12 @@ The design points that are not obvious from the diagram:
   screen, and `rejoin_room` starts the countdown again. A finished game is
   removed as soon as its socket closes, an abandoned one after
   `DETACHED_RETENTION_MINUTES`.
-- **Verdicts, not answers**, and estimates scored by relative error rather than
-  by rank: what a student sees is described under "Practice Mode" and "Supported
-  Question Types" in the README.
+- **Feedback.** Practice respects `showCorrectAnswers` and scores estimates by
+  relative error. See [Quiz JSON Format](README.md#quiz-json-format).
 
 ---
 
-Room state lives only in the API server's memory. Nothing is persisted, so a
-restart ends every running game — which is also why the room TTLs in `rooms.js`
-matter, and why a malformed quiz must never be able to end the process: it would
-take every other lecture on the Quizzy server with it.
+A restart ends every game. Only optional [practice totals](README.md#usage-statistics)
+survive on disk.
 
----
-
-Deploying a Quizzy server: `DEPLOY.md`. Updating one: `UPDATE.md`. Running one
-locally: `DEVELOPMENT.md`. Releasing the npm package: `PUBLISH.md`. What is
-protected against whom, and how: `SECURITY_ARCHITECTURE.md`.
+See the [documentation index](README.md#documentation) for operations and security guides.

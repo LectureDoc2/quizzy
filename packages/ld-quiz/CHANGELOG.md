@@ -37,6 +37,8 @@ field; `PROTOCOL_VERSION` is unchanged, as servers ignore fields they do not kno
   session under the course's name can tell the exports apart. The name keeps its case
   with extra whitespace removed; the presenter token is still derived from the
   normalized form.
+- **Opening the control window no longer logs its URL to the console.** The
+  URL carries the presenter token.
 - **The console message for a quiz's warnings no longer says "removed markup".**
   The message reads "Quizzy has N warning(s) about this quiz".
   Missing estimation bands in a quiz that records all answers now fail

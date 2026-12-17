@@ -67,8 +67,6 @@ async function copyAndSay(text, output, refusal) {
   return copied;
 }
 
-const readAsText = (file) => file.text();
-
 /** Why the lower box of the code or the formula tool cannot be read back. */
 function notAsAQuizFileWrites(...mistakes) {
   return 'This is not text as a quiz file writes it. Look for\n' +
@@ -124,7 +122,7 @@ async function runValidation() {
 
   for (const file of files) {
     const result = el('div', 'result');
-    const { errors, warnings, summary } = inspect(await readAsText(file));
+    const { errors, warnings, summary } = inspect(await file.text());
 
     // The three verdicts, and the three markers, of tools/validate-quiz.js.
     if (errors.length > 0) {
@@ -168,7 +166,7 @@ async function runEncryption() {
     return;
   }
 
-  const text = await readAsText(file);
+  const text = await file.text();
   const { errors, warnings, summary } = inspect(text);
 
   /* Errors block: an unusable quiz encrypted into an opaque blob is a problem

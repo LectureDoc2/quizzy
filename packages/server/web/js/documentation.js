@@ -42,7 +42,7 @@ function setUpTableOfContents() {
     toc.classList.toggle('toc--open', open);
     button.setAttribute('aria-expanded', String(open));
     backdrop.hidden = !open;
-    if (open) toc.querySelector('a')?.focus();
+    if (open) toc.querySelector('a').focus();
   };
 
   button.addEventListener('click', () => setOpen(!toc.classList.contains('toc--open')));

@@ -25,9 +25,11 @@ defaults and list your assumptions in the report.
      anonymous statistics.
    - **Bonus points**: the lecturer runs the quiz live and every student's name
      and answers are recorded precisely, for grading.
+   - **Exam**: like bonus points, but students see neither the correct answers
+     nor a ranking.
 2. **Language.** Default: the language of the source material.
 3. **Number of questions.** Default: 10–20 for self-study and live checks, 5–10
-   for bonus points.
+   for bonus points and exams.
 4. **The lecturer's name**, for the `author` note. If the user does not want to
    give it, write "the lecturer".
 5. **Scope**, if the material is broad: which parts the quiz should cover.
@@ -39,6 +41,7 @@ defaults and list your assumptions in the report.
 | Self-study | `"showCorrectAnswers": true` | Hints matter most here. |
 | Live check | `"recordResults": "none"`, `"leaderboard": "complete"`, `"showCorrectAnswers": true` | |
 | Bonus points | `"recordResults": "all"`, `"leaderboard": "rank-only"`, `"showCorrectAnswers": true` | Every estimation question needs `bands` (section 3.5). Remind the user to encrypt the quiz and to replace the secret. |
+| Exam | `"recordResults": "all"`, `"leaderboard": "none"`, `"showCorrectAnswers": false` | As for bonus points. Set `"randomOrder": true` on every multiple-choice question whose option order carries no meaning. Remind the user to check their examination regulations. |
 
 If the user asks how long a live quiz stays open: the room stays open while
 anybody is connected to it (the control window, the slide with the quiz, or a
@@ -311,7 +314,7 @@ After **reordering options**, recompute `correctIndices`.
     check report the secret as a placeholder until the lecturer replaces it.
   - In every case tell the user to check the secret, or replace it with
     "Generate a secret" on the documentation page of their Quizzy server
-    (`/documentation.html#tools`). For bonus points this is mandatory.
+    (`/documentation.html#tools`). For bonus points and exams this is mandatory.
   - Never copy a secret from an example or another quiz. When you revise a quiz,
     keep its secret unless the user asks for a new one.
 - **`hint`**, on every question: one short sentence (at most about 150
@@ -371,7 +374,7 @@ After **reordering options**, recompute `correctIndices`.
 ### 6.4 Mix of question types
 
 - Use **all four types** unless the user says otherwise or the scenario rules
-  one out. For bonus points, give every estimation question `bands`. For 15
+  one out. For bonus points and exams, give every estimation question `bands`. For 15
   questions, for example:
   9 multiple choice, 3 short answer, 2 ordering, 1 estimation.
 - Fit the type to the content:
@@ -415,8 +418,8 @@ about 12 lines of at most about 50 characters each.
 - **Ordering**: 3 to 6 short, distinct items with exactly one correct order.
   Name the criterion and the direction ("smallest first").
 - **Estimation**: a quantity with a clear unit and reference date. Avoid years
-  and values close to 0: in self-study, 10 % of 2001 is two centuries. Never in
-  bonus-point quizzes.
+  and values close to 0: in self-study, 10 % of 2001 is two centuries. In bonus-point
+  quizzes and exams, only with `bands` (section 3.5).
 
 ### 6.8 Time limits
 

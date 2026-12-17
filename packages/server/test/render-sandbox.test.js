@@ -46,7 +46,7 @@ const scripted = (overrides = {}) =>
 describe('Render sandbox', () => {
   it('renders exactly what the in-process pipeline renders', async () => {
     const sandbox = createRenderSandbox();
-    for (const name of ['math-demo-quiz.en.json', 'code-demo-quiz.en.json']) {
+    for (const name of ['mathematics-quiz.en.json', 'programming-quiz.en.json', 'diagrams-quiz.en.json']) {
       const authored = demoQuiz(name);
       assert.deepStrictEqual(await sandbox.prepareQuiz(authored), prepareQuiz(authored), name);
     }
@@ -205,7 +205,7 @@ describe('Render sandbox', () => {
     });
 
     it('renders through the socket exactly as in child mode', async () => {
-      const authored = demoQuiz('math-demo-quiz.en.json');
+      const authored = demoQuiz('mathematics-quiz.en.json');
       const result = await createRenderSandbox({ socketPath }).prepareQuiz(authored);
       assert.deepStrictEqual(result, prepareQuiz(authored));
     });

@@ -1,266 +1,386 @@
 <!doctype html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Quizzy Demo</title>
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <link rel="icon" href="/favicon.ico" sizes="32x32" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="stylesheet" href="/katex/katex.min.css" />
-        <link rel="stylesheet" href="/highlight/highlight.min.css" />
-        <style>
-            body {
-                font-family: system-ui, sans-serif;
-                max-width: 800px;
-                margin: 2rem auto;
-                padding: 1rem;
-                min-height: 100vh;
-                background-image: url('background.png');
-                background-size: cover;
-            }
-            header {
-                color: white;
-            }
-            .slide {
-                background: #f8fafc;
-                border: 1px solid #e2e8f0;
-                border-radius: 0.5rem;
-                padding: 2rem;
-                margin: 2rem 0;
-            }
-        </style>
-    </head>
-    <body>
-        <header>
-          <h1>Quizzy Demo Page</h1>
-          <p>
-              This is a standalone demo page showing how the quiz component can be embedded
-              in any HTML document.
-          </p>
-        </header>
-        <div class="slide">
-            <h2>Mathematics Quiz</h2>
-            <p><i>(AI Generated)</i></p>
-            <p>Password: <code>test123</code></p>
-            <ld-quiz
-                presenter-name="Michael Eichberg"
-                encrypted
-                quiz="MTAwMDAw:5RcVGzHSXFsHArfZTqG5NEMR361jXZJlscyUN8MM0cY=:BADaEdOGOi+yCAek:WqQ06vlf9D0A33Ih7WyrSfCzZh8VDwGCwXdFe9vMn9Dg4zpegBkk/Wuq0iaXqgL653Xh6jeXWzFpMrcmrCng5lisVFaQGbtm6sF7EngCJ9UNoNYKx5mLHao20wNQNzoyVS/fl/O0Wx0TjCSBzCiTRFve9tYYd+wvWmhQ/x+oH4tVeKVTMFhpvLnmhhOHsChTv9lBgTim17Wz5wsm2V7MSxJ/ZFNZyALSX+n82kvyKClfaXdHhMVvkA4AhVulhU0W0jKdTWei8GY4irEfZnmbmoca0QmH46jkIwWGbCdyyRmhaxyYDUh+PAWnoyiTAo70lbf3dTbiu81qWZanE2eIUSmCNAPFbT4489DlPvL78J68gt6wPgGIPdnT3tuuf16BKTfSkSquB7pV4PrdU/JuSz7i0LcqR9rOT2oOoup8rBhQtmpkKwfr1IY3SQQrtpV2Qgt1qnlJoLqiw/NhRScb/yIXdSYTq3uPivMHcVS9ArZ2o3ESlbsboO1jyHScWz/iC2U3SAS5qIoOzqlOJOOPYO90ivlzHODzSZyUA6j5Oe0goBHqcTL1mH1TcBWkpxvNLYHJmzDxGAqPsft+cz+e1b5NBVoFjxd3vd8tmR3tYA1KB9bbVJMi7tUXhxbocXEN+6J4J1gRb7ei9fdrBJP0X6CXx3W/BPC/CODN0pOcQxdhn5JfI1AEMNt56rVDvasge0DmiK7Qb8VY9FaFm5sK7HRsgZgmrJXtEWqVQCpM1AAW23KH1BqoOeM1J/jiFhLEDvCHPFvu7gNDq69CEsasU2Gy+lfN9oIT2egYfBQMeYT619PKmdT9pxnqrCPOFutW/HBIxGCj539htBAQ2bNHmXN1AM+Mhw+CJ5P85mHJnL1iZWgt+Z2BGATqPRIgfVSRAFK+pVu3bHwveEvzDr/ZUb6KH7BPPfmX3wMve2SvArWknibqqpcVTOCX1ZljO/xkzOutMI68kBtfgLldcfrn7HKFhfa+7TIKtjt1GWZ1E4edz98WYN/n/O48lwyRrWQ3"
-            ></ld-quiz>
-        </div>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!--
+    The demo page: one complete quiz per way of running a live quiz, so that
+    a visitor can try every major feature of Quizzy as presenter and as
+    student. English only, in the plain language of the documentation page,
+    whose design (and table-of-contents script) it shares.
 
-        <div class="slide">
-            <h2>Germany Geography Quiz</h2>
-            <p><i>(AI Generated)</i></p>
-            <p>Unencrypted — no password required</p>
-            <ld-quiz
-                quiz='{
-  "title": "Germany Geography",
-  "recordResults": "named",
-  "questions": [
-    {
-      "type": "multiple-choice",
-      "text": "What is the capital of Germany?",
-      "options": ["Munich", "Berlin", "Hamburg", "Frankfurt", "Hannover", "Stuttgart", "Bremen", "Mannheim"],
-      "correctIndices": [1],
-      "timeLimit": 20
-    },
-    {
-      "type": "multiple-choice",
-      "text": "Which of the following are German states (Bundesländer)?",
-      "options": ["Prussia", "Bavaria", "Saxony", "Baden-Württemberg", "Texas", "New York", "Hesse", "Alaska", "Greenland"],
-      "correctIndices": [1, 2, 3, 6],
-      "timeLimit": 25
-    },
-    {
-      "type": "multiple-choice",
-      "text": "What is the highest mountain in Germany?",
-      "options": ["Brocken", "Feldberg", "Zugspitze"],
-      "correctIndices": [2],
-      "timeLimit": 20
-    },
-    {
-      "type": "multiple-choice",
-      "text": "Which river is the longest in Germany?",
-      "options": ["Danube", "Elbe", "Rhine", "Moselle"],
-      "correctIndices": [2],
-      "timeLimit": 25
-    },
-    {
-      "type": "multiple-choice",
-      "text": "Which of the following rivers flow through Germany?",
-      "options": ["Jangtsekiang", "Rhine", "Danube", "Thames", "Elbe", "Amazonas", "Nil"],
-      "correctIndices": [1, 2, 4],
-      "timeLimit": 25
-    },
-    {
-      "type": "multiple-choice",
-      "text": "What is the largest city in Germany by population?",
-      "options": ["Mannheim", "Frankfurt", "Berlin", "Hamburg", "Munich", "Cologne", "Hannover", "Lützelbach"],
-      "correctIndices": [2],
-      "timeLimit": 20
-    },
-    {
-      "type": "multiple-choice",
-      "text": "Which of the following cities are located in Bavaria?",
-      "options": ["Munich", "Nuremberg", "Stuttgart", "Würzburg", "Frankfurt", "Berlin", "Aschaffenburg"],
-      "correctIndices": [0, 1, 3, 6],
-      "timeLimit": 25
-    },
-    {
-      "type": "multiple-choice",
-      "text": "What is the name of the mountain range in southern Germany?",
-      "options": ["Alps", "Pyrenees", "Carpathians", "Apennines"],
-      "correctIndices": [0],
-      "timeLimit": 20
-    },
-    {
-      "type": "multiple-choice",
-      "text": "Which sea borders Germany to the north?",
-      "options": ["Baltic Sea", "North Sea", "Mediterranean Sea", "Black Sea"],
-      "correctIndices": [0, 1],
-      "timeLimit": 25
-    },
-    {
-      "type": "estimation",
-      "text": "Estimate the population of Germany in millions (2024).",
-      "correctAnswer": 84,
-      "timeLimit": 30
-    },
-    {
-      "type": "multiple-choice",
-      "text": "What is the largest state in Germany by area?",
-      "options": [
-        "Lower Saxony",
-        "Baden-Württemberg",
-        "Bavaria",
-        "North Rhine-Westphalia"
-      ],
-      "correctIndices": [2],
-      "timeLimit": 25
-    },
-    {
-      "type": "multiple-choice",
-      "text": "Which of the following are famous German castles or palaces?",
-      "options": ["Neuschwanstein", "Versailles", "Wartburg", "Sanssouci"],
-      "correctIndices": [0, 2, 3],
-      "timeLimit": 30
-    },
-    {
-      "type": "multiple-choice",
-      "text": "What is the capital of Bavaria?",
-      "options": ["Nuremberg", "Munich", "Regensburg", "Augsburg"],
-      "correctIndices": [1],
-      "timeLimit": 20
-    },
-    {
-      "type": "multiple-choice",
-      "text": "Which of the following are islands belonging to Germany?",
-      "options": ["Sylt", "Rügen", "Corsica", "Usedom"],
-      "correctIndices": [0, 1, 3],
-      "timeLimit": 25
-    },
-    {
-      "type": "estimation",
-      "text": "Estimate the height of Zugspitze in meters.",
-      "correctAnswer": 2962,
-      "timeLimit": 30
-    },
-    {
-      "type": "multiple-choice",
-      "text": "What is the name of the famous German highway system with no speed limit?",
-      "options": ["Autobahn", "Bundesstraße", "Landstraße", "Schnellstraße"],
-      "correctIndices": [0],
-      "timeLimit": 20
-    },
-    {
-      "type": "multiple-choice",
-      "text": "Which of the following countries border Germany?",
-      "options": ["France", "Poland", "Italy", "Austria"],
-      "correctIndices": [0, 1, 3],
-      "timeLimit": 25
-    },
-    {
-      "type": "multiple-choice",
-      "text": "What is the largest lake entirely within Germany?",
-      "options": ["Lake Constance", "Lake Müritz", "Chiemsee", "Starnberger See"],
-      "correctIndices": [1],
-      "timeLimit": 30
-    },
-    {
-      "type": "multiple-choice",
-      "text": "Which of the following are German (industrial) regions?",
-      "options": ["Ruhr", "Saarland", "Silicon Valley", "Saxony"],
-      "correctIndices": [0, 1, 3],
-      "timeLimit": 30
-    },
-    {
-      "type": "estimation",
-      "text": "Estimate the area of Germany in square kilometers.",
-      "correctAnswer": 357000,
-      "timeLimit": 35
-    },
-    {
-      "type": "multiple-choice",
-      "text": "What is the capital of North Rhine-Westphalia?",
-      "options": ["Cologne", "Düsseldorf", "Dortmund", "Essen"],
-      "correctIndices": [1],
-      "timeLimit": 25
-    },
-    {
-      "type": "multiple-choice",
-      "text": "Which of the following are UNESCO World Heritage Sites in Germany?",
-      "options": [
-        "Cologne Cathedral",
-        "Brandenburg Gate",
-        "Würzburg Residence",
-        "Aachen Cathedral"
-      ],
-      "correctIndices": [0, 2, 3],
-      "timeLimit": 30
-    },
-    {
-      "type": "multiple-choice",
-      "text": "What is the smallest state in Germany by area?",
-      "options": ["Bremen", "Saarland", "Hamburg", "Berlin"],
-      "correctIndices": [0],
-      "timeLimit": 25
-    },
-    {
-      "type": "multiple-choice",
-      "text": "Which of the following are German wine regions?",
-      "options": ["Mosel", "Rheingau", "Bordeaux", "Franconia"],
-      "correctIndices": [0, 1, 3],
-      "timeLimit": 25
-    },
-    {
-      "type": "multiple-choice",
-      "text": "What is the name of the river that flows through Berlin?",
-      "options": ["Rhine", "Spree", "Elbe", "Danube"],
-      "correctIndices": [1],
-      "timeLimit": 20
-    }
-  ]
-}'
-            ></ld-quiz>
-        </div>
+    The quizzes are not written here. Each lives in quizzes/demo/, served at
+    /demo-quizzes/, and js/demo.js loads it into an <ld-quiz> element; so the
+    quiz a visitor runs is exactly the file they can download.
 
-        <div class="slide">
-            <h2>Upload Your Own Quiz</h2>
-            <p>
-                Select a quiz JSON file to upload, e.g.
-                <em>lineare-algebra-quiz.json</em>.
-            </p>
-            <!--
-                Specify the server url if required:
-                E.g.,
-                    <ld-quiz server-url="http://localhost:3000"></ld-quiz>
-                or
-                    <ld-quiz server-url="http://192.168.178.151:3000"></ld-quiz>
-            -->
-            <ld-quiz></ld-quiz>
+    AGENTS.md ("Keep the demo page current") lists the rules for this page,
+    and test/demo-page.test.js checks them: among others, every demo quiz
+    against the overview table below.
+  -->
+  <title>Demos – Quizzy</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles/quiz-ui.css">
+  <link rel="stylesheet" href="/styles/documentation.css">
+  <link rel="stylesheet" href="/styles/demo.css">
+</head>
+<body>
+  <div class="topbar">
+    <button class="menu-button" type="button" id="toc-button" aria-expanded="false" aria-controls="toc">☰ Contents</button>
+    <span class="topbar__title">Demos</span>
+  </div>
+
+  <div class="layout">
+    <nav class="toc" id="toc" aria-label="Contents">
+      <a class="toc__home" href="/">← Quizzy</a>
+      <ol>
+        <li><a href="#try">How to try a demo</a></li>
+        <li><a href="#overview">What each demo shows</a></li>
+        <li><a href="#demos">The demos</a>
+          <ol>
+            <li><a href="#solar-system">A first quiz</a></li>
+            <li><a href="#mathematics">Formulas</a></li>
+            <li><a href="#programming">Source code</a></li>
+            <li><a href="#diagrams">Pictures</a></li>
+            <li><a href="#bonus">Bonus points</a></li>
+            <li><a href="#exam">Exam</a></li>
+          </ol>
+        </li>
+        <li><a href="#practice">Practice on your own</a></li>
+      </ol>
+    </nav>
+
+    <main class="content" id="main">
+      <header class="section">
+        <h1>Quizzy Demos</h1>
+        <p>
+          Each demo below is a complete quiz that you can run right here, as
+          presenter and as student at the same time. Together they show every
+          question type, formulas, source code and pictures, and every way of
+          running a live quiz: from a quick check during a lecture to an exam.
+        </p>
+        <p>
+          All demo quizzes were generated by an AI, which is named with each
+          quiz. You can download each one, unencrypted, to learn from it or to
+          start a quiz of your own. How to write a quiz is explained in the
+          <a href="/documentation.html">documentation</a>.
+        </p>
+        <noscript><p class="message message--error">This page needs JavaScript to run the demos.</p></noscript>
+      </header>
+
+      <!-- ================================================================= try -->
+      <section class="section" id="try">
+        <h2>How to try a demo</h2>
+        <ol class="steps">
+          <li>
+            <b>Start it.</b> Type a name of your own (at least 4 characters)
+            and press <i>Start Quiz</i>. The bonus-points and exam demos are
+            encrypted; their password is <code>test123</code>.
+          </li>
+          <li>
+            <b>Use the control window.</b> It opens by itself; if your browser
+            blocks it, allow pop-ups for this site. It shows the room code and a
+            QR code, and you run the quiz from it.
+          </li>
+          <li>
+            <b>Join as a student.</b> Scan the QR code with your phone, or open
+            the join link in another browser window. Each private window counts
+            as a student of its own, so you can play several at once.
+          </li>
+          <li>
+            <b>Play.</b> Start the quiz in the control window, answer on the
+            phone, and move from question to question. After the last question,
+            download the results file in the control window.
+          </li>
+        </ol>
+        <aside class="note">
+          <ul>
+            <li>
+              Two people who start the same demo under the same name share one
+              room. Choose a name nobody else is likely to use, not “Test”.
+            </li>
+            <li>
+              These quiz files are public, so their rooms are not protected. Use
+              them to explore Quizzy, and your own quizzes to teach.
+            </li>
+          </ul>
+        </aside>
+        <p>
+          Every demo is an <code>&lt;ld-quiz&gt;</code> element, just as a quiz in
+          your slides is; <a href="/documentation.html#slides">Quizzes in your
+          slides</a> shows how to add one.
+        </p>
+      </section>
+
+      <!-- ============================================================ overview -->
+      <section class="section" id="overview">
+        <h2>What each demo shows</h2>
+        <p>
+          The settings of each demo, and where to find each kind of question.
+          The <a href="/documentation.html">documentation</a> explains them all.
+        </p>
+        <div class="table-scroll">
+          <table class="matrix" id="matrix">
+            <thead>
+              <tr>
+                <th scope="col"></th>
+                <th scope="col" data-demo="solar-system"><a href="#solar-system">First quiz</a></th>
+                <th scope="col" data-demo="mathematics"><a href="#mathematics">Formulas</a></th>
+                <th scope="col" data-demo="programming"><a href="#programming">Code</a></th>
+                <th scope="col" data-demo="diagrams"><a href="#diagrams">Pictures</a></th>
+                <th scope="col" data-demo="bonus"><a href="#bonus">Bonus</a></th>
+                <th scope="col" data-demo="exam"><a href="#exam">Exam</a></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="matrix__group"><th scope="rowgroup" colspan="7">Settings</th></tr>
+              <tr data-feature="recordResults"><th scope="row"><code>recordResults</code></th><td>none</td><td>none</td><td>named</td><td>none</td><td>all</td><td>all</td></tr>
+              <tr data-feature="leaderboard"><th scope="row"><code>leaderboard</code></th><td>complete</td><td>complete</td><td>complete</td><td>complete</td><td>rank-only</td><td>none</td></tr>
+              <tr data-feature="showCorrectAnswers"><th scope="row"><code>showCorrectAnswers</code></th><td>false</td><td>true</td><td>true</td><td>true</td><td>true</td><td>false</td></tr>
+              <tr data-feature="encrypted"><th scope="row">Encrypted (password)</th><td></td><td></td><td></td><td></td><td>✓</td><td>✓</td></tr>
+
+              <tr class="matrix__group"><th scope="rowgroup" colspan="7"><a href="/documentation.html#multiple-choice">Multiple choice</a></th></tr>
+              <tr data-feature="mc-one"><th scope="row">One option correct</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td></td><td>✓</td></tr>
+              <tr data-feature="mc-several"><th scope="row">Several options correct</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+              <tr data-feature="mc-all"><th scope="row">All options correct</th><td></td><td>✓</td><td></td><td></td><td></td><td></td></tr>
+              <tr data-feature="mc-none"><th scope="row">No option correct</th><td></td><td></td><td>✓</td><td></td><td></td><td></td></tr>
+              <tr data-feature="mc-random-order"><th scope="row">Options in each student's own order</th><td></td><td></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+
+              <tr class="matrix__group"><th scope="rowgroup" colspan="7"><a href="/documentation.html#short-answer">Short answer</a></th></tr>
+              <tr data-feature="sa-fuzzy"><th scope="row">Compared leniently (<code>"fuzzy"</code>)</th><td>✓</td><td></td><td></td><td></td><td>✓</td><td>✓</td></tr>
+              <tr data-feature="sa-strict"><th scope="row">No typo forgiven (<code>"strict"</code>)</th><td></td><td>✓</td><td></td><td>✓</td><td>✓</td><td></td></tr>
+              <tr data-feature="sa-exact"><th scope="row">Compared exactly (<code>"exact"</code>)</th><td></td><td></td><td>✓</td><td></td><td></td><td></td></tr>
+              <tr data-feature="sa-ignore-spaces"><th scope="row">Spaces around symbols ignored</th><td></td><td></td><td>✓</td><td></td><td></td><td></td></tr>
+              <tr data-feature="sa-several-answers"><th scope="row">Several accepted answers</th><td></td><td></td><td></td><td></td><td>✓</td><td>✓</td></tr>
+
+              <tr class="matrix__group"><th scope="rowgroup" colspan="7"><a href="/documentation.html#estimation">Estimation</a></th></tr>
+              <tr data-feature="est-ranked"><th scope="row">Closest estimates win</th><td>✓</td><td>✓</td><td>✓</td><td></td><td></td><td></td></tr>
+              <tr data-feature="est-bands"><th scope="row">Scored by bands</th><td></td><td>✓</td><td></td><td>✓</td><td>✓</td><td>✓</td></tr>
+
+              <tr class="matrix__group"><th scope="rowgroup" colspan="7"><a href="/documentation.html#ordering">Ordering</a></th></tr>
+              <tr data-feature="ordering"><th scope="row">Put items in order</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+
+              <tr class="matrix__group"><th scope="rowgroup" colspan="7"><a href="/documentation.html#formatting">Math, code and pictures</a></th></tr>
+              <tr data-feature="math-question"><th scope="row">Formulas in questions</th><td></td><td>✓</td><td></td><td>✓</td><td></td><td>✓</td></tr>
+              <tr data-feature="math-answer"><th scope="row">Formulas in answers</th><td></td><td>✓</td><td></td><td>✓</td><td></td><td>✓</td></tr>
+              <tr data-feature="code-question"><th scope="row">Code in questions</th><td></td><td></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+              <tr data-feature="code-answer"><th scope="row">Code in answers</th><td></td><td></td><td>✓</td><td></td><td>✓</td><td></td></tr>
+              <tr data-feature="picture-question"><th scope="row">Pictures in questions</th><td></td><td></td><td></td><td>✓</td><td></td><td>✓</td></tr>
+              <tr data-feature="picture-answer"><th scope="row">Pictures in answers</th><td></td><td></td><td></td><td>✓</td><td></td><td></td></tr>
+            </tbody>
+          </table>
         </div>
-        <script type="module" src="/component/ld-quiz.js"></script>
-    </body>
+      </section>
+
+      <!-- =============================================================== demos -->
+      <section class="section section--intro" id="demos">
+        <h2>The demos</h2>
+        <p>
+          From the simplest quiz to an exam. Every demo has one question of
+          each type at least, and at most eight questions.
+        </p>
+      </section>
+
+      <!-- ---------------------------------------------------------- solar system -->
+      <section class="section demo" id="solar-system">
+        <h2>A first quiz: The Solar System</h2>
+        <ul class="tags">
+          <li class="tag">Default settings</li>
+          <li class="tag">No password</li>
+          <li class="tag tag--ai" data-ai="Claude Opus 5.5">AI-generated: Claude Opus 5.5</li>
+        </ul>
+        <p>
+          The simplest kind of quiz: five questions in plain text, and no
+          settings at all, so that Quizzy's defaults apply. Students see a
+          leaderboard with everybody's name and score, and whether they were
+          right, but not the correct answer. Your results file has an anonymous
+          summary per question.
+        </p>
+        <h3>Try this</h3>
+        <ul>
+          <li>The rings question has two correct options: students are never told how many.</li>
+          <li>In the short-answer question, type the answer in lower case: case does not count.</li>
+          <li>Change your answer after <i>Submit</i>: until everybody has answered, the last answer counts.</li>
+          <li>Reload the join page on your phone: you keep your name and your score.</li>
+          <li>Join with several students and give different estimates: the closest scores 100 points, the second 50, the third 25.</li>
+          <li>Move the planets by dragging their handle, or with the ↑ and ↓ buttons.</li>
+        </ul>
+        <div class="demo-quiz" data-quiz="/demo-quizzes/solar-system-quiz.en.json"><p class="demo-quiz__loading">Loading the quiz …</p></div>
+        <p class="downloads">Download: <a href="/demo-quizzes/solar-system-quiz.en.json" download>solar-system-quiz.en.json</a></p>
+      </section>
+
+      <!-- ----------------------------------------------------------- mathematics -->
+      <section class="section demo" id="mathematics">
+        <h2>Formulas: Mathematics</h2>
+        <ul class="tags">
+          <li class="tag">Check during a lecture</li>
+          <li class="tag">Formulas</li>
+          <li class="tag tag--ai" data-ai="Claude Opus 5.5">AI-generated: Claude Opus 5.5</li>
+        </ul>
+        <p>
+          Formulas in the questions, in the options and in the items to order,
+          written as in LaTeX. With <code>"showCorrectAnswers": true</code>,
+          students see the correct answer after each question. One, several or
+          all options are correct, and the two estimation questions are scored
+          in the two ways Quizzy offers: by rank, and by bands.
+        </p>
+        <h3>Try this</h3>
+        <ul>
+          <li>
+            Estimate <i>e</i><sup>π</sup> with several students: the closest
+            estimate scores 100 points, the second 50, the third 25, and the
+            others nothing.
+          </li>
+          <li>
+            For ln 1000, every estimate scores on its own: within 2 % of the
+            correct value 100 points, within 5 % 50, within 10 % 25.
+          </li>
+          <li>
+            Answer the power-set question with <code>8.0</code>. It scores 0,
+            because the question is compared strictly. Press <i>Accept</i>
+            next to it in the control window, and the student gets the points
+            after all.
+          </li>
+        </ul>
+        <div class="demo-quiz" data-quiz="/demo-quizzes/mathematics-quiz.en.json"><p class="demo-quiz__loading">Loading the quiz …</p></div>
+        <p class="downloads">Download: <a href="/demo-quizzes/mathematics-quiz.en.json" download>mathematics-quiz.en.json</a></p>
+      </section>
+
+      <!-- ----------------------------------------------------------- programming -->
+      <section class="section demo" id="programming">
+        <h2>Source code: Programming</h2>
+        <ul class="tags">
+          <li class="tag">Check during a lecture</li>
+          <li class="tag">Students may agree to be named</li>
+          <li class="tag">Source code</li>
+          <li class="tag tag--ai" data-ai="Claude Opus 5.5">AI-generated: Claude Opus 5.5</li>
+        </ul>
+        <p>
+          Code in the questions and as options, in JavaScript, Python and Java,
+          coloured by Quizzy. With <code>"recordResults": "named"</code>, the
+          join page offers an unticked box: students who tick it appear in your
+          results file with their name and final score, nobody else does.
+        </p>
+        <h3>Try this</h3>
+        <ul>
+          <li>Join twice, tick the box only once, and compare the results file.</li>
+          <li>Open the Python question on two phones: each shows the options in an order of its own.</li>
+          <li>No declaration in the Java question compiles: the right answer is to tick nothing.</li>
+          <li>Type <code>a[a.length-1]</code> without spaces: it counts, because spaces around <code>[</code>, <code>]</code> and <code>-</code> are ignored.</li>
+        </ul>
+        <div class="demo-quiz" data-quiz="/demo-quizzes/programming-quiz.en.json"><p class="demo-quiz__loading">Loading the quiz …</p></div>
+        <p class="downloads">Download: <a href="/demo-quizzes/programming-quiz.en.json" download>programming-quiz.en.json</a></p>
+      </section>
+
+      <!-- -------------------------------------------------------------- diagrams -->
+      <section class="section demo" id="diagrams">
+        <h2>Pictures: Diagrams</h2>
+        <ul class="tags">
+          <li class="tag">Check during a lecture</li>
+          <li class="tag">Pictures</li>
+          <li class="tag tag--ai" data-ai="Claude Opus 5.5">AI-generated: Claude Opus 5.5</li>
+        </ul>
+        <p>
+          Drawings in the questions and as answers: pick the UML class diagram
+          that matches the code, read a logic circuit, recognise trees, find a
+          shortest path, estimate an angle and order pie charts. The drawings
+          are SVG, written into the quiz file.
+        </p>
+        <h3>Try this</h3>
+        <ul>
+          <li>Look at the questions on a small phone: every drawing fits the screen.</li>
+          <li>Estimate the angle: the estimate scores by bands, so it does not matter how the others did.</li>
+        </ul>
+        <div class="demo-quiz" data-quiz="/demo-quizzes/diagrams-quiz.en.json"><p class="demo-quiz__loading">Loading the quiz …</p></div>
+        <p class="downloads">Download: <a href="/demo-quizzes/diagrams-quiz.en.json" download>diagrams-quiz.en.json</a></p>
+      </section>
+
+      <!-- ----------------------------------------------------------------- bonus -->
+      <section class="section demo" id="bonus">
+        <h2>Bonus points: Internet Basics</h2>
+        <ul class="tags">
+          <li class="tag">Bonus points</li>
+          <li class="tag">Encrypted</li>
+          <li class="tag">All answers recorded</li>
+          <li class="tag tag--ai" data-ai="Claude Opus 5.5">AI-generated: Claude Opus 5.5</li>
+        </ul>
+        <p>
+          A graded quiz. Every student's name and every answer are recorded for
+          your results file, and the join page says so before anybody joins.
+          Students see the correct answers and their own score and place, but
+          nobody else's. The quiz is encrypted: without the password, nobody
+          can read its questions or answers in the page.
+        </p>
+        <p class="password">Password: <code>test123</code></p>
+        <h3>Try this</h3>
+        <ul>
+          <li>Join twice under the same name: the second student is refused.</li>
+          <li>
+            Remove a student in the control window's list of participants: the
+            name is free again, and their answers stay in the results file.
+          </li>
+          <li>After the last question, download the results: one row per student, with every answer and its points.</li>
+        </ul>
+        <div class="demo-quiz" data-quiz="/demo-quizzes/internet-bonus-quiz.en.encrypted.txt" data-encrypted><p class="demo-quiz__loading">Loading the quiz …</p></div>
+        <p class="downloads">
+          Download: <a href="/demo-quizzes/internet-bonus-quiz.en.json" download>internet-bonus-quiz.en.json</a>
+          (unencrypted) · <a href="/demo-quizzes/internet-bonus-quiz.en.encrypted.txt" download>internet-bonus-quiz.en.encrypted.txt</a>
+        </p>
+      </section>
+
+      <!-- ------------------------------------------------------------------ exam -->
+      <section class="section demo" id="exam">
+        <h2>Exam: Algorithms and Data Structures</h2>
+        <ul class="tags">
+          <li class="tag">Exam</li>
+          <li class="tag">Encrypted</li>
+          <li class="tag">All answers recorded</li>
+          <li class="tag tag--ai" data-ai="Claude Opus 5.5">AI-generated: Claude Opus 5.5</li>
+        </ul>
+        <p>
+          The settings for an <a href="/documentation.html#scenarios">exam</a>:
+          every name and every answer are recorded, and students see neither a
+          leaderboard nor the correct answers, only whether they were right and
+          their own score. Each student sees the options of most questions in
+          an order of their own, so a neighbour's screen gives nothing away.
+        </p>
+        <p class="password">Password: <code>test123</code></p>
+        <h3>Try this</h3>
+        <ul>
+          <li>
+            Compare two phones: the options come in different orders, except in
+            the question on running times, whose options are in a meaningful
+            order.
+          </li>
+          <li>After a question, look at the phone: it shows whether the answer was right, but not the correct answer.</li>
+        </ul>
+        <div class="demo-quiz" data-quiz="/demo-quizzes/algorithms-exam-quiz.en.encrypted.txt" data-encrypted><p class="demo-quiz__loading">Loading the quiz …</p></div>
+        <p class="downloads">
+          Download: <a href="/demo-quizzes/algorithms-exam-quiz.en.json" download>algorithms-exam-quiz.en.json</a>
+          (unencrypted) · <a href="/demo-quizzes/algorithms-exam-quiz.en.encrypted.txt" download>algorithms-exam-quiz.en.encrypted.txt</a>
+        </p>
+      </section>
+
+      <!-- ============================================================= practice -->
+      <section class="section" id="practice">
+        <h2>Practice on your own</h2>
+        <p>
+          Students can also play quizzes alone, whenever they like, without a
+          presenter: on the <a href="/practice.html">practice page</a>.
+        </p>
+      </section>
+
+      <footer class="footer">
+        <a href="/">← Back to Quizzy</a>
+        <span>(c) 2026 – Created by M. Eichberg using Claude and other AI assistants; the background image was created using ChatGPT.</span>
+      </footer>
+    </main>
+  </div>
+  <div class="backdrop" id="toc-backdrop" hidden></div>
+
+  <script type="module" src="/component/ld-quiz.js"></script>
+  <script type="module" src="/js/documentation.js"></script>
+  <script type="module" src="/js/demo.js"></script>
+</body>
 </html>

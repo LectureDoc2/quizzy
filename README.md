@@ -94,8 +94,8 @@ The catalog is a JSON file on the server, `quizzes/practice.json` by default
 {
   "resultsSeconds": 120,
   "quizzes": [
-    { "id": "germany", "category": "Geography", "file": "demo/germany-quiz.en.json",
-      "description": "Capitals, rivers, mountains and states." },
+    { "id": "solar-system", "category": "Astronomy", "file": "demo/solar-system-quiz.en.json",
+      "description": "The planets and the Sun." },
     { "id": "tor", "category": "IT Security",
       "file": "practice/it_security/tor-quiz.en.json" }
   ]
@@ -178,7 +178,7 @@ Quizzy server publishes is described in
 ├── tools/validate-quiz.js          # CLI utility to check a quiz file
 ├── quizzes/
 │   ├── practice.json               # the practice catalog
-│   ├── demo/                       # the quizzes of the demo page, and other demonstrations
+│   ├── demo/                       # the quizzes of the demo page, served at /demo-quizzes/
 │   └── practice/<category>/        # practice quizzes, one directory per category
 └── dist/                           # build output served by Caddy (git-ignored)
 ```
@@ -188,6 +188,7 @@ Quizzy server publishes is described in
 | Document | What it covers |
 |---|---|
 | [`/documentation.html`](packages/server/web/documentation.html) | For quiz authors, in plain language: creating a quiz with an AI, the question types, math, code and pictures, checking and encrypting, privacy. Served by every Quizzy server, together with [`/quizzy-system-prompt.md`](packages/server/web/quizzy-system-prompt.md), the instructions lecturers hand to an AI |
+| [`/demo.html`](packages/server/web/demo.html) | A complete quiz for each way of running a live quiz, to try as presenter and as student, and to download |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Running and testing Quizzy on your own machine |
 | [DEPLOY.md](DEPLOY.md) | Installing a production server, and the reference of all Caddy and backend settings |
 | [UPDATE.md](UPDATE.md) | Keeping a production server up to date |
@@ -499,7 +500,7 @@ participant's browser; each needs only a stylesheet to display the result.
 
 The `<ld-quiz>` component links both stylesheets itself, from the paths
 `/api/config` reports (see [Service discovery](#service-discovery)). A standalone
-page such as `demo.html` includes them directly:
+page such as `join.html` includes them directly:
 
 ```html
 <link rel="stylesheet" href="/katex/katex.min.css">

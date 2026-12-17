@@ -766,10 +766,10 @@ sudo journalctl -u quizzy-backend -n 20 --no-pager | grep -i rendered
 systemd-analyze security quizzy-backend.service quizzy-render@x.service caddy.service
 ```
 
-Then open the math demo (`/demo.html`) and start a room: formulas and code
-blocks must render. A quiz refused with "could not be prepared for display" means
-the worker failed; `sudo journalctl -u quizzy-backend -u 'quizzy-render@*' -n 50`
-says why.
+Then open the demo page (`/demo.html`) and start the Mathematics or the
+Programming demo: formulas and code blocks must render. A quiz refused with
+"could not be prepared for display" means the worker failed;
+`sudo journalctl -u quizzy-backend -u 'quizzy-render@*' -n 50` says why.
 
 On an IPv6 or dual-stack profile, add `-6` to the curl commands to force the family,
 and check the loopback path too. Note this asks for the **hostname** and only pins

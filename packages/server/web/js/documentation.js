@@ -1,6 +1,7 @@
 /**
  * The documentation page for quiz authors: the table of contents on narrow
- * screens, and the examples.
+ * screens, and the examples. The demo page (demo.html) shares the design and
+ * uses this script for its table of contents and its copyable text.
  *
  * ## Examples
  *

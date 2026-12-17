@@ -90,7 +90,11 @@
           programmer: an AI assistant can write the file from your slides, and
           this page shows you how to check, test and use it.
         </p>
-        <p>For a first impression of what quizzes can look like, try the <a href="/demo.html">demos</a>.</p>
+        <p>
+          For a first impression of what quizzes can look like, try the
+          <a href="/demo.html">demos</a>: one complete quiz for each way of
+          running a live quiz, which you can also download and learn from.
+        </p>
         <noscript><p class="message message--error">This page needs JavaScript to show the examples and to run the tools.</p></noscript>
       </header>
 
@@ -100,7 +104,7 @@
         <ol class="steps">
           <li>
             <b>Decide how the quiz will be used:</b> by students on their own,
-            as a check during a lecture, or for bonus points (see
+            as a check during a lecture, for bonus points, or in an exam (see
             <a href="#scenarios">usage scenarios</a>). This decides a few
             settings.
           </li>
@@ -116,7 +120,7 @@
             PDF, markdown or latex file), and send a request like the following one, with the parts in brackets
             filled in:
             <pre class="copyable">Follow the attached instructions (quizzy-system-prompt.md) and create a quiz from the attached slides.
-Usage: [self-study / check during the lecture / bonus points]
+Usage: [self-study / check during the lecture / bonus points / exam]
 My name, for the author note: [Prof. Jane Doe]</pre>
             If something is unclear, the AI should ask you before it starts.
           </li>
@@ -140,7 +144,7 @@ My name, for the author note: [Prof. Jane Doe]</pre>
             <b>Replace the secret.</b> Use <a href="#tool-secret">Generate a
             secret</a> below and paste the result into the file as the value of
             <code>"secret"</code>. An AI often cannot produce truly random text;
-            for quizzes that will grant bonus points, this step is a must.
+            for quizzes that will grant bonus points or are an exam, this step is a must.
             The secret ensures that students cannot intervene with your quiz and
             therefore has to have a high enough entropy. In case of doubt
             use the tool below to generate one.
@@ -165,13 +169,14 @@ My name, for the author note: [Prof. Jane Doe]</pre>
       <section class="section" id="scenarios">
         <h2>Usage scenarios</h2>
         <p>
-          Tell the AI which of the three you have in mind; it then uses the respective
-          settings which you can change at any time.
+          Tell the AI which of the four you have in mind; it then uses the respective
+          settings which you can change at any time. The <a href="/demo.html">demos</a>
+          include a quiz for each live scenario.
         </p>
         <div class="table-scroll scenarios-box">
           <table class="scenarios">
             <thead>
-              <tr><th></th><th>Self-study</th><th>Check during a lecture</th><th>Bonus points</th></tr>
+              <tr><th></th><th>Self-study</th><th>Check during a lecture</th><th>Bonus points</th><th>Exam</th></tr>
             </thead>
             <tbody>
               <tr>
@@ -180,33 +185,38 @@ My name, for the author note: [Prof. Jane Doe]</pre>
                 <td data-label="Check during a lecture">You run it live; students join with their devices under a name of their choice.</td>
                 <td data-label="Bonus points">You run it live; students join with their real name or matriculation number.
                     <p>
-                        <b>If you use Quizzy for grading purposes we, recommend that the students use provided hardware to avoid cheating.</b> The students should in particular have no access to a any AI.
+                        <b>If you use Quizzy for grading purposes, we recommend that the students use provided hardware to avoid cheating.</b> The students should in particular have no access to any AI.
                     </p>
                 </td>
+                <td data-label="Exam">You run it live, in the room; students join with their real name or matriculation number, on hardware you provide and without access to any AI.</td>
               </tr>
               <tr>
                 <th>Students see</th>
                 <td data-label="Self-study">After each question, whether they were right, and the correct answer.</td>
                 <td data-label="Check during a lecture">The correct answer, and a leaderboard with everybody's "name" and score.</td>
                 <td data-label="Bonus points">The correct answer, and only their own score and place.</td>
+                <td data-label="Exam">Whether each of their answers was right, and their own score; never the correct answer, and nothing about the others.</td>
               </tr>
               <tr>
                 <th>You get</th>
                 <td data-label="Self-study">Nothing per student. (Anonymous statistics are still collected.)</td>
                 <td data-label="Check during a lecture">A results file with an anonymous summary per question.</td>
                 <td data-label="Bonus points">A results file with every name/matriculation number and every answer.</td>
+                <td data-label="Exam">A results file with every name/matriculation number and every answer.</td>
               </tr>
               <tr>
                 <th>Settings</th>
                 <td data-label="Self-study"><code>"showCorrectAnswers": true</code></td>
                 <td data-label="Check during a lecture"><code>"recordResults": "none"</code>, <code>"leaderboard": "complete"</code>, <code>"showCorrectAnswers": true</code></td>
                 <td data-label="Bonus points"><code>"recordResults": "all"</code>, <code>"leaderboard": "rank-only"</code>, <code>"showCorrectAnswers": true</code></td>
+                <td data-label="Exam"><code>"recordResults": "all"</code>, <code>"leaderboard": "none"</code>, <code>"showCorrectAnswers": false</code>, and <code>"randomOrder": true</code> on multiple-choice questions</td>
               </tr>
               <tr>
                 <th>Good to know</th>
                 <td data-label="Self-study">Hints help most here.</td>
                 <td data-label="Check during a lecture">With <code>"recordResults": "named"</code>, students can agree to have their name and final score in your results file.</td>
                 <td data-label="Bonus points">Estimation questions need <a href="#estimation"><code>bands</code></a>. Ensure the secret is a true secret.</td>
+                <td data-label="Exam">As for bonus points. Check your examination regulations before you use Quizzy for an exam.</td>
               </tr>
             </tbody>
           </table>

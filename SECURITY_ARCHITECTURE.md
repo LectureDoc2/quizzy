@@ -381,8 +381,8 @@ See [retention settings](DEPLOY.md#13a-data-protection).
 
 A student’s tab stores a resume token in `sessionStorage` for both live and
 practice games. The presenter’s browser can store the name as entered in
-`localStorage`. The control URL contains the token and room ID, and the
-component logs that URL to the browser console.
+`localStorage`. The control URL contains the presenter token and room ID. It can appear in
+browser history or on a shared screen.
 
 The [export settings](README.md#quiz-json-format) control which individual
 records accompany the summary. With `recordResults: "named"`, the server
@@ -422,7 +422,7 @@ feedback is only sent once the question has closed.
 | Gap | Consequence | Status |
 |---|---|---|
 | Anyone can open rooms | Rooms and render capacity can be occupied up to the per-address limits; a flood from many addresses can make room creation answer "busy" (running lectures are unaffected) | Needs lecturer identities: a product decision |
-| Presenter token in the control window's URL | Visible on a shared screen, in history and in the console | [Proposed cookie](PRESENTER-TOKEN.md#3-proposed-change) |
+| Presenter token in the control window's URL | Visible on a shared screen and in browser history | [Proposed cookie](PRESENTER-TOKEN.md#3-proposed-change) |
 | Child mode is not a hard boundary | A worker exploit that defeats Node's permission model has the backend's (hardened) privileges, including loopback access and read access to the quiz files | Socket mode (DEPLOY.md §11c) closes it |
 | Decks on other origins | The component renders quiz markup under the deck's own policy | Outside Quizzy's control |
 | One process holds every room | A bug in Quizzy's own code can still affect every lecture | Mitigated by validation and the stay-up policy (§8) |

@@ -110,10 +110,11 @@ and rejects the old `recordNamedResults`. Other unknown properties such as
 - Students can submit without ticking anything ("I don't know"). With
   `"correctIndices": []` that blank answer scores full points; see section 6.2.
 - `randomOrder`: optional, `true` or `false` (default). Without it, students
-  see the options in the order you wrote. With `"randomOrder": true`, every
-  student sees them **in an order of their own**, without letters. Two students can still
-  receive the same order. `correctIndices` still refers to
-  the order you wrote. Set it only where the order carries no meaning: not for
+  see the options in the order you wrote. With `"randomOrder": true`, Quizzy
+  shuffles the options independently for each student and hides the letters.
+  With four distinct options, two students sitting side by side have a
+  1 in 24 chance of seeing the same order. `correctIndices` still refers to
+  the order you wrote. Use `randomOrder` only where order carries no meaning: not for
   numbers in sequence (`1`, `2`, `4`, `8`), and never with an option that refers
   to the others by position ("all of the above").
 

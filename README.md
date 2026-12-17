@@ -211,8 +211,9 @@ scheduling a session.
   distinct strings **in the correct order** — participants get them shuffled.
   Each at most 5,000 characters, rendered as HTML like `text`.
 - `randomOrder`: Optional, for multiple-choice: `true` or `false` (default).
-  `true` shows each participant the options in an order of their own, drawn
-  when the question starts and kept for a rejoin. Leave it out where the order
+  `true` shuffles options independently for each participant and keeps that
+  order on rejoin. With four distinct options, a given pair has a 1 in 24
+  chance of seeing the same order. Leave it out where the order
   carries meaning (`1`, `2`, `4`, `8`; "all of the above"). An error on any
   other type; ordering items are always shuffled.
 - Inline SVG drawings may appear in `text` and in `options` (so participants can

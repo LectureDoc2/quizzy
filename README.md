@@ -1,91 +1,35 @@
 # ld-quiz
 
-A real-time, embeddable quiz application designed for integration with any HTML-based presentation system (e.g., **LectureDoc2**). The core is a vanilla JavaScript **Web Component** (`<ld-quiz>`) that handles presenter authentication, quiz decryption, participant management, and real-time game flow.
+Run live quizzes in a browser or embed `<ld-quiz>` in an HTML presentation.
+Students join by QR code or link. To try both roles, open `/demo.html` on
+your Quizzy server. See [Quick Start](#quick-start) to run your own quiz.
 
 ## Features
 
-- **Web Component Architecture**: Embeddable in any HTML document using Shadow DOM for style isolation
-- **Real-time Gameplay**: Native WebSocket communication for live quiz sessions
-- **Secure Quiz Content**: Client-side AES-GCM encryption with PBKDF2 key derivation ([`@lecturedoc2/libcrypto`](https://www.npmjs.com/package/@lecturedoc2/libcrypto))
-- **Presenter Control**: Separate control window with session management and reconnection support
-- **Participant QR Code Join**: Participants scan a QR code or use a short link to join
-- **Participant Reconnect**: A participant whose connection drops, or who reloads the page, carries on with the same name and score
-- **Changing an Answer**: After Submit the question stays on screen. Until everybody has answered (or the time is up, or the presenter ends the question), a participant can change their answer and resubmit it; the last answer that reaches the server counts
-- **Results Export**: After the quiz, the control window exports a per-question summary as CSV, headed by the name the session was started under (typically the course) and the date and time it was played. A quiz can also ask participants for consent to include their name and final score, or — for graded quizzes — record every participant's name and answers ([`recordResults`](#quiz-json-format))
-- **Graded Quizzes**: A quiz can keep the leaderboard from its participants ([`leaderboard`](#quiz-json-format)), show each participant the correct answer after a question ([`showCorrectAnswers`](#quiz-json-format)), and record all answers by name for grading; names are then unique. Nothing is stored permanently: the lecturer downloads the results when the quiz ends
-- **Practice Mode**: Students play quizzes from a server-side catalog on their own, without a presenter; the server runs the game ([below](#practice-mode))
-- **Math Formula Support**: Server-based KaTeX rendering for quiz questions and answers
-- **Syntax-highlighted Code**: Server-based highlight.js rendering of fenced code blocks in 14 languages
-- **Minimal Dependencies**: Express.js and `ws` (WebSocket) on the server; the crypto library - part of LectureDoc2 without additional transitive dependencies - is the client's only dependency
+- Control questions from a separate window. Students can reconnect and
+  revise an answer until the question closes. The last submission counts.
+- Include formulas, highlighted code and SVG in questions and options.
+- [Choose what students see and what the CSV records](#quiz-json-format).
+- Offer [self-study quizzes](#practice-mode) without a presenter.
 
 ## Supported Question Types
 
-1. **Multiple Choice**: Students tick the options they think are correct. The
-   options appear as written; with `"randomOrder": true` each participant sees
-   them in an order of their own, without letters, so a glance at a
-   neighbour's screen gives nothing away. The control window always shows the
-   options as written.
-2. **Estimation**: Numeric answers. Without `bands`, rank-based scoring:
-   - 1st closest: 100 points
-   - 2nd closest: 50 points
-   - 3rd closest: 25 points
-   - Ties: equally close estimates (the same estimate, or the same distance
-     on the other side) share a place, and the places after them are skipped,
-     as in sport. Two tied for first both get 100, the next one gets 25, and
-     nobody gets 50. Submission time plays no part.
+| Type | How to score |
+|---|---|
+| Multiple choice | Select exactly the correct options for 100 points. |
+| Short answer | Match an accepted term for 100 points. While results are open, the presenter can accept or undo a group of matching answers. |
+| Ordering | Put all items in the correct order for 100 points. Drag the handle or use the arrow buttons. |
+| Estimation | The three closest places earn 100, 50 and 25 points. Two tied for first each get 100 and the next gets 25. |
 
-   In [practice mode](#practice-mode) there is nobody to rank against, so an
-   estimate scores by its relative error instead: within 10 % → 100, within
-   25 % → 50, within 50 % → 25 points.
-
-   With `bands` (see [Quiz JSON Format](#quiz-json-format)) the author sets
-   the relative errors and their points, and they apply in every mode: an
-   estimate's points then depend on that estimate alone. A graded quiz
-   (`"recordResults": "all"`) requires them.
-3. **Short Answer**: The participant types a term; 100 points if it is one of
-   the question's `acceptedAnswers`, 0 otherwise. By default the comparison
-   ignores case, spacing, hyphens, slashes, quotes and diacritics, treats `ue`
-   like `ü` (and `ae`, `oe`, `ss` alike), and forgives one typo in a term of
-   eight characters or more; the question's `match` can make it stricter, down
-   to an exact comparison for answers such as `//`. It never accepts an answer
-   for *containing* a right one. The join page
-   shows the expected length (the range of the accepted answers without their
-   optional parts) and refuses input that is longer than the longest accepted
-   answer plus 10 %.
-
-   Short answers test recall rather than recognition, and the presenter's
-   results view groups them by spelling, so the common wrong answers show. The
-   price is that a right answer the author did not foresee — a synonym, a
-   compound, the other language — scores 0: list the variants, and keep the
-   type for terms with a well-defined answer. In a live quiz the presenter can
-   still accept such an answer while the results are shown: **Accept** next to
-   a group in the control window gives everybody who wrote it the points and a
-   corrected verdict, and **Undo** takes that back. The CSV export marks these
-   answers as accepted by the presenter, ready to be added to
-   `acceptedAnswers`. Typing takes longer than tapping;
-   allow 30–45 seconds. Answers are free text and cannot be moderated: they
-   appear, without names, in the control window and the CSV export.
-4. **Ordering**: The participant puts 2–10 items in order — data types by value
-   range, literals by value, steps of an algorithm. 100 points for exactly the
-   right order, 0 otherwise. The author lists the `options` in the correct
-   order; every participant sees them in the same shuffled order, which is never
-   the correct one. Items are dragged by their handle (with a mouse, anywhere on
-   the item), or moved with their ↑/↓ buttons, which also work from the
-   keyboard and with a screen reader. A touch on an item outside its handle
-   scrolls the page as usual. The results screen shows participants their own
-   order and a verdict, not the correct order; the control window shows the
-   correct order, and the CSV export counts per item how many participants put
-   it in its place.
+In practice, estimates within 10%, 25% and 50% earn 100, 50 and 25 points
+respectively. Custom [`bands`](#quiz-json-format) replace both scoring rules.
 
 ## Practice Mode
 
-`/practice.html` lists the quizzes the Quizzy server offers for practice,
-grouped by category. A student picks one and plays it alone: each question runs
-on its own `timeLimit` (or until they answer), the results screen shows their
-verdict for two minutes with a *Next question* button to skip the wait, and the
-game ends with their score. There is no name to enter, no room code and no
-leaderboard. As in a lecture, the results screen says whether an answer was
-right but never what the correct answer is.
+Students choose a quiz by category at `/practice.html`. No name or room code
+is needed. Each question closes on submission or timeout. Students can skip
+the results countdown. The quiz ends with their score. Set
+`"showCorrectAnswers": true` to include solutions after each question.
 
 The catalog is a JSON file on the server, `quizzes/practice.json` by default
 (set `PRACTICE_CATALOG` to use another):
@@ -110,7 +54,7 @@ The catalog is a JSON file on the server, `quizzes/practice.json` by default
   inside its directory; subdirectories are fine.
 - `description` — optional, shown under the title.
 - `resultsSeconds` — how long each results screen stays up (default 120, at
-  most 600). When it runs out the game moves on, so a game always ends.
+  most 600). The countdown restarts on reconnection.
 
 Every quiz is validated and rendered once when the catalog is loaded; an entry
 that fails is skipped and logged. List only quizzes meant for practice: students
@@ -123,9 +67,8 @@ Changing the catalog on a running server is described in
 
 Set `PRACTICE_STATS_DIR` to a directory, and the server keeps anonymous daily
 totals of how the practice quizzes are used. They hold no personal data:
-nothing about who played, and no time finer than the day
-([DEPLOY.md §13a](DEPLOY.md#13a-data-protection) explains why that keeps them
-out of the GDPR). Two CSV files receive one row per day, once that day is over:
+nothing about who played, and no time finer than the day. See
+[deployment notes](DEPLOY.md#13a-data-protection). After each day the server appends one row per quiz or question to two CSV files.
 
 - `practice-games.csv`: `date,quiz,title,started,finished,abandoned,score_0_25,score_25_50,score_50_75,score_75_100`.
   Abandoned games are those whose student left and did not come back in time.
@@ -141,47 +84,9 @@ UTF-8 CSV with comma separators; LibreOffice and Excel open them directly.
 
 ## Project Structure
 
-This is a **pnpm workspace** with two packages: the embeddable web component and the
-backend that hosts a quiz session. How the build turns them into the files the
-Quizzy server publishes is described in
-[ARCHITECTURE.md](ARCHITECTURE.md#which-files-belong-to-which-part).
-
-```
-.
-├── package.json                    # workspace root: build + dev scripts
-├── pnpm-workspace.yaml
-├── build.js                        # esbuild: bundles the browser code into dist/
-├── Caddyfile, caddy/               # reverse proxy / static file server
-│
-├── packages/
-│   ├── ld-quiz/                    # the embeddable component (publishable to npm)
-│   │   ├── src/ld-quiz.js          #   the <ld-quiz> custom element
-│   │   ├── src/protocol.js         #   the wire contract; shared with the server
-│   │   ├── src/qr-canvas.js        #   draws the join QR code onto a <canvas>
-│   │   ├── src/quiz-styles.js      #   Shadow DOM styles
-│   │   └── package.json            #   deps: @lecturedoc2/libcrypto, qrcode-generator
-│   │
-│   └── server/                     # the backend and the pages it serves
-│       ├── src/server.js           #   Express + WebSocket server
-│       ├── src/rooms.js            #   room state management and scoring
-│       ├── src/render-sandbox.js   #   renders each quiz in a sandboxed worker process
-│       ├── src/render-worker.js    #   the worker: the only process running KaTeX/highlight.js
-│       ├── src/math-renderer.js    #   server-side KaTeX rendering (in the worker)
-│       ├── src/code-renderer.js    #   server-side syntax highlighting (in the worker)
-│       ├── src/name-validator.js   #   participant name validation
-│       ├── src/network-addresses.js
-│       ├── web/                    #   join/control/demo pages (HTML, CSS, page scripts)
-│       ├── test/
-│       └── package.json            #   deps: express, ws, katex, highlight.js
-│
-├── tools/encrypt-quiz.js           # CLI utility to encrypt quiz JSON
-├── tools/validate-quiz.js          # CLI utility to check a quiz file
-├── quizzes/
-│   ├── practice.json               # the practice catalog
-│   ├── demo/                       # the quizzes of the demo page, served at /demo-quizzes/
-│   └── practice/<category>/        # practice quizzes, one directory per category
-└── dist/                           # build output served by Caddy (git-ignored)
-```
+The pnpm workspace contains [the component](packages/ld-quiz/) and
+[the server and pages](packages/server/). See the [build and URL map](ARCHITECTURE.md#which-files-belong-to-which-part)
+for how source files become the site in `dist/`.
 
 ## Documentation
 
@@ -195,6 +100,7 @@ Quizzy server publishes is described in
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the parts fit together: which file is served by whom, why there is a build step, service discovery, a round of play, practice games |
 | [SECURITY_ARCHITECTURE.md](SECURITY_ARCHITECTURE.md) | What is protected against whom: trust boundaries, tokens, the render sandbox, deployment hardening, supply chain, known gaps |
 | [packages/ld-quiz/README.md](packages/ld-quiz/README.md) | Embedding the `<ld-quiz>` component: as an npm package or a hosted script, its attributes, and what it asks of the host page |
+| [QUIZ-MARKDOWN.md](QUIZ-MARKDOWN.md) | Proposed authoring format. Quizzy currently reads JSON. |
 | [PUBLISH.md](PUBLISH.md) | Releasing the npm package |
 | [PRESENTER-TOKEN.md](PRESENTER-TOKEN.md), [PARTICIPANT-REATTACH.md](PARTICIPANT-REATTACH.md), [LECTUREDOC2-BUILD-STEP.md](LECTUREDOC2-BUILD-STEP.md) | Design notes and decision records |
 
@@ -214,44 +120,21 @@ Write the quiz as a JSON file in the format described under
 
 ### 3. Validate and Encrypt the Quiz
 
-Either on the command line:
+Use `/documentation.html#tools` on your Quizzy server to check a quiz,
+generate a secret, prepare code or formulas and encrypt the file locally.
+For the command line, run
 
 ```bash
 pnpm validate quizzes/my-quiz.json
-
-QUIZ_PASSWORD='the quiz password' \
-  pnpm encrypt quizzes/my-quiz.json quizzes/my-quiz-encrypted.txt
+pnpm encrypt quizzes/my-quiz.json quizzes/my-quiz-encrypted.txt
 ```
 
-…or in a browser, in the tools section of
-**`https://<host>/documentation.html#tools`** (`/tools.html` redirects there),
-which does the same two things plus generating a `secret` and preparing source
-code (see [Code blocks](#code-blocks)) and formulas for a question. "Prepare
-formulas" doubles the backslashes of LaTeX written as usual, and reads a quiz
-text back leniently: a command written with one backslash (`\frac`, `\sqrt`) is
-named, and the corrected string offered. Both run entirely on the author's machine;
-[ARCHITECTURE.md](ARCHITECTURE.md#authoring-runs-in-the-browser-not-on-the-server)
-explains why, and why the page needs HTTPS or `localhost`.
+Set `QUIZ_PASSWORD` in the environment before running `pnpm encrypt`. A password passed
+as a third argument can appear in shell history and process listings.
 
-`pnpm validate` applies the same rules as the server, so a quiz it accepts is a
-quiz that will start. It additionally warns when the quiz has no `secret` field,
-which the server cannot require but an author almost always wants: see
-[PRESENTER-TOKEN.md](PRESENTER-TOKEN.md). It also warns about how the quiz is
-written: a LaTeX command that lost a backslash (JSON reads `\f`, `\b`, `\n`,
-`\r` and `\t` as control characters), a misspelt or misplaced property (which
-the server ignores), the correct answer mostly in the same position (in
-questions that keep their option order), an option such as "all of the above"
-in a question with `"randomOrder": true` (recognised in English and German
-wording only),
-multiple-choice questions with exactly one correct option throughout, a "several
-answers possible" note on only some questions or a question asking for "the
-two", a quiz of one question type, an estimation question asking for a year,
-and a hint that contains its answer. None of these stops a quiz; the server does
-not check them. Add `--strict` to turn warnings into a non-zero exit for CI.
-
-The password may also be given as a third argument, which is handier and leaves
-it in the shell history and in `ps` output — fine for a throwaway, not for the
-password that also gates the presenter token.
+Validation checks the quiz structure. It also warns about weak secrets,
+formatting and question design. Use `pnpm validate --strict` to fail on
+warnings. The server still checks message size and renders the quiz when creating a room.
 
 ### 4. Embed the Quiz
 
@@ -263,20 +146,16 @@ component asks of the host page.
 
 ### 5. Run the Quiz
 
-1. Open the page containing the quiz component
-2. Enter your password to decrypt and start the quiz
-3. The control window opens automatically
-4. Participants join by scanning the QR code or visiting the join URL
-5. Use the control window to start rounds, end rounds, and advance questions
+1. Choose a JSON file on the home page or open your slides.
+2. Enter a presenter name (at least four characters) and, for an encrypted
+   quiz, the password. Select **Start Quiz**.
+3. Show the QR code or join link. If the pop-up was blocked, select
+   **Open Control Window**.
+4. Run questions from the control window. Download the CSV when the quiz ends.
 
-A room stays open while anybody is connected to it (the slide's `<ld-quiz>`, the
-control window or a participant), but never longer than 12 hours after it was
-opened, even mid-quiz (the control window shows the time left next to the room
-code). Once nobody is connected, a room whose quiz has not ended is kept for 90
-minutes (starting the same quiz again under the same presenter name reattaches),
-an ended one for `ENDED_ROOM_RETENTION_MINUTES` (default 15); starting an ended
-quiz again opens a new room. Expired rooms are removed every 5 minutes. Download
-the results before the room closes.
+Reopen the same unfinished quiz with the same name to resume it. See
+[room lifetimes](packages/server/web/documentation.html#running) before
+scheduling a session.
 
 ## Quiz JSON Format
 
@@ -317,6 +196,10 @@ the results before the room closes.
 }
 ```
 
+- `questions`: 1–200 questions. An optional `title` can have up to 500 characters.
+- `secret`: Generate a fresh random string in the authoring tools. It helps
+  prevent students from reconstructing the [presenter token](PRESENTER-TOKEN.md).
+  Encrypt the quiz before distributing slides.
 - `text`: Question text, at most 20,000 characters. Rendered as HTML, and
   preprocessed on the server for KaTeX math (`\(...\)`, `\[...\]`, `$...$`,
   `$$...$$`) and for fenced code blocks — see [Code blocks](#code-blocks) below.
@@ -338,8 +221,8 @@ the results before the room closes.
   one wider than the space on a phone overflows and the page scrolls sideways.
   On a 360 px wide phone the space is about 290 px in `text`, 260 px in a
   multiple-choice option and 140 px in an ordering option (measured on the join
-  page). A drawing counts toward the length of its field, and the whole quiz must
-  stay under 1 MB.
+  page). A drawing counts toward the length of its field, and the complete
+  `create_room` message must fit in 1 MiB.
 - `correctIndices`: Array of zero-based indices of correct options (for multiple-choice), in the order as written. Single-answer questions use a one-element array, e.g. `[0]`. Multi-select questions use multiple indices, e.g. `[0, 2]`.
 - `correctAnswer`: Numeric value (for estimation)
 - `bands`: Optional, for estimation; required when `recordResults` is `"all"`. 1–5 objects
@@ -386,16 +269,13 @@ the results before the room closes.
   answers and the input alike, so nothing is expanded. At most 32 symbols; no
   letters, digits or spaces. Participants are never sent the list. For code and
   formulas; `[ ]` suits one or two places and compound words.
-- `timeLimit`: Optional countdown timer in seconds. Participants see the time left; the control
-  window shows the limit next to the question and, while it is open, the time left at most (the
-  question also closes once everybody has answered).
-- `hint`: Optional, per question: one short sentence telling students what to revisit, never the
-  answer. Not shown yet; reserved for a future version.
-- `comment`: Optional, per question: the author's own notes. Never shown to anybody.
-- `description`, `author`: Optional, top level: what the quiz is for, and one sentence on who created
-  it, with which help, when and from which material. Not shown yet; reserved for a future version.
-  The validator ignores properties it does not know, and participants only receive what a
-  question needs on screen (`type`, `text`, `options`, `timeLimit`), so none of these reach them.
+- `timeLimit`: 0–3,600 seconds. Omit it or use 0 for no timer. A question
+  also closes once everyone connected has answered.
+- `hint` and `comment` are optional question notes. Quizzy does not display
+  hints yet. Top-level `description` and `author` document the quiz file.
+- Unknown fields are generally ignored. The validator rejects the obsolete
+  `recordNamedResults` and incorrect capitalization of `recordResults`,
+  `leaderboard` and `showCorrectAnswers`.
 - `recordResults`: Optional; what the results CSV says about individual participants. Has no effect
   in practice mode.
   - `"none"` (default): nothing; the CSV is an anonymous per-question summary.
@@ -417,9 +297,8 @@ the results before the room closes.
     - every estimation question needs `bands`: ranked by its place among everybody's estimates,
       an estimate's points would depend on the other participants.
 
-  Nothing is stored permanently in any mode. The results live in the server's memory and leave it
-  only in the CSV the lecturer downloads once the quiz has ended; the server discards them shortly
-  after the control window is closed.
+  The server holds results in memory until the room expires. Download the
+  CSV when the quiz ends.
 
 - `leaderboard`: Optional; what a **participant** is told about how everybody stands. The lecturer's
   control view always shows the leaderboard. Has no effect in practice mode.
@@ -429,7 +308,7 @@ the results before the room closes.
   - `"none"`: their own score only. For small groups, where a place already says how the others did.
 
   A participant always sees how their own answers were judged. Note that the verdict on a live
-  estimation question is a place among all estimates, whatever this option says.
+  estimation question without `bands` includes the estimate’s rank in every mode.
 - `showCorrectAnswers`: Optional, `true` or `false` (default `false`). When `true`, a participant's
   results screen also shows the correct answer to the question that just closed: the correct
   options, the correct number, the accepted answers (optional parts written out), or the correct
@@ -507,23 +386,17 @@ page such as `join.html` includes them directly:
 <link rel="stylesheet" href="/highlight/highlight.min.css">
 ```
 
-Both are vendored under `packages/server/web/`. The highlighting theme is
-highlight.js's **`1c-light`**, kept under a theme-neutral filename on purpose:
-`/api/config` publishes it as `highlightCss`, so a deployment swaps the theme by
-replacing that one file (or by pointing `PUBLIC_HIGHLIGHT_CSS_PATH` elsewhere)
-without touching the component, the `<link>` tags, or any embedder's cached
-configuration.
-
-A dark theme is deliberately not shipped yet.
+The bundled theme is highlight.js’s `1c-light`. Replacing the stylesheet
+changes all pages. `PUBLIC_HIGHLIGHT_CSS_PATH` changes the URL reported to the
+component only.
 
 ## Security Model
 
-- The quiz JSON is encrypted on the client side using the presenter's password
-- The server receives the **decrypted** quiz only after the presenter decrypts it
-- The server never persists quiz data to disk; all data is ephemeral (in-memory only). The one exception is the optional, anonymous [practice usage statistics](#usage-statistics)
-- The presenter is identified by a SHA-256 hash of the quiz; see [PRESENTER-TOKEN.md](PRESENTER-TOKEN.md)
-- Participants require no authentication; they join via a random room code
-- **Cross-origin**: which origins may use the API is set with `ALLOWED_ORIGINS`; see [DEPLOY.md §13](DEPLOY.md#13-backend-configuration)
+Encryption is optional. The presenter’s browser decrypts encrypted quizzes
+locally and sends the plain quiz to the server. Anyone with the plain file
+and presenter name can derive the [presenter token](PRESENTER-TOKEN.md).
+Students join with a room code. See [Security Architecture](SECURITY_ARCHITECTURE.md)
+for access controls and storage.
 
 ## Server API
 

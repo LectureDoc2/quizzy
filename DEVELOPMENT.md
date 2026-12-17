@@ -40,13 +40,12 @@ pnpm build            # writes dist/
 | `pnpm watch` | Rebuilds the browser code on every change |
 | `pnpm clean` | Removes `dist/` |
 
-Two limits of `pnpm watch`: HTML, CSS, KaTeX and the highlighting stylesheet are
-copied **once** at start, so restart it after changing them (this includes the
-design tokens in `packages/ld-quiz/src/quiz-styles.js`, which the build writes to
-`/styles/quiz-tokens.css` for the pages); and it writes only the
-moving `/component/ld-quiz.js`, not the versioned `/component/<version>/` copy.
-The pages in `packages/server/web/` use the moving URL; for anything that pins the
-versioned one, run `pnpm build`.
+Watch mode rebuilds bundled JavaScript. Restart it after editing copied
+files, including HTML, styles, the AI prompt and demo quizzes, and after
+changing the design tokens in `packages/ld-quiz/src/quiz-styles.js`, which the
+build writes to `/styles/quiz-tokens.css` for the pages. It clears `dist/` and
+writes only the moving component URL. Use `pnpm build` for
+a [versioned bundle](ARCHITECTURE.md#which-files-belong-to-which-part).
 
 ---
 
@@ -116,23 +115,14 @@ machine trusts.
 
 ## 5. Try it out
 
-- **`/demo.html`** has a complete quiz for each way of running a live quiz;
-  the bonus-points and the exam quiz are encrypted (password `test123`). Type a
-  presenter name of your own and start one: that opens the control window; join
-  as a participant through the QR code or the join link, e.g. from a phone (§4)
-  or a second browser window. The quizzes are the files in `quizzes/demo/`,
-  served at `/demo-quizzes/`; AGENTS.md lists the rules they keep to.
-- **`/practice.html`** lists the quizzes of the practice catalog (see "Practice
-  Mode" in the README). After editing the catalog, restart the backend or send it
-  `kill -HUP <pid>` to make it read the catalog again.
-- **`/documentation.html`** is the documentation for quiz authors, with the
-  authoring tools (check, encrypt, generate a secret, prepare source code, prepare formulas); the tools and their
-  command-line counterparts are described under "Validate and Encrypt the Quiz"
-  in the README. `/tools.html` only redirects there.
+- At `/demo.html`, start a quiz and join from a phone or another tab.
+  The encrypted demos use `test123`. Edit the files in [quizzes/demo](quizzes/demo/).
+- At `/practice.html`, choose a [practice quiz](README.md#practice-mode).
+  After editing the catalog, send the Node process `kill -HUP <pid>` to reload it.
+- At `/documentation.html`, try the [authoring tools](README.md#3-validate-and-encrypt-the-quiz).
 
-To embed `<ld-quiz>` in a page served from elsewhere — a LectureDoc2 deck on its own
-development server, say — point its `server-url` attribute at the Caddy address
-from §3 or §4. With the default `ALLOWED_ORIGINS` nothing else needs configuring.
+For a deck on another origin, set [`server-url`](packages/ld-quiz/README.md#attributes)
+to the Caddy address from §3 or §4.
 
 ---
 
@@ -142,7 +132,7 @@ The server package uses Node's built-in test runner:
 
 ```bash
 pnpm test                                   # unit and integration tests, coverage gate
-pnpm --filter ld-quiz-server test:watch     # the same, re-run on change
+pnpm --filter ld-quiz-server test:watch     # watch tests without the coverage gate
 pnpm test:browser                           # Playwright tests of the pages
 pnpm test:all                               # both suites
 ```
@@ -274,9 +264,8 @@ backend's in [§13](DEPLOY.md#13-backend-configuration).
 
 ## 8. Translations
 
-The participant pages (`join.html`, `practice.html`) are translated; how the
-language is chosen is described under "Language" in
-[ARCHITECTURE.md](ARCHITECTURE.md). To see a page in a language other than your
+See [language selection](ARCHITECTURE.md#language) for `join.html` and
+`practice.html`. To see a page in a language other than your
 browser's, append `?lang=de` or `?lang=en`, e.g. `/practice.html?lang=de`.
 
 **Where the texts are.** One resource file per language in

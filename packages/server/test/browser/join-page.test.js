@@ -11,6 +11,7 @@ import { createQuizServer } from '../../src/server.js';
 import { startStaticServer, launchBrowser, openPage, tokenFor, connectSocket } from './harness.js';
 import { loopbackHost, originFor } from '../loopback.js';
 import { NAME_MAX_LENGTH } from '../../src/name-rules.js';
+import { pageIds, collidingMarkup, strayPictures } from './colliding-ids.js';
 
 const QUIZ = {
   title: 'Networking Basics',
@@ -262,6 +263,90 @@ describe('Join page (browser, full stack)', () => {
     assert.strictEqual(estimate.verdict, 'Yours was the only estimate.');
     assert.strictEqual(estimate.verdictColor, 'rgb(21, 128, 61)', 'a scoring estimate is green');
     assert.strictEqual(estimate.detail, 'Your answer: 120');
+  });
+
+  it('answers every type of question whose markup uses the ids of the page', async () => {
+    // Selectors below name the tag, so that they never pick one of the
+    // pictures: those carry the same ids.
+    const ids = pageIds('join.html', 'js/quiz-client.js');
+    const markup = collidingMarkup(ids);
+    const quiz = {
+      title: 'Colliding IDs',
+      secret: 'high-entropy',
+      showCorrectAnswers: true,
+      questions: [
+        {
+          type: 'multiple-choice', text: `Pick one ${markup}`, timeLimit: 60,
+          options: [`TCP ${markup}`, `UDP ${markup}`], correctIndices: [0]
+        },
+        { type: 'estimation', text: `Bits in an IPv6 address? ${markup}`, correctAnswer: 128 },
+        { type: 'short-answer', text: `Reliable transport? ${markup}`, acceptedAnswers: ['TCP'] },
+        { type: 'ordering', text: `Order the layers ${markup}`, options: [`Link ${markup}`, `Internet ${markup}`, `Transport ${markup}`] }
+      ]
+    };
+    presenter = connectSocket(`${originFor('ws', loopbackHost(), backendPort)}/ws`);
+    sockets.push(presenter);
+    await presenter.opened;
+    presenter.sendJson({ type: 'create_room', presenterToken: tokenFor(`ids-${sockets.length}`, quiz), quiz });
+    const room = await presenter.take('room_created');
+    // A second participant who never answers: each question stays open after
+    // the student has answered, until the presenter ends it.
+    const quiet = connectSocket(`${originFor('ws', loopbackHost(), backendPort)}/ws`);
+    sockets.push(quiet);
+    await quiet.opened;
+    quiet.sendJson({ type: 'join_room', roomId: room.roomId, name: 'Quiet Student' });
+    await quiet.take('joined');
+
+    const page = await openJoinPage(room.roomId);
+    await page.fill('input#name', 'Present Student');
+    await page.click('button#join-btn');
+    await page.waitForSelector('.waiting');
+
+    const screen = async () => ({
+      stray: await page.evaluate(strayPictures, ids),
+      ...await page.evaluate(() => ({
+        progress: document.querySelector('span#question-progress').textContent,
+        submit: document.querySelector('button#submit-btn').textContent.trim(),
+        note: document.querySelector('p#resubmit-note').hidden
+      }))
+    });
+    const answered = async (number) => {
+      await page.waitForSelector('button#submit-btn.submit--done');
+      const seen = await screen();
+      assert.deepStrictEqual(seen.stray, [], 'no picture outside the question');
+      assert.strictEqual(seen.progress, `Question ${number} of 4`);
+      assert.strictEqual(seen.submit, 'Submitted ✓');
+      assert.strictEqual(seen.note, false, 'the note that the answer may change shows');
+      presenter.sendJson({ type: 'end_question' });
+      await page.waitForSelector('.feedback__verdict');
+      assert.deepStrictEqual(await page.evaluate(strayPictures, ids), [],
+        'no picture outside the question in the results');
+      return (await page.textContent('.feedback__verdict')).trim();
+    };
+
+    presenter.sendJson({ type: 'start_game' });
+    await page.waitForSelector('#question-text[data-quiz-markup] svg');
+    assert.match(await page.textContent('button#submit-btn .submit__time'), /\d+ s/);
+    await page.click('#options > .option[data-index="0"]');
+    await page.click('button#submit-btn');
+    assert.strictEqual(await answered(1), 'Correct!');
+
+    presenter.sendJson({ type: 'next_question' });
+    await page.fill('input#answer', '128');
+    await page.press('input#answer', 'Enter');
+    assert.strictEqual(await answered(2), 'Yours was the only estimate.');
+
+    presenter.sendJson({ type: 'next_question' });
+    await page.waitForFunction(() => document.querySelector('p#answer-length')?.textContent.startsWith('Expected length'));
+    await page.fill('input#answer', 'TCP');
+    await page.click('button#submit-btn');
+    assert.strictEqual(await answered(3), 'Correct!');
+
+    presenter.sendJson({ type: 'next_question' });
+    await page.click('ol#ordering > .ordering__item:first-child [data-move="1"]');
+    assert.match(await page.textContent('p#ordering-status'), /position 2 of 3/);
+    await page.click('button#submit-btn');
+    assert.match(await answered(4), /^(Correct!|Not quite\.)$/);
   });
 
   it('shows every student the options in an order of their own with randomOrder: true, and scores what they ticked', async () => {

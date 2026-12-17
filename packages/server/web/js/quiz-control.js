@@ -1,5 +1,6 @@
 import { PROTOCOL_VERSION } from "../../../ld-quiz/src/protocol.js";
 import { groupAnswers } from "../../src/short-answer.js";
+import { fillQuizMarkup, pageElement } from "./quiz-markup.js";
 
 /**
  * Create an element. `text` is always assigned via textContent, so callers
@@ -151,7 +152,7 @@ class QuizControl {
    * succeed, say plainly where the control window comes from.
    */
   renderLogin() {
-    const content = document.getElementById("content");
+    const content = pageElement("content");
     const card = el("div", "card login__container");
     card.append(el("h2", null, "Open this window from your slides"));
     card.append(
@@ -305,7 +306,7 @@ class QuizControl {
   }
 
   renderControl() {
-    const content = document.getElementById("content");
+    const content = pageElement("content");
     // This template is a fixed skeleton: it interpolates nothing. Every dynamic
     // value is written afterwards via textContent, so no data -- neither the
     // lecturer's nor a participant's -- is ever parsed as markup here.
@@ -388,8 +389,8 @@ class QuizControl {
       </div>
     `;
 
-    document.getElementById("quiz-title").textContent = this.roomState.quizTitle || "Quiz";
-    document.getElementById("room-label").textContent = `Room: ${this.roomState.roomId}`;
+    pageElement("quiz-title").textContent = this.roomState.quizTitle || "Quiz";
+    pageElement("room-label").textContent = `Room: ${this.roomState.roomId}`;
     this.updateParticipantCount();
 
     this.updateControlUI();
@@ -399,28 +400,28 @@ class QuizControl {
     this.renderCurrentQuestion();
 
     // Event listeners
-    const btnStart = document.getElementById("btn-start");
+    const btnStart = pageElement("btn-start");
     if (btnStart) {
       btnStart.addEventListener("click", () => {
         this.ws.send(JSON.stringify({ type: "start_game" }));
       });
     }
 
-    const btnEnd = document.getElementById("btn-end");
+    const btnEnd = pageElement("btn-end");
     if (btnEnd) {
       btnEnd.addEventListener("click", () => {
         this.ws.send(JSON.stringify({ type: "end_question" }));
       });
     }
 
-    const btnNext = document.getElementById("btn-next");
+    const btnNext = pageElement("btn-next");
     if (btnNext) {
       btnNext.addEventListener("click", () => {
         this.ws.send(JSON.stringify({ type: "next_question" }));
       });
     }
 
-    const btnEndGame = document.getElementById("btn-end-game");
+    const btnEndGame = pageElement("btn-end-game");
     if (btnEndGame) {
       btnEndGame.addEventListener("click", () => this.endGame());
     }
@@ -458,7 +459,7 @@ class QuizControl {
    * on the students' phones. Nothing is shown for a quiz that sets none.
    */
   renderOptions() {
-    const list = document.getElementById("quiz-options");
+    const list = pageElement("quiz-options");
     if (!list) return;
     const { recordResults, leaderboard, showCorrectAnswers } = this.options;
     const lines = [];
@@ -488,8 +489,8 @@ class QuizControl {
    * leaderboard above drops them once they can no longer reconnect.
    */
   renderParticipants() {
-    const panel = document.getElementById("participants-panel");
-    const content = document.getElementById("participants-content");
+    const panel = pageElement("participants-panel");
+    const content = pageElement("participants-content");
     if (!panel || !content) return;
     if (!this.graded) {
       panel.style.display = "none";
@@ -543,12 +544,12 @@ class QuizControl {
   updateControlUI() {
     const state = this.roomState.state;
 
-    const lobbyActions = document.getElementById("lobby-actions");
-    const questionActions = document.getElementById("question-actions");
-    const resultsActions = document.getElementById("results-actions");
-    const stateEl = document.getElementById("state");
-    const questionEl = document.getElementById("question");
-    const answerCountPanel = document.getElementById("answer-count-panel");
+    const lobbyActions = pageElement("lobby-actions");
+    const questionActions = pageElement("question-actions");
+    const resultsActions = pageElement("results-actions");
+    const stateEl = pageElement("state");
+    const questionEl = pageElement("question");
+    const answerCountPanel = pageElement("answer-count-panel");
 
     if (lobbyActions) lobbyActions.style.display = state === "lobby" ? "block" : "none";
     if (questionActions)
@@ -568,7 +569,7 @@ class QuizControl {
     }
 
     // Disable "Next Question" button on the last question
-    const btnNext = document.getElementById("btn-next");
+    const btnNext = pageElement("btn-next");
     if (btnNext) {
       const isLastQuestion =
         this.roomState.currentQuestionIndex + 1 >= this.roomState.totalQuestions;
@@ -588,8 +589,8 @@ class QuizControl {
    * come back with their score.
    */
   updateParticipantCount() {
-    const connected = document.getElementById("participants");
-    const reconnecting = document.getElementById("participants-reconnecting");
+    const connected = pageElement("participants");
+    const reconnecting = pageElement("participants-reconnecting");
     const away = this.roomState.reconnectingCount || 0;
     if (connected) {
       connected.textContent = away > 0
@@ -600,7 +601,7 @@ class QuizControl {
   }
 
   updateAnswerCount(count, total) {
-    const el = document.getElementById("answers");
+    const el = pageElement("answers");
     if (el) el.textContent = `${count} / ${total}`;
   }
 
@@ -645,7 +646,7 @@ class QuizControl {
    * promises more time than there is.
    */
   renderRoomLifetime() {
-    const lifetime = document.getElementById("room-lifetime");
+    const lifetime = pageElement("room-lifetime");
     if (!lifetime) return;
     if (this.roomDeadline === null) {
       lifetime.textContent = "";
@@ -663,7 +664,7 @@ class QuizControl {
    * or when the presenter ends it.
    */
   renderQuestionTime() {
-    const time = document.getElementById("question-time");
+    const time = pageElement("question-time");
     const limit = Number(this.currentQuestion?.timeLimit);
     let text = "";
     if (!(limit > 0)) {
@@ -682,9 +683,9 @@ class QuizControl {
   }
 
   renderCurrentQuestion() {
-    const panel = document.getElementById("question-panel");
-    const content = document.getElementById("question-text");
-    const optionsEl = document.getElementById("question-options");
+    const panel = pageElement("question-panel");
+    const content = pageElement("question-text");
+    const optionsEl = pageElement("question-options");
     if (!panel || !content || !optionsEl) return;
 
     if (!this.currentQuestion || !this.currentQuestion.text) {
@@ -694,12 +695,13 @@ class QuizControl {
       return;
     }
 
-    // These two innerHTML assignments are the deliberate exceptions in this
-    // view. Question text and options are authored by the lecturer and may
+    // Question text and options are the deliberate exceptions to building
+    // this view with textContent. They are authored by the lecturer and may
     // contain HTML, inline SVG and KaTeX output, so they cannot be escaped.
     // They are scrubbed server-side (see quiz-sanitizer.js) and never contain
-    // participant input.
-    content.innerHTML = this.currentQuestion.text;
+    // participant input. fillQuizMarkup() keeps their ids from being taken
+    // for this view's own; see quiz-markup.js.
+    fillQuizMarkup(content, this.currentQuestion.text);
     this.renderQuestionTime();
 
     optionsEl.replaceChildren();
@@ -716,7 +718,7 @@ class QuizControl {
         const marker = el("span", "question__option-marker", correct.has(index) ? "correct" : "");
         item.append(marker);
         const body = el("span", "question__option-text");
-        body.innerHTML = option;
+        fillQuizMarkup(body, option);
         item.append(body);
         list.append(item);
       });
@@ -729,7 +731,7 @@ class QuizControl {
       for (const option of q.options) {
         const item = el("li", "question__option question__option--correct");
         const body = el("span", "question__option-text");
-        body.innerHTML = option;
+        fillQuizMarkup(body, option);
         item.append(body);
         list.append(item);
       }
@@ -786,8 +788,8 @@ class QuizControl {
   }
 
   renderResults(msg) {
-    const panel = document.getElementById("results-panel");
-    const content = document.getElementById("results-content");
+    const panel = pageElement("results-panel");
+    const content = pageElement("results-content");
     if (!panel || !content) return;
 
     const list = el("div", "answers-list");
@@ -873,7 +875,7 @@ class QuizControl {
   }
 
   renderLeaderboard(leaderboard) {
-    const content = document.getElementById("leaderboard-content");
+    const content = pageElement("leaderboard-content");
     if (!content) return;
 
     // Without those who have just been removed: the server leaves them off the
@@ -907,8 +909,8 @@ class QuizControl {
    * them, but only for as long as the room lives on the server.
    */
   renderExportPanel() {
-    const panel = document.getElementById("export-panel");
-    const hint = document.getElementById("export-hint");
+    const panel = pageElement("export-panel");
+    const hint = pageElement("export-hint");
     if (!panel || !this.statistics) return;
 
     const answered = this.statistics.questions.length;
@@ -938,9 +940,9 @@ class QuizControl {
 
     panel.style.display = "block";
 
-    const status = document.getElementById("export-status");
-    const btnCopy = document.getElementById("btn-copy");
-    const btnDownload = document.getElementById("btn-download");
+    const status = pageElement("export-status");
+    const btnCopy = pageElement("btn-copy");
+    const btnDownload = pageElement("btn-download");
 
     btnCopy.onclick = async () => {
       const csv = this.buildCsv();
@@ -1248,7 +1250,7 @@ class QuizControl {
   }
 
   showError(message) {
-    const content = document.getElementById("content");
+    const content = pageElement("content");
     replaceChildren(content, el("div", "error", message));
   }
 }

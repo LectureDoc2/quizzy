@@ -165,6 +165,15 @@ page in Chromium and WebKit, and fails if an event handler, a `javascript:` link
 or a script survives. When you change `src/quiz-sanitizer.js`, add each way
 around it you know of to that list.
 
+Quiz markup may carry any `id`, including one that a page uses for its own
+elements: a picture's arrowheads and gradients need ids. So `quiz-client.js`
+and `quiz-control.js` put quiz markup only into slots, and find their own
+elements with `pageElement()`, never with `document.getElementById()` (see
+`web/js/quiz-markup.js`). Tests in `join-page.test.js`, `practice-page.test.js`
+and `control-view.test.js` play a quiz whose markup carries every id that the
+page's HTML and script use, read from the sources
+(`test/browser/colliding-ids.js`).
+
 ### Phone layout
 
 `test/browser/phone-layout.js` walks through every screen a student sees, a

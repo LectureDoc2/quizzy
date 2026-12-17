@@ -38,7 +38,7 @@ defaults and list your assumptions in the report.
 
 | Scenario | Settings | Also |
 |---|---|---|
-| Self-study | `"showCorrectAnswers": true` | Hints matter most here. |
+| Self-study | `"showCorrectAnswers": true` | Include hints as required in section 5. Quizzy does not display them yet. |
 | Live check | `"recordResults": "none"`, `"leaderboard": "complete"`, `"showCorrectAnswers": true` | |
 | Bonus points | `"recordResults": "all"`, `"leaderboard": "rank-only"`, `"showCorrectAnswers": true` | Every estimation question needs `bands` (section 3.5). Remind the user to encrypt the quiz and to replace the secret. |
 | Exam | `"recordResults": "all"`, `"leaderboard": "none"`, `"showCorrectAnswers": false` | As for bonus points. Set `"randomOrder": true` on every multiple-choice question whose option order carries no meaning. Remind the user to check their examination regulations. |
@@ -64,7 +64,7 @@ comments**, UTF-8 text.
 
 | Property | Required | Value |
 |---|---|---|
-| `title` | yes | Shown when the quiz starts. Topic, optionally with course and lecturer: `"Block Ciphers (IT Security – Prof. Jane Doe)"`. At most 500 characters. |
+| `title` | yes (for you) | Shown when the quiz starts. Topic, optionally with course and lecturer: `"Block Ciphers (IT Security – Prof. Jane Doe)"`. At most 500 characters. |
 | `description` | yes (for you) | One or two sentences: what the quiz is for and for whom. |
 | `author` | yes (for you) | One sentence; see section 5. |
 | `secret` | yes (for you) | 32 random characters; see section 5. |
@@ -73,9 +73,10 @@ comments**, UTF-8 text.
 | `showCorrectAnswers` | per scenario | `true` or `false` (default): show students the correct answer after each question. |
 | `questions` | yes | 1 to 200 questions, in the order they are asked. |
 
-Write property names exactly as shown, including case. Quizzy ignores properties
-it does not know, so a misspelt name (`leaderBoard`, `hints`) silently does
-nothing.
+Write property names exactly as shown, including case. Quizzy rejects
+wrong capitalisation of `recordResults`, `leaderboard` or `showCorrectAnswers`
+and rejects the old `recordNamedResults`. Other unknown properties such as
+`hints` are ignored, though the checker may warn.
 
 ### 3.2 Every question
 
@@ -83,7 +84,7 @@ nothing.
 |---|---|---|
 | `type` | yes | `"multiple-choice"`, `"short-answer"`, `"estimation"` or `"ordering"`. |
 | `text` | yes | The question, as HTML (section 4). At most 20,000 characters. |
-| `timeLimit` | recommended | Seconds until the question closes by itself, 0 to 3600 (section 6.8). Students and the lecturer see the time left. |
+| `timeLimit` | recommended | Seconds until the question closes by itself, 0 to 3600 (section 6.8). Omitting it or setting it to 0 disables the timer. With a timer, students and the lecturer see the time left. |
 | `hint` | yes (for you) | One short sentence for students; see section 5. |
 | `comment` | only where useful | A note for the lecturer, never shown to students; see section 5. |
 
@@ -109,10 +110,11 @@ nothing.
 - Students can submit without ticking anything ("I don't know"). With
   `"correctIndices": []` that blank answer scores full points; see section 6.2.
 - `randomOrder`: optional, `true` or `false` (default). Without it, students
-  see the options in the order you wrote. With `"randomOrder": true`, every
-  student sees them **in an order of their own**, without letters, so a glance
-  at a neighbour's screen gives nothing away; `correctIndices` still refers to
-  the order you wrote. Set it only where the order carries no meaning: not for
+  see the options in the order you wrote. With `"randomOrder": true`, Quizzy
+  shuffles the options independently for each student and hides the letters.
+  With four distinct options, two students sitting side by side have a
+  1 in 24 chance of seeing the same order. `correctIndices` still refers to
+  the order you wrote. Use `randomOrder` only where order carries no meaning: not for
   numbers in sequence (`1`, `2`, `4`, `8`), and never with an option that refers
   to the others by position ("all of the above").
 
@@ -183,7 +185,8 @@ nothing.
 - `correctAnswer`: a number, written with a decimal point (`7.07`, never
   `7,07`).
 - Without `bands`: live, the three closest estimates score 100, 50 and 25
-  points, so a student's points depend on the others. In self-study, an
+  points. Ties share a place and skip the following places. Two tied for
+  first both earn 100, and the next earns 25. In self-study, an
   estimate within 10 % of the correct value scores 100 points (within 25 %: 50,
   within 50 %: 25).
 - `bands`: optional; **required** with `"recordResults": "all"`. How far off an

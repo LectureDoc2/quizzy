@@ -85,15 +85,9 @@
       <header class="section">
         <h1>Creating Quizzes</h1>
         <p>
-          A Quizzy quiz is a plain text file that lists your questions and their
-          answers, in a simple format called JSON. You do not need to be a
-          programmer: an AI assistant can write the file from your slides, and
-          this page shows you how to check, test and use it.
-        </p>
-        <p>
-          For a first impression of what quizzes can look like, try the
-          <a href="/demo.html">demos</a>: one complete quiz for each way of
-          running a live quiz, which you can also download and learn from.
+          A quiz is a JSON file listing questions and answers. Start with a
+          <a href="/demo.html">downloadable demo</a>, <a href="#file">write your own</a>
+          or ask an AI to draft one from your slides.
         </p>
         <noscript><p class="message message--error">This page needs JavaScript to show the examples and to run the tools.</p></noscript>
       </header>
@@ -103,64 +97,37 @@
         <h2>Your first quiz (with an AI)</h2>
         <ol class="steps">
           <li>
-            <b>Decide how the quiz will be used:</b> by students on their own,
-            as a check during a lecture, for bonus points, or in an exam (see
-            <a href="#scenarios">usage scenarios</a>). This decides a few
-            settings.
+            Choose a <a href="#scenarios">usage scenario</a> and download
+            <a href="/quizzy-system-prompt.md" download>the AI instructions</a>.
           </li>
           <li>
-            <b>Download the instructions for the AI:</b>
-            <a href="/quizzy-system-prompt.md" download>quizzy-system-prompt.md</a>.
-            They teach an AI assistant the quiz format and the common mistakes to avoid.
-          </li>
-          <li>
-            <b>Ask the AI.</b> Open a chat with an AI assistant of your choice.
-            Either choose a local AI or make sure that you are allowed to upload
-            your lecture material to the AI. Attach the downloaded instructions and your slides (for example as a
-            PDF, markdown or latex file), and send a request like the following one, with the parts in brackets
-            filled in:
+            Read the <a href="#privacy">privacy guidance</a> before sharing slides.
+            Attach the instructions and slides to your chat. Fill in the brackets.
             <pre class="copyable">Follow the attached instructions (quizzy-system-prompt.md) and create a quiz from the attached slides.
 Usage: [self-study / check during the lecture / bonus points / exam]
 My name, for the author note: [Prof. Jane Doe]</pre>
-            If something is unclear, the AI should ask you before it starts.
           </li>
           <li>
-            <b>Save the quiz</b> as a plain text file with a name like
-            <code>block-ciphers-quiz.en.json</code>. If the AI offers a
-            download, use it. Otherwise paste its answer into a <emph>plain text
-            editor</emph>emph> (Notepad, CotEditor, or TextEdit in plain-text mode), not into Word.
+            Download the JSON or save it in a plain text editor as
+            <code>block-ciphers-quiz.en.json</code>.
           </li>
           <li>
-            <b>Check it</b> with <a href="#tools">Check a quiz</a> below. If it
-            lists errors or warnings, paste them into the chat and ask the AI to
-            fix them.
+            Read every question and answer. If you rearrange multiple-choice
+            options, update <a href="#multiple-choice"><code>correctIndices</code></a>.
           </li>
           <li>
-            <b>Read every question and answer yourself.</b>Fix or delete
-            whatever you do not like. If you edit the answers make sure to adapt
-            the correct indices in case of multiple choice questions.
+            <a href="#tool-check">Check the file</a>. Ask the AI to fix errors
+            and review warnings. After the last edit, <a href="#tool-secret">generate
+            a fresh secret</a> and replace the value of <code>"secret"</code>.
           </li>
           <li>
-            <b>Replace the secret.</b> Use <a href="#tool-secret">Generate a
-            secret</a> below and paste the result into the file as the value of
-            <code>"secret"</code>. An AI often cannot produce truly random text;
-            for quizzes that will grant bonus points or are an exam, this step is a must.
-            The secret ensures that students cannot intervene with your quiz and
-            therefore has to have a high enough entropy. In case of doubt
-            use the tool below to generate one.
+            <a href="#running">Run a test quiz</a>. Join on your phone to check
+            that formulas, code and pictures fit.
           </li>
           <li>
-            <b>Try it.</b> On the <a href="/">start page</a>, choose your file
-            under “Upload Your Quiz” and start it. You can then open the control
-            window. It is recommended to join with your phone to check that code
-            and math also looks good on a restricted devices. Use the QR code.
-          </li>
-          <li>
-            <b>Use it:</b> You can now use your quiz by setting up the quiz as
-            done in the previous step or <a href="#tool-encrypt">encrypt</a> it and
-            <a href="#slides">put it into your slides</a>. For self-study quizzes, ask the
-            administrator of your Quizzy server to list it on the practice page
-            instead.
+            For a lecture, run the file again or <a href="#slides">embed it in
+            your slides</a>. For self-study, send the plain JSON to your Quizzy
+            administrator for the <a href="/practice.html">practice page</a>.
           </li>
         </ol>
       </section>
@@ -169,9 +136,8 @@ My name, for the author note: [Prof. Jane Doe]</pre>
       <section class="section" id="scenarios">
         <h2>Usage scenarios</h2>
         <p>
-          Tell the AI which of the four you have in mind; it then uses the respective
-          settings which you can change at any time. The <a href="/demo.html">demos</a>
-          include a quiz for each live scenario.
+          These are suggested settings. Try the live versions in the
+          <a href="/demo.html">demos</a>.
         </p>
         <div class="table-scroll scenarios-box">
           <table class="scenarios">
@@ -185,7 +151,7 @@ My name, for the author note: [Prof. Jane Doe]</pre>
                 <td data-label="Check during a lecture">You run it live; students join with their devices under a name of their choice.</td>
                 <td data-label="Bonus points">You run it live; students join with their real name or matriculation number.
                     <p>
-                        <b>If you use Quizzy for grading purposes, we recommend that the students use provided hardware to avoid cheating.</b> The students should in particular have no access to any AI.
+                        <b>For grading, we recommend providing devices with AI access disabled.</b>
                     </p>
                 </td>
                 <td data-label="Exam">You run it live, in the room; students join with their real name or matriculation number, on hardware you provide and without access to any AI.</td>
@@ -193,29 +159,29 @@ My name, for the author note: [Prof. Jane Doe]</pre>
               <tr>
                 <th>Students see</th>
                 <td data-label="Self-study">After each question, whether they were right, and the correct answer.</td>
-                <td data-label="Check during a lecture">The correct answer, and a leaderboard with everybody's "name" and score.</td>
+                <td data-label="Check during a lecture">The correct answer, and a leaderboard with names and scores.</td>
                 <td data-label="Bonus points">The correct answer, and only their own score and place.</td>
                 <td data-label="Exam">Whether each of their answers was right, and their own score; never the correct answer, and nothing about the others.</td>
               </tr>
               <tr>
                 <th>You get</th>
-                <td data-label="Self-study">Nothing per student. (Anonymous statistics are still collected.)</td>
+                <td data-label="Self-study">No individual results. See <a href="#privacy">practice statistics</a>.</td>
                 <td data-label="Check during a lecture">A results file with an anonymous summary per question.</td>
-                <td data-label="Bonus points">A results file with every name/matriculation number and every answer.</td>
-                <td data-label="Exam">A results file with every name/matriculation number and every answer.</td>
+                <td data-label="Bonus points">A results file with each student’s name or ID, answers and points.</td>
+                <td data-label="Exam">A results file with each student’s name or ID, answers and points.</td>
               </tr>
               <tr>
                 <th>Settings</th>
                 <td data-label="Self-study"><code>"showCorrectAnswers": true</code></td>
                 <td data-label="Check during a lecture"><code>"recordResults": "none"</code>, <code>"leaderboard": "complete"</code>, <code>"showCorrectAnswers": true</code></td>
                 <td data-label="Bonus points"><code>"recordResults": "all"</code>, <code>"leaderboard": "rank-only"</code>, <code>"showCorrectAnswers": true</code></td>
-                <td data-label="Exam"><code>"recordResults": "all"</code>, <code>"leaderboard": "none"</code>, <code>"showCorrectAnswers": false</code>, and <code>"randomOrder": true</code> on multiple-choice questions</td>
+                <td data-label="Exam"><code>"recordResults": "all"</code>, <code>"leaderboard": "none"</code>, <code>"showCorrectAnswers": false</code>, and <code>"randomOrder": true</code> where option order does not matter</td>
               </tr>
               <tr>
                 <th>Good to know</th>
-                <td data-label="Self-study">Hints help most here.</td>
+                <td data-label="Self-study">Students can repeat a quiz as often as they like.</td>
                 <td data-label="Check during a lecture">With <code>"recordResults": "named"</code>, students can agree to have their name and final score in your results file.</td>
-                <td data-label="Bonus points">Estimation questions need <a href="#estimation"><code>bands</code></a>. Ensure the secret is a true secret.</td>
+                <td data-label="Bonus points">Estimation questions need <a href="#estimation"><code>bands</code></a>. Use a <a href="#tool-secret">fresh secret</a>.</td>
                 <td data-label="Exam">As for bonus points. Check your examination regulations before you use Quizzy for an exam.</td>
               </tr>
             </tbody>
@@ -252,22 +218,22 @@ My name, for the author note: [Prof. Jane Doe]</pre>
 
         <h3>Settings for the whole quiz</h3>
         <dl class="props">
-          <dt><code>title</code></dt><dd>Shown when the quiz starts.</dd>
+          <dt><code>title</code></dt><dd>Shown when the quiz starts. Up to 500 characters.</dd>
           <dt><code>description</code></dt><dd>What the quiz is for.</dd>
           <dt><code>author</code></dt><dd>One sentence: who created the quiz, with which help, when, and from which material.</dd>
-          <dt><code>secret</code></dt><dd>A random string that protects your quiz against misuse. Always include one, from <a href="#tool-secret">Generate a secret</a>.</dd>
+          <dt><code>secret</code></dt><dd>A random string that makes the quiz file harder to reconstruct. Use <a href="#tool-secret">Generate a secret</a>.</dd>
           <dt><code>recordResults</code></dt><dd><code>"none"</code> (default), <code>"named"</code> or <code>"all"</code>: what your results file says about individual students; see <a href="#scenarios">usage scenarios</a>.</dd>
           <dt><code>leaderboard</code></dt><dd><code>"complete"</code> (default), <code>"rank-only"</code> or <code>"none"</code>: what students see of the others' scores.</dd>
           <dt><code>showCorrectAnswers</code></dt><dd><code>true</code> or <code>false</code> (default): show students the correct answer after each question.</dd>
-          <dt><code>questions</code></dt><dd>The list of questions, in the order they are asked.</dd>
+          <dt><code>questions</code></dt><dd>1 to 200 questions, in the order you want to ask them.</dd>
         </dl>
 
         <h3>Settings for each question</h3>
         <dl class="props">
           <dt><code>type</code></dt><dd><code>"multiple-choice"</code>, <code>"short-answer"</code>, <code>"estimation"</code> or <code>"ordering"</code>; see <a href="#types">question types</a>.</dd>
           <dt><code>text</code></dt><dd>The question. It may contain formatting, math, code and simple SVG-based pictures.</dd>
-          <dt><code>timeLimit</code></dt><dd>Seconds until the question closes by itself. Students and your control window both show the time left.</dd>
-          <dt><code>hint</code></dt><dd>One short sentence that tells students what to revisit, such as “Revisit the slides on CBC mode.” Never the answer.</dd>
+          <dt><code>timeLimit</code></dt><dd>Up to 3,600 seconds. Omit it or use 0 for no timer. A question also closes when everyone connected has answered.</dd>
+          <dt><code>hint</code></dt><dd>A short reminder of what to revisit. Quizzy does not display hints yet.</dd>
           <dt><code>comment</code></dt><dd>Notes for yourself, for example why an answer is right or which slide it comes from. Never shown to students.</dd>
         </dl>
 
@@ -289,11 +255,9 @@ My name, for the author note: [Prof. Jane Doe]</pre>
 
         <h3 id="multiple-choice">Multiple choice</h3>
         <p>
-          Students tick the options they think are correct. Any number of
-          options can be correct (one, several, all, or even none). Quizzy does not tell students
-          how many are correct. If student should get the information write it
-          down as part of the question. A question scores only if exactly the correct
-          options are ticked. <code>correctIndices</code> lists the correct
+          Give students 2 to 26 options. Any number can be correct, from none
+          to all. Students earn 100 points for selecting exactly the correct
+          options and 0 otherwise. <code>correctIndices</code> lists the correct
           options, counting from 0; here the second and the third:
         </p>
         <script type="application/json" class="snippet" data-kind="question" data-label="Multiple choice">
@@ -314,14 +278,12 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           the same note to every multiple-choice question.
         </p>
         <p>
-          Students see the options in the order you wrote them. Add
-          <code>"randomOrder": true</code> and every student sees them in an
-          order of their own instead, so a quick look at a neighbour's screen
-          gives nothing away, and it does not matter where you put the correct
-          option. <code>correctIndices</code> still counts in the order you
-          wrote. The options have no letters. Your control window shows them as
-          you wrote them, so when you talk about the results, name an option by
-          its text, not by its place.
+          By default, students see the options as written. With
+          <code>"randomOrder": true</code>, Quizzy shuffles them separately
+          for each student and hides the letters. With four distinct options,
+          two students sitting side by side have a 1 in 24 chance of seeing
+          the same order. Your control window and <code>correctIndices</code>
+          keep the original order. Discuss options by their text.
         </p>
         <script type="application/json" class="snippet" data-kind="question" data-label="Multiple choice, in an order of each student's own">
 {
@@ -342,13 +304,16 @@ My name, for the author note: [Prof. Jane Doe]</pre>
 
         <h3 id="short-answer">Short answer</h3>
         <p>
-          Students type a term. It scores if it matches one of the
-          <code>acceptedAnswers</code>. Parts in square brackets are optional:
-          <code>"Overloading [of Methods]"</code> accepts both “Overloading” and
-          “Overloading of Methods”. List synonyms and spellings in other
-          languages: an answer you did not foresee scores 0. However, during a
-          live quiz you can still accept it with one click and the student will
-          immediately get the points.
+          List 1 to 50 plain text answers in <code>acceptedAnswers</code>,
+          each up to 200 characters. A match earns 100 points. Include synonyms
+          and translations. During live results, <b>Accept</b> gives credit
+          to everyone in a group of matching answers. <b>Undo</b> reverses it.
+        </p>
+        <p>
+          Square brackets mark optional words. <code>"Overloading [of Methods]"</code>
+          accepts both “Overloading” and “Overloading of Methods”. Use at most
+          four optional parts per answer, without nesting, and up to 256
+          spellings across the question.
         </p>
         <script type="application/json" class="snippet" data-kind="question" data-label="Short answer">
 {
@@ -422,7 +387,8 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         <h3 id="estimation">Estimation</h3>
         <p>
           Students enter a number. In a live quiz, the three closest estimates
-          score 100, 50 and 25 points. On the practice page, an estimate within
+          score 100, 50 and 25 points. Ties share a place. If two tie for
+          first, both get 100 and the next gets 25. On the practice page, an estimate within
           10 % of the correct value scores 100 points (within 25 %: 50, within
           50 %: 25). So ask for quantities rather than years: 10 % of 2001 is two
           centuries.
@@ -671,10 +637,8 @@ My name, for the author note: [Prof. Jane Doe]</pre>
       <section class="section" id="tools">
         <h2>Tools</h2>
         <p>
-          Check a quiz, encrypt it, generate a secret, and prepare source code
-          and formulas for a question. These tools run entirely in your browser: your quiz
-          file and your password are not uploaded anywhere. The check applies
-          the same rules as the Quizzy server.
+          Use these tools to prepare your quiz. See <a href="#privacy">privacy</a>
+          for how they handle your file.
         </p>
 
         <p id="insecure-context" class="message message--error" hidden>
@@ -857,9 +821,7 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           </li>
         </ul>
         <p>
-          Self-study quizzes do not go into slides. The administrator of your
-          Quizzy server lists them on the <a href="/practice.html">practice
-          page</a>; send them the unencrypted quiz file.
+          For self-study, follow the <a href="#tutorial">practice page instructions</a>.
         </p>
       </section>
 
@@ -867,42 +829,28 @@ My name, for the author note: [Prof. Jane Doe]</pre>
       <section class="section" id="running">
         <h2>Running a live quiz</h2>
         <p>
-          When you start a live quiz in your slides, the Quizzy server opens a
-          <em>room</em> for it, and the control window shows the code students
-          use to join. The room stays open while anybody is connected to it:
-          your control window, the slide with the quiz, or a student's phone.
-          Waiting does not close it, so you can open it before the students
-          arrive. The server removes a room in three cases:
+          Choose a JSON file on the <a href="/">home page</a> or open your
+          slides. Enter a presenter name (at least four characters) and the
+          password if the quiz is encrypted. Select <b>Start Quiz</b>.
+          If the pop-up is blocked, select <b>Open Control Window</b>.
         </p>
-        <ul>
-          <li>
-            <b>12 hours after you opened it</b>, always: even in the middle of a
-            quiz, and even with everybody connected. Starting the quiz again
-            does not restart the 12 hours. The control window shows the time
-            left next to the room code; nobody is warned otherwise, and results
-            you have not downloaded are lost. So open the room at most a few
-            hours before the quiz, and download the results as soon as it has
-            ended. For a test at 9:00, opening the room at 8:00 is fine: it
-            stays open until about 20:00.
-          </li>
-          <li>
-            <b>90 minutes after the last connection closed</b>, if the quiz has
-            not ended. Until then, start the same quiz again in your slides,
-            unchanged and with the same name, and you are back in the same room,
-            with everybody who had joined.
-          </li>
-          <li>
-            <b>15 minutes after the last connection closed</b>, if the quiz has
-            ended. The administrator of your Quizzy server can change this time.
-            Download the results before you close the control window: starting
-            an ended quiz again opens a new, empty room.
-          </li>
-        </ul>
         <p>
-          The server looks for such rooms every five minutes, so a room may stay
-          up to five minutes longer than this.
+          Show the QR code or join link on the quiz page. Start the first
+          question from the control window. Students can change their answers
+          until the question closes. The last submission received counts.
+        </p>
+        <p>
+          <b>Download the results when the quiz ends.</b> Starting a finished
+          quiz again opens a new room. The server checks every five minutes
+          for rooms to close.
         </p>
         <ul>
+          <li>Every room expires after 12 hours, even mid-quiz. The control
+            window shows the time left.</li>
+          <li>Once everyone disconnects, an unfinished room lasts 90 minutes.
+            Reopen the unchanged quiz with the same name to resume it.</li>
+          <li>A finished room lasts 15 minutes after everyone disconnects,
+            unless your administrator changes that setting.</li>
           <li>
             <b>If a student loses their connection</b>, their phone reconnects by
             itself, and they continue with the same name and score. This works
@@ -924,13 +872,9 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         <h2>Privacy</h2>
         <ul class="privacy">
           <li>
-            <b>Nothing is stored permanently.</b> While a quiz runs, the server
-            keeps names, answers and scores in its memory only. When the quiz has
-            ended, you download the results file. The server forgets everything
-            15 minutes after the last connection to the quiz has closed (your
-            control window, the slide with the quiz, and the students' phones),
-            and 12 hours after the room was opened at the latest. Your
-            administrator can change the 15 minutes.
+            The server keeps names, answers and scores in memory until
+            <a href="#running">the room closes</a>. Your browser may remember
+            your presenter name. The results file includes the session name.
           </li>
           <li>
             <b>What your results file contains</b> depends on
@@ -952,12 +896,12 @@ My name, for the author note: [Prof. Jane Doe]</pre>
             without names.
           </li>
           <li>
-            <b>On the practice page</b> students play anonymously. At most, the
-            server counts per day how often each quiz and question was played,
-            without names or addresses.
+            <b>On the practice page</b> students play anonymously. If enabled,
+            daily statistics count games, score ranges, and how often each
+            question was shown, answered and answered correctly.
           </li>
           <li>
-            <b>Students' browsers</b> keep only a random key for reconnecting,
+            <b>Students' browsers</b> keep a key in the tab for reconnecting,
             deleted when the quiz ends or the tab is closed.
           </li>
           <li><b>The tools on this page</b> run in your browser. Your quiz and your password are not uploaded.</li>

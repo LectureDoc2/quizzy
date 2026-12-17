@@ -24,14 +24,13 @@ field; `PROTOCOL_VERSION` is unchanged, as servers ignore fields they do not kno
 - **`create_room` carries the presenter name as `presenterName`.** The server
   keeps it with the room and puts it at the top of the results CSV, next to
   the date and time the quiz was played, so a lecturer who starts each
-  session under the course's name can tell the exports apart. The name is as
-  typed (case kept); the presenter token is still derived from the
+  session under the course's name can tell the exports apart. The name keeps its case
+  with extra whitespace removed; the presenter token is still derived from the
   normalized form.
 - **The console message for a quiz's warnings no longer says "removed markup".**
-  The server now also warns about quiz options that probably do not do what
-  the author means (an estimation question in a quiz that records all answers,
-  for one), and reports those through the same `room_created.warnings`. The
-  message reads "Quizzy has N warning(s) about this quiz".
+  The message reads "Quizzy has N warning(s) about this quiz".
+  Missing estimation bands in a quiz that records all answers now fail
+  validation.
 
 ## 1.0.1 — 2026-08-23
 

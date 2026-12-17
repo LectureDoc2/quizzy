@@ -74,7 +74,15 @@ Keep to these rules:
   encrypted.
 - **The bonus-points and the exam demo are encrypted** with the password the
   page gives, `test123`. Encrypt them again after every change to their JSON
-  file: `QUIZ_PASSWORD=test123 node tools/encrypt-quiz.js <file>`.
+  file. Pass both the JSON path and the corresponding encrypted output path.
+  For example, for the bonus-points demo run
+
+  ```bash
+  QUIZ_PASSWORD=test123 node tools/encrypt-quiz.js \
+    quizzes/demo/internet-bonus-quiz.en.json \
+    quizzes/demo/internet-bonus-quiz.en.encrypted.txt
+  ```
+
 - **Math, code and pictures (SVG) each appear in a question and in answer
   options** of some demo.
 - **Every fact is correct.** Check each one against a reliable source, and run

@@ -4,29 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!--
-    Content Security Policy for the participant's page.
-
-    Question text and options are rendered with innerHTML, and whoever opened
-    the room wrote them -- opening a room needs no account. The markup went
-    through quiz-sanitizer.js, which is a blocklist and explicitly not a
-    security boundary. This policy is what keeps a sanitizer miss from running
-    code in every participant's browser.
-
-    script-src 'self'  -- blocks inline event handlers (onerror=, onload=, ...),
-                          the only code-execution route through innerHTML.
-    connect-src 'self' -- covers the quiz WebSocket ('self' matches ws:// and
-                          wss:// on this origin) and nothing else.
-    img-src            -- deliberately narrow, against exfiltration of the
-                          resume token. Add explicit hosts here if a quiz needs
-                          remote images.
-    style-src-attr     -- KaTeX output and lecturer-authored SVG carry inline
-                          style="..." attributes; without this they are dropped.
-    font-src 'self'    -- KaTeX's fonts, vendored under /katex/fonts/.
-
-    The same policy as control.html. Kept in sync with the header set by the
-    Caddyfile, which is authoritative in production. This copy protects
-    development and any non-Caddy deployment. Note that frame-ancestors is
-    ignored in <meta> and only works as a header.
+    Quiz markup uses innerHTML. Block inline handlers even if the sanitizer misses one.
+    Mirror the Caddyfile policy for deployments without Caddy.
+    Only the HTTP header enforces frame-ancestors. See SECURITY_ARCHITECTURE.md §7.
   -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';

@@ -324,27 +324,9 @@ which is all the backend needs.
 `esbuild` is a dev dependency and is required for the build, so do **not** install
 with `--prod` unless you build elsewhere and copy `dist/` over.
 
-**About dependency build scripts.** pnpm refuses to run dependency lifecycle
-scripts unless each has an explicit decision recorded, and an *undecided* package
-makes `pnpm install` exit **1**. Because `pnpm build` runs a dependency-status check
-first, a stray `ERR_PNPM_IGNORED_BUILDS` then aborts the build with a
-`runDepsStatusCheck` stack trace rather than a useful message.
-
-The decision is committed in `pnpm-workspace.yaml`, so a clean checkout needs no
-interaction:
-
-```yaml
-allowBuilds:
-  esbuild: true
-```
-
-If pnpm has written a placeholder (`esbuild: set this to true or false`) on this
-host, discard the local edit: `sudo git checkout pnpm-workspace.yaml`.
-
-`playwright` also appears in the tree — it is a dev dependency of the browser test
-suite (DEVELOPMENT.md §6). It is deliberately **not** in `allowBuilds`, so its
-postinstall never runs and **no browser binaries are downloaded**; the install stays
-around 40 MB.
+[pnpm-workspace.yaml](pnpm-workspace.yaml) permits esbuild’s install script.
+For install errors see [troubleshooting](#14-troubleshooting-quick-reference).
+Only the [browser tests](DEVELOPMENT.md#6-tests) need Playwright browsers.
 
 ---
 
@@ -812,9 +794,9 @@ shows how to change them on a running server.
 |---|---|---|
 | `PORT` | `3000` | Port the backend listens on; must match `BACKEND_PORT` (§10c) |
 | `HOST` | every interface | Address the backend binds to; see "bind the backend to loopback only" in §10c |
-| `ALLOWED_ORIGINS` | `*` | Comma-separated origins the API's CORS middleware accepts. Restrict it to the origins your decks are served from |
-| `PRACTICE_CATALOG` | `quizzes/practice.json` in the checkout | The practice catalog; see "Practice Mode" in the README. A missing file turns practice mode off |
-| `PRACTICE_STATS_DIR` | *(unset: off)* | Directory for the anonymous practice usage statistics; see 13a and "Usage statistics" in the README. The unit in §11a sets `/var/lib/quizzy` |
+| `ALLOWED_ORIGINS` | `*` | Comma-separated origins allowed to read HTTP API responses in browsers. This setting does not restrict WebSocket connections |
+| `PRACTICE_CATALOG` | `quizzes/practice.json` in the checkout | The practice catalog; see [Practice Mode](README.md#practice-mode). A missing file turns practice mode off |
+| `PRACTICE_STATS_DIR` | *(unset: off)* | Directory for the anonymous practice usage statistics; see [usage statistics](README.md#usage-statistics) and §13a. The unit in §11a sets `/var/lib/quizzy` |
 | `ENDED_ROOM_RETENTION_MINUTES` | 15 | How long a finished room is kept once nobody is connected to it any more, so that its results can still be exported |
 | `DETACHED_RETENTION_MINUTES` | 15 | How long a participant whose connection dropped can come back with the same name and score; see 13a |
 | `TRUST_PROXY` | *(unset)* | Whether to believe `X-Forwarded-For`; see 13c |
@@ -825,7 +807,7 @@ shows how to change them on a running server.
 | `RENDER_MAX_QUEUE` | 16 | Quizzes waiting for a worker; beyond that, "the server is busy" |
 | `RENDER_MAX_OUTPUT_BYTES` | 16777216 | Largest rendered quiz accepted (KaTeX output is large) |
 | `RENDER_MEMORY_MB` | 128 | Heap limit of a child-mode worker; §11c sets its own |
-| `PUBLIC_WS_PATH`, `PUBLIC_JOIN_PATH`, `PUBLIC_CONTROL_PATH`, `PUBLIC_KATEX_CSS_PATH`, `PUBLIC_HIGHLIGHT_CSS_PATH` | the standard paths | Override the paths `/api/config` reports; see "Service discovery" in the README |
+| `PUBLIC_WS_PATH`, `PUBLIC_JOIN_PATH`, `PUBLIC_CONTROL_PATH`, `PUBLIC_KATEX_CSS_PATH`, `PUBLIC_HIGHLIGHT_CSS_PATH` | the standard paths | Override [paths advertised to the component](README.md#service-discovery). The built-in join and control pages still connect to `/ws` on their own origin |
 
 ### 13a. Data protection
 
@@ -868,8 +850,8 @@ abandoned, final scores in four bands, and per question how often it was
 shown, answered and answered fully correctly. No address, room id, token, name
 or time of day is recorded, and no game is recorded individually: each event
 only adds one to a total. That is anonymous data (GDPR Recital 26), which the
-GDPR does not cover, and nothing is stored on the student's device, so there is
-nothing to consent to (§ 25 TDDDG). The privacy notice need not mention them;
+GDPR does not cover, and statistics require no browser storage. Practice games still use
+the per-tab resume key described above. The privacy notice need not mention them;
 say so in one sentence if you want to be transparent. This holds as long as no
 other log ties requests to addresses: the Caddyfile configures no access log,
 and one you enable would be what needs the privacy notice.

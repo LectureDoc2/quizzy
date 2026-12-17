@@ -54,9 +54,9 @@
   <div class="container card">
     <h1 id="page-title" data-i18n="join.heading"></h1>
     <!-- Outside #content, so that no render* call wipes them. -->
-    <div id="connection-banner" class="connection-banner" role="status" data-i18n="connection.banner" hidden></div>
-    <div id="notice" class="notice" role="status" hidden></div>
-    <div id="consent-status" class="consent-status" role="status" hidden></div>
+    <div id="connection-banner" class="callout callout--warning connection-banner" role="status" data-i18n="connection.banner" hidden></div>
+    <div id="notice" class="callout callout--info notice" role="status" hidden></div>
+    <div id="consent-status" class="callout consent-status" role="status" hidden></div>
     <div id="content"></div>
     <!-- Room and progress: useful, never urgent. Down here they also keep the
          last button on the page clear of the browser's bottom bar; see join.css. -->

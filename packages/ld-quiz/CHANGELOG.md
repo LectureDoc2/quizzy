@@ -14,6 +14,12 @@ field; `PROTOCOL_VERSION` is unchanged, as servers ignore fields they do not kno
 
 ### Changed
 
+- **`@lecturedoc2/quizzy/styles` also exports the design tokens**, as
+  `quizTokens` (the `--quiz-*` declarations) and `quizTokensStylesheet`. They
+  are the one definition the component and the Quizzy server's pages share.
+  The component's stylesheet lost rules no element used (`.quiz-question*`,
+  `.quiz-option*`, `.quiz-timer`, `.quiz-leaderboard*`, `.quiz-btn-success`,
+  `.quiz-btn-danger`, `.quiz-file-btn`), and its shadow is the pages' lighter one.
 - **The lobby's join URL is a link, and the room code copies on click.** The
   address under the QR code opens the join page in a new tab, so the
   presenter's page (and its room) stays where it is. Clicking the room code,

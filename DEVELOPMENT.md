@@ -41,7 +41,9 @@ pnpm build            # writes dist/
 | `pnpm clean` | Removes `dist/` |
 
 Two limits of `pnpm watch`: HTML, CSS, KaTeX and the highlighting stylesheet are
-copied **once** at start, so restart it after changing them; and it writes only the
+copied **once** at start, so restart it after changing them (this includes the
+design tokens in `packages/ld-quiz/src/quiz-styles.js`, which the build writes to
+`/styles/quiz-tokens.css` for the pages); and it writes only the
 moving `/component/ld-quiz.js`, not the versioned `/component/<version>/` copy.
 The pages in `packages/server/web/` use the moving URL; for anything that pins the
 versioned one, run `pnpm build`.

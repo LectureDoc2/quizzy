@@ -318,7 +318,7 @@ class QuizControl {
             <span class="participant-count">Participants: <span id="participants"></span><span id="participants-reconnecting" class="participant-count__reconnecting"></span></span>
           </div>
         </div>
-        <ul class="quiz-options" id="quiz-options" hidden></ul>
+        <ul class="callout callout--edge-primary quiz-options" id="quiz-options" hidden></ul>
 
         <div class="control__panel">
           <div class="panel status-panel">
@@ -515,7 +515,7 @@ class QuizControl {
       item.append(el("span", "participants-list__state", state));
       item.append(el("span", "participants-list__score", Number(participant.score) || 0));
       if (!participant.removed && !ended) {
-        const remove = el("button", "btn btn--secondary participants-list__remove", "Remove");
+        const remove = el("button", "btn btn--secondary btn--small participants-list__remove", "Remove");
         remove.type = "button";
         remove.addEventListener("click", () => this.removeParticipant(participant));
         item.append(remove);
@@ -858,7 +858,7 @@ class QuizControl {
    * normalized form. Removed once the quiz moves on; see updateControlUI().
    */
   acceptButton(questionIndex, answer, accepted) {
-    const button = el("button", "btn btn--secondary answer-group__toggle", accepted ? "Accept" : "Undo");
+    const button = el("button", "btn btn--secondary btn--small answer-group__toggle", accepted ? "Accept" : "Undo");
     button.type = "button";
     button.title = accepted
       ? "Count this answer as correct for everybody who gave it"

@@ -140,6 +140,7 @@ anyone embedding the component.
 | `/demo-quizzes/*` | `quizzes/demo/`, copied | `dist/app/` | default |
 | `/js/*` | `packages/server/web/js/`, bundled | `dist/app/` | default |
 | `/styles/*`, `/katex/*`, `/highlight/*` | `packages/server/web/`, copied | `dist/app/` | default |
+| `/styles/quiz-tokens.css` | the design tokens (`--quiz-*`) in `packages/ld-quiz/src/quiz-styles.js`, written by `build.js` | `dist/app/` | default |
 | `/api/config`, `/api/practice`, `/ws` | `packages/server/src/` | API server, via Caddy | — |
 
 Consumers that run a bundler themselves can skip all this and import the

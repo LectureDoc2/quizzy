@@ -11,7 +11,7 @@ import { createQuizServer } from '../../src/server.js';
 import { startStaticServer, launchBrowser, openPage, tokenFor, connectSocket } from './harness.js';
 import { loopbackHost, originFor } from '../loopback.js';
 import { NAME_MAX_LENGTH } from '../../src/name-rules.js';
-import { pageIds, collidingMarkup, strayPictures } from './colliding-ids.js';
+import { pageIds, collidingMarkup, strayPictures, accessibleText } from './colliding-ids.js';
 
 const QUIZ = {
   title: 'Networking Basics',
@@ -338,11 +338,16 @@ describe('Join page (browser, full stack)', () => {
 
     presenter.sendJson({ type: 'next_question' });
     await page.waitForFunction(() => document.querySelector('p#answer-length')?.textContent.startsWith('Expected length'));
+    // The field's description is the page's hint, not a picture with its id.
+    assert.strictEqual((await accessibleText(page, 'input#answer')).description, 'Expected length: 3 characters');
     await page.fill('input#answer', 'TCP');
     await page.click('button#submit-btn');
     assert.strictEqual(await answered(3), 'Correct!');
 
     presenter.sendJson({ type: 'next_question' });
+    await page.waitForSelector('ol#ordering');
+    assert.strictEqual((await accessibleText(page, 'ol#ordering')).description,
+      (await page.textContent('p#ordering-hint')).trim());
     await page.click('ol#ordering > .ordering__item:first-child [data-move="1"]');
     assert.match(await page.textContent('p#ordering-status'), /position 2 of 3/);
     await page.click('button#submit-btn');

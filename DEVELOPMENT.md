@@ -165,14 +165,18 @@ page in Chromium and WebKit, and fails if an event handler, a `javascript:` link
 or a script survives. When you change `src/quiz-sanitizer.js`, add each way
 around it you know of to that list.
 
-Quiz markup may carry any `id`, including one that a page uses for its own
-elements: a picture's arrowheads and gradients need ids. So `quiz-client.js`
-and `quiz-control.js` put quiz markup only into slots, and find their own
-elements with `pageElement()`, never with `document.getElementById()` (see
-`web/js/quiz-markup.js`). Tests in `join-page.test.js`, `practice-page.test.js`
-and `control-view.test.js` play a quiz whose markup carries every id that the
-page's HTML and script use, read from the sources
-(`test/browser/colliding-ids.js`).
+Quiz markup may carry any `id`, class or data attribute, including those a
+page uses for its own elements: a picture's arrowheads and gradients need ids.
+So `quiz-client.js`, `quiz-control.js` and `sortable-list.js` put quiz markup
+only into slots. They find their own elements with `pageElement()`,
+`pageQuery()` and `pageClosest()`, never with `document.getElementById()` or a
+plain `querySelector()` or `closest()` that could reach into quiz markup. They
+set `aria-describedby` and `aria-labelledby` with `ariaReference()` (see
+`web/js/quiz-markup.js`). Tests in `join-page.test.js`,
+`practice-page.test.js` and `control-view.test.js` play a quiz whose markup
+carries every id that the page's HTML and script use, read from the sources
+(`test/browser/colliding-ids.js`). `ordering.test.js` and `control-view.test.js`
+do the same for the classes and data attributes the pages look for.
 
 ### Phone layout
 

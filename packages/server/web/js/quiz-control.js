@@ -1,6 +1,6 @@
 import { PROTOCOL_VERSION } from "../../../ld-quiz/src/protocol.js";
 import { groupAnswers } from "../../src/short-answer.js";
-import { fillQuizMarkup, pageElement } from "./quiz-markup.js";
+import { ariaReference, fillQuizMarkup, pageElement } from "./quiz-markup.js";
 
 /**
  * Create an element. `text` is always assigned via textContent, so callers
@@ -36,9 +36,9 @@ function replaceChildren(parent, ...nodes) {
 function confirmDialog({ title, text, confirmLabel, cancelLabel }) {
   return new Promise((resolve) => {
     const dialog = el("dialog", "confirm-dialog");
-    dialog.setAttribute("aria-labelledby", "confirm-dialog-title");
     const heading = el("h3", "confirm-dialog__title", title);
     heading.id = "confirm-dialog-title";
+    ariaReference(dialog, "aria-labelledby", [heading]);
     const actions = el("div", "confirm-dialog__actions");
     const cancel = el("button", "btn btn--secondary", cancelLabel);
     cancel.type = "button";
@@ -565,7 +565,9 @@ class QuizControl {
     // The last results stay on screen during the next question, but they can
     // only be re-scored while they are the current ones.
     if (state !== "results") {
-      for (const button of document.querySelectorAll(".answer-group__toggle")) button.remove();
+      // In the results only: quiz markup may use the class too.
+      const results = pageElement("results-content");
+      for (const button of results ? results.querySelectorAll(".answer-group__toggle") : []) button.remove();
     }
 
     // Disable "Next Question" button on the last question

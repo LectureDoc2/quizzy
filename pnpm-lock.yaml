@@ -217,15 +217,15 @@ importers:
         specifier: ^0.19.1
         version: 0.19.1
       ws:
-        specifier: ^8.23.1
-        version: 8.23.1
+        specifier: ^8.23.2
+        version: 8.23.2
     devDependencies:
       fast-check:
         specifier: ^4.11.0
         version: 4.11.0
       playwright:
-        specifier: ^1.65.2
-        version: 1.65.2
+        specifier: ^1.66.0
+        version: 1.66.0
 
 packages:
 
@@ -591,13 +591,13 @@ packages:
   path-to-regexp@8.4.2:
     resolution: {integrity: sha512-qRcuIdP69NPm4qbACK+aDogI5CBDMi1jKe0ry5rSQJz8JVLsC7jV8XpiJjGRLLol3N+R5ihGYcrPLTno6pAdBA==}
 
-  playwright-core@1.65.2:
-    resolution: {integrity: sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==}
+  playwright-core@1.66.0:
+    resolution: {integrity: sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==}
     engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.65.2:
-    resolution: {integrity: sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==}
+  playwright@1.66.0:
+    resolution: {integrity: sha512-GG19jftmeefQi14e+ovv4xQP+ZSZubqV7ZMcszvP27vE9Ke2SX/RlwmToHvq+IWCTZnidHuEWgdG3j8tqgwTfg==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -680,8 +680,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.23.1:
-    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+  ws@8.23.2:
+    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -1008,11 +1008,11 @@ snapshots:
 
   path-to-regexp@8.4.2: {}
 
-  playwright-core@1.65.2: {}
+  playwright-core@1.66.0: {}
 
-  playwright@1.65.2:
+  playwright@1.66.0:
     dependencies:
-      playwright-core: 1.65.2
+      playwright-core: 1.66.0
 
   proxy-addr@2.0.8:
     dependencies:
@@ -1120,4 +1120,4 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.23.1: {}
+  ws@8.23.2: {}

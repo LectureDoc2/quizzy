@@ -21,7 +21,7 @@ and links to the documents that hold the details. Terms such as *Quizzy server*,
 
 | Role | Who | Holds |
 |---|---|---|
-| **Presenter** | The lecturer running a quiz | The quiz file (and with it the presenter token), the control window |
+| **Presenter** | The lecturer running a quiz | The quiz file, presenter name and control window |
 | **Participant** | A student in the room | The room id, and a resume token for their own seat |
 | **Practice student** | Someone playing a catalog quiz alone | A practice game nobody else can see |
 | **Anonymous client** | Anyone who can reach the Quizzy server — which includes every student | Nothing. But `create_room` needs no account, so this role can open rooms (§2) |
@@ -89,7 +89,16 @@ Quizzy has no accounts. The [presenter token](PRESENTER-TOKEN.md#1-what-the-toke
 lets a deck resume an unfinished room. The control window must provide both
 the room ID and token. The component also sends `presenterName` as a separate
 export label. The server cleans it and keeps up to 80 UTF-16 code units.
-The name alone grants no access.
+
+**The `secret` field helps prevent quiz takeovers.** The component
+derives the presenter token from the presenter’s name and the full quiz JSON,
+including `secret`. Even if someone guesses the name and knows every other
+field, deriving the token is practically impossible while the generated
+secret remains private.
+
+Quizzy [generates the secret](packages/server/src/quiz-secret-advice.js)
+from 24 random bytes. The browser checker and CLI warn about missing, short or placeholder
+secrets.
 
 **Resume tokens** let a participant whose connection dropped return to their
 seat: 32 random bytes, handed out once in `joined`, never broadcast or logged,
@@ -113,20 +122,15 @@ one.
 
 ## 4. Quiz confidentiality
 
-A deck may carry its quiz **encrypted** (AES-GCM, key from PBKDF2-HMAC-SHA256 at
-600 000 iterations; the count is stored per file, so raising it never breaks old
-files). The presenter types the password; the component decrypts in the browser.
-Every participant holds the ciphertext and can attack the password offline, so
-password strength is the whole defense. The iteration count lives in one module
-(`quiz-encryption.js`) imported by both front ends, so that the browser path
-cannot quietly produce cheaper files than the CLI.
+**The password protects the contents of an encrypted quiz.** Anyone with
+a copy of the deck can try passwords offline. The component decrypts the
+quiz in the presenter’s browser.
 
-A random `secret` makes the quiz JSON hard to reconstruct from projected
-questions. It cannot protect a published plain file or compensate for a weak
-password. Both [authoring tools](ARCHITECTURE.md#authoring-runs-in-the-browser-not-on-the-server)
-and CLI check for missing, short or placeholder secrets.
+The browser tools and CLI share [the same encryption settings](packages/server/src/quiz-encryption.js).
+They use AES-GCM with a key derived by PBKDF2-HMAC-SHA256. New files use
+600,000 iterations. Each file stores its own count.
 
-The API server necessarily receives the plaintext quiz at `create_room` and keeps
+The API server receives the plaintext quiz at `create_room` and keeps
 it in memory for the room's lifetime. Practice catalog entries drop their
 `secret` on load.
 

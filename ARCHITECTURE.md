@@ -137,6 +137,7 @@ anyone embedding the component.
 | `/component/ld-quiz.js` | the same bundle | `dist/component/` | `no-cache`; tracks the deployment |
 | `/`, `/join.html`, `/practice.html`, `/control.html`, `/demo.html`, `/documentation.html`, `/tools.html` (a redirect) | `packages/server/web/*.html`, copied | `dist/app/` | default |
 | `/quizzy-system-prompt.md` | `packages/server/web/`, copied | `dist/app/` | default |
+| `/demo-quizzes/*` | `quizzes/demo/`, copied | `dist/app/` | default |
 | `/js/*` | `packages/server/web/js/`, bundled | `dist/app/` | default |
 | `/styles/*`, `/katex/*`, `/highlight/*` | `packages/server/web/`, copied | `dist/app/` | default |
 | `/api/config`, `/api/practice`, `/ws` | `packages/server/src/` | API server, via Caddy | — |

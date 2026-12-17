@@ -50,6 +50,53 @@ Rules for the documentation page:
 - **Embedding in slides is described generically**, not for a particular slide
   tool.
 
+## Keep the demo page current
+
+[`packages/server/web/demo.html`](packages/server/web/demo.html), served at
+`/demo.html`, shows what Quizzy can do with complete quizzes that visitors run
+as presenter and as student. The quizzes are the files in
+[`quizzes/demo/`](quizzes/demo/), served at `/demo-quizzes/`; `js/demo.js`
+loads each into its section.
+
+**Whenever a change adds or changes a major feature (a question type or a
+variant of one, a quiz setting, a way of running a quiz, a kind of content),
+show it in a demo quiz and in the page's overview table, in the same change.**
+Keep to these rules:
+
+- **Every way of running a live quiz has a demo**: the default settings, a check
+  during a lecture, the same with named results, bonus points and an exam (the
+  settings are those of the scenario table on the documentation page). Each of
+  these quizzes has a question of every type. A variant of a type (estimation
+  with or without `bands`, the ways of matching a short answer) may get
+  questions of its own.
+- **At most 8 questions per quiz.** Fewer is better.
+- **The first demo is a simple quiz**: default settings, plain text, not
+  encrypted.
+- **The bonus-points and the exam demo are encrypted** with the password the
+  page gives, `test123`. Encrypt them again after every change to their JSON
+  file: `QUIZ_PASSWORD=test123 node tools/encrypt-quiz.js <file>`.
+- **Math, code and pictures (SVG) each appear in a question and in answer
+  options** of some demo.
+- **Every fact is correct.** Check each one against a reliable source, and run
+  every piece of code a question shows or asks about.
+- **A quiz an AI wrote says so**: its `author` names the concrete AI (model and
+  maker), and its section on the page carries a tag naming the same AI
+  (`data-ai`).
+- **Every demo can be downloaded unencrypted**, from a link in its section.
+- **Every question fits a 360 px phone**: no picture wider than the limits on
+  the documentation page, no line of code that needs scrolling.
+- **Practice mode gets no demo**, only a short paragraph that links to
+  `/practice.html`. There is no upload box (the home page has one), and no
+  preset presenter name: the same name and the same public quiz lead into the
+  same room, so every visitor types their own.
+
+Then run `pnpm test` and `pnpm test:browser`.
+`packages/server/test/demo-page.test.js` checks these rules, and the overview
+table against the quiz files. `packages/server/test/browser/demo-page.test.js`
+opens every demo in the page and plays each quiz on a phone; look at the
+screenshots of the questions you changed, in
+`packages/server/test-results/demo-quizzes/`.
+
 ## Keep statement coverage at 100 %
 
 `pnpm test` measures coverage and fails unless every line of

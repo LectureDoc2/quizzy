@@ -114,10 +114,12 @@ machine trusts.
 
 ## 5. Try it out
 
-- **`/demo.html`** offers encrypted demo quizzes (password `test123`) and an
-  unencrypted one. Starting one opens the control window; join as a participant
-  through the QR code or the join link, e.g. from a phone (§4) or a second browser
-  window.
+- **`/demo.html`** has a complete quiz for each way of running a live quiz;
+  the bonus-points and the exam quiz are encrypted (password `test123`). Type a
+  presenter name of your own and start one: that opens the control window; join
+  as a participant through the QR code or the join link, e.g. from a phone (§4)
+  or a second browser window. The quizzes are the files in `quizzes/demo/`,
+  served at `/demo-quizzes/`; AGENTS.md lists the rules they keep to.
 - **`/practice.html`** lists the quizzes of the practice catalog (see "Practice
   Mode" in the README). After editing the catalog, restart the backend or send it
   `kill -HUP <pid>` to make it read the catalog again.
@@ -194,6 +196,16 @@ Every screen is also saved as a screenshot. Open
 `packages/server/test-results/phone-layout/index.html` to see them all side by
 side, by engine and phone. CI keeps them as the `phone-layout-screenshots`
 artifact of each run, for 14 days.
+
+### Demo page
+
+`test/demo-page.test.js` (in `pnpm test`) checks the rules for the demo page
+that AGENTS.md lists, and the page's overview table against the quiz files.
+`test/browser/demo-page.test.js` loads every demo into the page, opens the
+encrypted ones with the page's password, and plays each demo quiz on a 360 px
+phone in Chromium. It fails if anything is wider than the screen or a code
+block needs scrolling, and saves every question as a screenshot in
+`packages/server/test-results/demo-quizzes/`.
 
 Neither suite needs Caddy or a running backend; the tests start their own servers.
 CI (`.github/workflows/ci.yml`) runs both suites and the build on every push to

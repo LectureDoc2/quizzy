@@ -14,7 +14,7 @@ import { locateQuizMessages } from './quiz-validator.js';
  *   {
  *     "resultsSeconds": 120,
  *     "quizzes": [
- *       { "id": "germany", "category": "Geography", "file": "demo/germany-quiz.en.json",
+ *       { "id": "solar-system", "category": "Astronomy", "file": "demo/solar-system-quiz.en.json",
  *         "description": "Warm-up" }
  *     ]
  *   }

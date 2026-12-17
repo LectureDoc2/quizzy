@@ -41,6 +41,11 @@ export const LD_QUIZ_ROOT = join(
  */
 export const SERVER_SRC_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
 
+/** The demo page's quizzes, which the build copies to /demo-quizzes/. */
+export const DEMO_QUIZZES_ROOT = join(
+  dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'quizzes', 'demo'
+);
+
 const CONTENT_TYPES = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -92,6 +97,9 @@ export async function startStaticServer(backendPort = null) {
     } else if (path.startsWith('/src/')) {
       root = SERVER_SRC_ROOT;
       path = path.slice('/src'.length);
+    } else if (path.startsWith('/demo-quizzes/')) {
+      root = DEMO_QUIZZES_ROOT;
+      path = path.slice('/demo-quizzes'.length);
     }
     try {
       const body = readFileSync(join(root, path));

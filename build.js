@@ -12,6 +12,7 @@
  *   ├── client/         bundled ES modules (moving "latest" alias)
  *   ├── client/<ver>/   the same bundles, immutable and safe to pin
  *   ├── styles/         stylesheets of the join/control pages
+ *   ├── demo-quizzes/   the quizzes of demo.html, copied from quizzes/demo/
  *   └── katex/          vendored KaTeX distribution
  *
  * Bundling is required because the browser cannot resolve the bare specifier
@@ -92,8 +93,11 @@ const APP_ENTRIES = [
     ["packages/server/web/js/quiz-tools.js", "js/quiz-tools"],
     // The practice page's list of quizzes; see web/practice.html.
     ["packages/server/web/js/practice-list.js", "js/practice-list"],
-    // The examples and the table of contents of web/documentation.html.
+    // The examples and the table of contents of web/documentation.html,
+    // and the table of contents of web/demo.html.
     ["packages/server/web/js/documentation.js", "js/documentation"],
+    // Loads the demo quizzes into web/demo.html.
+    ["packages/server/web/js/demo.js", "js/demo"],
 ].map(([from, out]) => ({ in: join(ROOT, from), out }));
 
 /** Files and directories copied verbatim: [source, destination]. */
@@ -114,6 +118,9 @@ const COPIES = [
     ["packages/server/web/styles", "app/styles"],
     ["packages/server/web/katex", "app/katex"],
     ["packages/server/web/highlight", "app/highlight"],
+    // The quizzes of demo.html, which loads them from here and offers them
+    // for download: the one copy, so the two cannot differ.
+    ["quizzes/demo", "app/demo-quizzes"],
 ];
 
 async function copyStaticFiles() {

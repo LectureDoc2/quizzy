@@ -151,7 +151,7 @@ describe('locateJsonError agrees with JSON.parse', () => {
 
   it('on every single-character edit of a real quiz', () => {
     // Code, escapes, nested arrays: the demo quiz with the most syntax in it.
-    const text = readFileSync(join(QUIZZES, 'demo/code-demo-quiz.en.json'), 'utf8');
+    const text = readFileSync(join(QUIZZES, 'demo/programming-quiz.en.json'), 'utf8');
     assert.ok(parses(text));
     const inserts = [',', '"', '}', ']', '{', '\\', ':', 'x', '\n', '\u00A0'];
     let broken = 0;

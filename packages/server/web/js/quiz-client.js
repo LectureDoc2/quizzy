@@ -1,5 +1,6 @@
 import { PROTOCOL_VERSION, PROTOCOL_MISMATCH } from '../../../ld-quiz/src/protocol.js';
-import { createI18n, detectLocale, translatePage } from './i18n.js';
+import { createI18n, detectLocale, escapeHtml, translatePage } from './i18n.js';
+import { send, socketUrl } from './dom.js';
 import { measuredLength } from '../../src/short-answer.js';
 import { checkName } from '../../src/name-rules.js';
 import { attachSortable } from './sortable-list.js';
@@ -188,30 +189,29 @@ class QuizClient {
   }
 
   connect() {
-    const wsUrl = window.location.origin.replace(/^http/, 'ws');
-    const ws = new WebSocket(`${wsUrl}/ws`);
+    const ws = new WebSocket(socketUrl());
     this.ws = ws;
 
     ws.onopen = () => {
       if (this.resumeToken) {
-        ws.send(JSON.stringify({
+        send(ws, {
           type: 'rejoin_room',
           protocolVersion: PROTOCOL_VERSION,
           roomId: this.roomId,
           resumeToken: this.resumeToken
-        }));
+        });
       } else if (this.practiceQuizId) {
-        ws.send(JSON.stringify({
+        send(ws, {
           type: 'start_practice',
           protocolVersion: PROTOCOL_VERSION,
           quizId: this.practiceQuizId
-        }));
+        });
       } else {
-        ws.send(JSON.stringify({
+        send(ws, {
           type: 'room_status',
           protocolVersion: PROTOCOL_VERSION,
           roomId: this.roomId
-        }));
+        });
       }
     };
 
@@ -358,10 +358,9 @@ class QuizClient {
   }
 
   requestConsent(consent) {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    if (!send(this.ws, { type: 'set_consent', consent })) return;
     this.consentPending = true;
     this.renderConsentStatus();
-    this.ws.send(JSON.stringify({ type: 'set_consent', consent }));
   }
 
   /** A short message above the content that outlives the next render. */
@@ -493,17 +492,14 @@ class QuizClient {
   }
 
   join(name, consent = false) {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
-      this.showError(t('connection.lost'));
-      return;
-    }
-    this.ws.send(JSON.stringify({
+    const sent = send(this.ws, {
       type: 'join_room',
       protocolVersion: PROTOCOL_VERSION,
       roomId: this.roomId,
       name: name,
       consent: consent
-    }));
+    });
+    if (!sent) this.showError(t('connection.lost'));
   }
 
   /**
@@ -548,12 +544,10 @@ class QuizClient {
           this.roomId = msg.roomId;
           if (typeof msg.practiceQuizId === 'string') this.practiceQuizId = msg.practiceQuizId;
           this.enterPracticeMode();
-          const params = new URLSearchParams({
+          history.replaceState(null, '', i18n.pageUrl(window.location.pathname, {
             practice: this.practiceQuizId,
-            room: this.roomId,
-            ...i18n.langParam()
-          });
-          history.replaceState(null, '', `${window.location.pathname}?${params}`);
+            room: this.roomId
+          }));
         }
         this.participantId = msg.participantId;
         this.resumeToken = typeof msg.resumeToken === 'string' ? msg.resumeToken : null;
@@ -620,11 +614,11 @@ class QuizClient {
         }
         this.showNotice(t('error.rejoin_failed'));
         this.renderConnecting();
-        this.ws.send(JSON.stringify({
+        send(this.ws, {
           type: 'room_status',
           protocolVersion: PROTOCOL_VERSION,
           roomId: this.roomId
-        }));
+        });
         break;
 
       case 'question': {
@@ -981,7 +975,7 @@ class QuizClient {
       submitBtn.disabled = !changed || answer === null || blocked();
     };
 
-    const send = () => {
+    const submit = () => {
       const answer = readAnswer();
       if (answer === null || blocked()) return;
       const submission = this.submission;
@@ -1017,7 +1011,7 @@ class QuizClient {
           btn.classList.toggle('option--selected', on);
         }
       };
-      submitBtn.addEventListener('click', send);
+      submitBtn.addEventListener('click', submit);
     } else if (question.type === 'estimation') {
       const input = document.getElementById('answer');
       readAnswer = () => {
@@ -1030,7 +1024,7 @@ class QuizClient {
       input.addEventListener('input', refresh);
       document.getElementById('answer-form').addEventListener('submit', (e) => {
         e.preventDefault();
-        send();
+        submit();
       });
     } else if (question.type === 'ordering') {
       const status = document.getElementById('ordering-status');
@@ -1047,7 +1041,7 @@ class QuizClient {
       });
       readAnswer = () => sortable.order();
       setAnswer = (answer) => sortable.setOrder(answer);
-      submitBtn.addEventListener('click', send);
+      submitBtn.addEventListener('click', submit);
     } else if (question.type === 'short-answer') {
       const input = document.getElementById('answer');
       const hint = document.getElementById('answer-length');
@@ -1081,7 +1075,7 @@ class QuizClient {
       });
       document.getElementById('answer-form').addEventListener('submit', (e) => {
         e.preventDefault();
-        send();
+        submit();
       });
     }
 
@@ -1127,7 +1121,7 @@ class QuizClient {
     const listHtml = leaderboard.slice(0, top).map((entry, i) => `
       <div class="leaderboard__item ${entry.id === this.participantId ? 'leaderboard__item--highlight' : ''}">
         <span class="leaderboard__rank">${i + 1}</span>
-        <span class="leaderboard__name">${this.escapeHtml(entry.name)}</span>
+        <span class="leaderboard__name">${escapeHtml(entry.name)}</span>
         <span class="leaderboard__score">${entry.score}</span>
       </div>
     `).join('');
@@ -1279,7 +1273,7 @@ class QuizClient {
       // input on this page.
       if (feedback.answered && typeof feedback.answer === 'string') {
         detailHtml = `
-          <div class="feedback__answer">${html('feedback.yourAnswer')} <strong>${this.escapeHtml(feedback.answer)}</strong></div>
+          <div class="feedback__answer">${html('feedback.yourAnswer')} <strong>${escapeHtml(feedback.answer)}</strong></div>
         `;
       }
       if (feedback.answered) {
@@ -1298,7 +1292,7 @@ class QuizClient {
       if (accepted.length > 0) {
         expectedHtml = `
           <div class="feedback__expected">${html('feedback.expectedAccepted', { count: accepted.length })} ${
-            accepted.map((a) => `<strong>${this.escapeHtml(a)}</strong>`).join(' · ')
+            accepted.map((a) => `<strong>${escapeHtml(a)}</strong>`).join(' · ')
           }</div>
         `;
       }
@@ -1308,7 +1302,7 @@ class QuizClient {
       <div class="feedback">
         <div class="question__text feedback__question">${question.text}</div>
         ${detailHtml}
-        <div class="feedback__verdict ${verdictClass}">${this.escapeHtml(verdict)}</div>
+        <div class="feedback__verdict ${verdictClass}">${escapeHtml(verdict)}</div>
         ${expectedHtml}
       </div>
     `;
@@ -1339,9 +1333,7 @@ class QuizClient {
     const button = document.getElementById('practice-next-btn');
     button.textContent = t(msg.waiting ? 'practice.nextQuestion' : 'practice.showFinalScore');
     button.addEventListener('click', () => {
-      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
-      button.disabled = true;
-      this.ws.send(JSON.stringify({ type: 'practice_next' }));
+      if (send(this.ws, { type: 'practice_next' })) button.disabled = true;
     });
 
     const countdown = document.getElementById('practice-countdown');
@@ -1403,17 +1395,13 @@ class QuizClient {
     if (offerRestart && this.practiceQuizId) {
       const again = document.createElement('a');
       again.className = 'btn btn--primary btn--full';
-      again.href = `${window.location.pathname}?${new URLSearchParams({
-        practice: this.practiceQuizId,
-        ...i18n.langParam()
-      })}`;
+      again.href = i18n.pageUrl(window.location.pathname, { practice: this.practiceQuizId });
       again.textContent = t('practice.playAgain');
       container.append(again);
     }
     const list = document.createElement('a');
     list.className = 'btn btn--secondary btn--full';
-    const langQuery = new URLSearchParams(i18n.langParam()).toString();
-    list.href = langQuery ? `${PRACTICE_LIST_URL}?${langQuery}` : PRACTICE_LIST_URL;
+    list.href = i18n.pageUrl(PRACTICE_LIST_URL);
     list.textContent = t('practice.allQuizzes');
     container.append(list);
   }
@@ -1435,11 +1423,7 @@ class QuizClient {
    * button saying "Sending…" until the server confirms (see answer_accepted).
    */
   submitAnswer(answer) {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({
-        type: 'submit_answer',
-        answer: answer
-      }));
+    if (send(this.ws, { type: 'submit_answer', answer })) {
       // Provisional: a socket can look open and already be dead. If the
       // answer never arrived, the rejoin's `alreadyAnswered: false` says so
       // and the question is offered again; a changed answer that never
@@ -1452,14 +1436,8 @@ class QuizClient {
 
   showError(message) {
     document.getElementById('content').innerHTML = `
-      <div class="error">${this.escapeHtml(message)}</div>
+      <div class="error">${escapeHtml(message)}</div>
     `;
-  }
-
-  escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
   }
 }
 

@@ -42,8 +42,9 @@ describe('Control view rendering (browser)', () => {
       window.__hits = [];
       window.__hit = (what) => window.__hits.push(what);
       class FakeWS {
+        static OPEN = 1;
         constructor() {
-          this.readyState = 1;
+          this.readyState = FakeWS.OPEN;
           window.__ws = this;
           setTimeout(() => this.onopen && this.onopen(), 0);
         }

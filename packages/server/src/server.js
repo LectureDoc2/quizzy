@@ -470,9 +470,9 @@ function createQuizServer(options = {}) {
    *   the join page show the message in the participant's language.
    */
   function rejectAndMaybeClose(ws, error = { code: 'session_unavailable', message: GENERIC_REJECTION }) {
-    ws.send(JSON.stringify({ type: 'error', ...error }));
+    safeSend(ws, { type: 'error', ...error });
     if (recordFailure(ws)) {
-      ws.send(JSON.stringify({ type: 'error', code: 'rate_limited', message: 'Too many attempts. Please wait a minute.' }));
+      safeSend(ws, { type: 'error', code: 'rate_limited', message: 'Too many attempts. Please wait a minute.' });
       ws.close();
     }
   }
@@ -487,7 +487,7 @@ function createQuizServer(options = {}) {
     const state = stateForKey(ws.clientKey);
     if (state.sockets >= limits.maxSocketsPerIp) {
       noteLimitHit('MAX_SOCKETS_PER_IP', limits.maxSocketsPerIp);
-      ws.send(JSON.stringify({ type: 'error', code: 'too_many_connections', message: 'Too many connections. Please try again later.' }));
+      safeSend(ws, { type: 'error', code: 'too_many_connections', message: 'Too many connections. Please try again later.' });
       ws.close();
       return;
     }
@@ -540,10 +540,10 @@ function createQuizServer(options = {}) {
     );
   }
 
-  function safeSend(ws, payload) {
+  function safeSend(ws, message) {
     if (ws.readyState !== ws.OPEN) return false;
     try {
-      ws.send(typeof payload === 'string' ? payload : JSON.stringify(payload));
+      ws.send(JSON.stringify(message));
       // coverage: ws 8 reports a failed send to its callback; nothing a test can arrange makes it throw on an open socket
       /* node:coverage ignore next 4 */
     } catch (err) {
@@ -720,7 +720,7 @@ function createQuizServer(options = {}) {
   // refuses a larger frame before it becomes a message.
   function handleMessage(ws, data) {
     if (!withinMessageRate(ws)) {
-      ws.send(JSON.stringify({ type: 'error', code: 'too_many_messages', message: 'Too many messages. Slowing you down.' }));
+      safeSend(ws, { type: 'error', code: 'too_many_messages', message: 'Too many messages. Slowing you down.' });
       ws.close();
       return;
     }
@@ -732,11 +732,11 @@ function createQuizServer(options = {}) {
       // in terms the lecturer can act on. See protocol.js for why absence is
       // treated as a mismatch rather than defaulted away.
       if (HANDSHAKE_TYPES.has(msg.type) && !isCompatibleProtocol(msg.protocolVersion)) {
-        ws.send(JSON.stringify({
+        safeSend(ws, {
           type: 'error',
           code: PROTOCOL_MISMATCH,
           message: protocolMismatchMessage(msg.protocolVersion)
-        }));
+        });
         // Not counted against the failure budget: this is a stale deployment,
         // not a probe, and the socket is closed anyway.
         ws.close();
@@ -771,7 +771,7 @@ function createQuizServer(options = {}) {
             return;
           }
 
-          ws.send(JSON.stringify({
+          safeSend(ws, {
             type: 'room_status',
             roomId: room.roomId,
             state: room.state,
@@ -785,7 +785,7 @@ function createQuizServer(options = {}) {
             // 'none', 'named' or 'all'. With 'all' the join form says, before
             // anybody joins, that name and answers are recorded for grading.
             recordResults: room.recordMode()
-          }));
+          });
           break;
         }
 
@@ -803,23 +803,23 @@ function createQuizServer(options = {}) {
           // dropping it would cost a real participant their place in a running
           // quiz over somebody else's bug.
           if (ws.role) {
-            ws.send(JSON.stringify({
+            safeSend(ws, {
               type: 'error',
               code: 'already_joined',
               message: 'This connection has already joined a quiz. Reload the page to join again.'
-            }));
+            });
             return;
           }
         
           // Validate name first
           const nameValidation = validateName(name);
           if (!nameValidation.valid) {
-            ws.send(JSON.stringify({
+            safeSend(ws, {
               type: 'error',
               code: nameValidation.code,
               params: nameValidation.params,
               message: nameValidation.error
-            }));
+            });
             return;
           }
         
@@ -836,7 +836,7 @@ function createQuizServer(options = {}) {
             // Past the name check, so say something useful. This does confirm
             // the room existed, which is why it is not said before a join is
             // actually attempted -- and it still costs a failure budget slot.
-            ws.send(JSON.stringify({ type: 'error', code: 'quiz_finished', message: QUIZ_FINISHED }));
+            safeSend(ws, { type: 'error', code: 'quiz_finished', message: QUIZ_FINISHED });
             recordFailure(ws);
             return;
           }
@@ -849,14 +849,14 @@ function createQuizServer(options = {}) {
             // grade is filed under; see Room.isNameTaken(). Like a refused
             // name, not charged to the failure budget: the socket stays open
             // for another try.
-            ws.send(JSON.stringify({ type: 'error', code: 'name_taken', message: NAME_TAKEN }));
+            safeSend(ws, { type: 'error', code: 'name_taken', message: NAME_TAKEN });
             return;
           }
           ws.roomId = roomId;
           ws.role = 'participant';
           ws.participantId = participant.id;
 
-          ws.send(JSON.stringify({
+          safeSend(ws, {
             type: 'joined',
             participantId: participant.id,
             roomId: roomId,
@@ -869,7 +869,7 @@ function createQuizServer(options = {}) {
             recordsNamedResults: room.recordsNamedResults(),
             recordResults: room.recordMode(),
             consent: participant.consent
-          }));
+          });
 
           // Notify presenter
           room.sendToPresenter({
@@ -900,18 +900,18 @@ function createQuizServer(options = {}) {
          */
         case 'rejoin_room': {
           if (ws.role) {
-            ws.send(JSON.stringify({
+            safeSend(ws, {
               type: 'error',
               code: 'already_joined',
               message: 'This connection has already joined a quiz. Reload the page to join again.'
-            }));
+            });
             return;
           }
 
           const room = roomManager.getRoom(msg.roomId);
           const reattached = room ? room.reattachParticipant(msg.resumeToken, ws) : null;
           if (!reattached) {
-            ws.send(JSON.stringify({ type: 'rejoin_failed', message: REJOIN_FAILED }));
+            safeSend(ws, { type: 'rejoin_failed', message: REJOIN_FAILED });
             return;
           }
 
@@ -936,7 +936,7 @@ function createQuizServer(options = {}) {
             } catch { /* already gone */ }
           }
 
-          ws.send(JSON.stringify({
+          safeSend(ws, {
             type: 'rejoined',
             participantId: participant.id,
             roomId: room.roomId,
@@ -951,7 +951,7 @@ function createQuizServer(options = {}) {
             recordResults: room.recordMode(),
             consent: participant.consent,
             ...(room.practice ? { practice: true, practiceQuizId: room.practiceQuizId } : {})
-          }));
+          });
 
           // A practice game waits on its results screen while its student is
           // away (see handleDisconnect); now that they are back, the countdown
@@ -998,7 +998,7 @@ function createQuizServer(options = {}) {
           ws.roomId = roomId;
           ws.role = 'presenter';
 
-          ws.send(JSON.stringify({
+          safeSend(ws, {
             type: 'control_connected',
             roomId: room.roomId,
             state: room.state,
@@ -1021,7 +1021,7 @@ function createQuizServer(options = {}) {
               leaderboard: room.leaderboardMode(),
               showCorrectAnswers: room.showsCorrectAnswers()
             }
-          }));
+          });
           break;
         }
 
@@ -1114,11 +1114,11 @@ function createQuizServer(options = {}) {
          */
         case 'start_practice': {
           if (ws.role) {
-            ws.send(JSON.stringify({
+            safeSend(ws, {
               type: 'error',
               code: 'already_joined',
               message: 'This connection has already joined a quiz. Reload the page to join again.'
-            }));
+            });
             return;
           }
 
@@ -1201,7 +1201,7 @@ function createQuizServer(options = {}) {
           // reach the presenter's results view.
           const validation = room.validateAnswer(msg.answer, ws.participantId);
           if (!validation.valid) {
-            ws.send(JSON.stringify({ type: 'error', code: validation.code, message: validation.error }));
+            safeSend(ws, { type: 'error', code: validation.code, message: validation.error });
             return;
           }
 
@@ -1212,12 +1212,12 @@ function createQuizServer(options = {}) {
             // The page says "Resubmitted" only once this arrives, so a
             // replacement lost on a dying connection is not shown as counted.
             // No answer_count: the presenter's count has not changed.
-            ws.send(JSON.stringify({ type: 'answer_accepted', replaced: true }));
+            safeSend(ws, { type: 'answer_accepted', replaced: true });
           } else if (outcome) {
             // Only send answer_accepted if the question is still active.
             // If auto-end triggered, the client will receive 'results' instead.
             if (room.state === 'question') {
-              ws.send(JSON.stringify({ type: 'answer_accepted' }));
+              safeSend(ws, { type: 'answer_accepted' });
             }
 
             // Notify presenter of answer count
@@ -1243,14 +1243,14 @@ function createQuizServer(options = {}) {
           if (!room || ws.role !== 'participant' || !room.participants.has(ws)) return;
 
           if (room.setConsent(ws.participantId, msg.consent)) {
-            ws.send(JSON.stringify({ type: 'consent_updated', consent: msg.consent }));
+            safeSend(ws, { type: 'consent_updated', consent: msg.consent });
           } else {
             const refusal = !room.recordsNamedResults()
               ? { code: 'consent_not_requested', message: 'This quiz does not record named results.' }
               : room.state === 'ended'
                 ? { code: 'consent_closed', message: 'The quiz has finished, so your choice can no longer be changed.' }
                 : { code: 'consent_invalid', message: 'Invalid consent value' };
-            ws.send(JSON.stringify({ type: 'error', ...refusal }));
+            safeSend(ws, { type: 'error', ...refusal });
           }
           break;
         }
@@ -1259,10 +1259,10 @@ function createQuizServer(options = {}) {
           const room = getRoomForPresenter(ws);
           if (!room) return;
 
-          ws.send(JSON.stringify({
+          safeSend(ws, {
             type: 'results_export',
             statistics: room.getStatistics()
-          }));
+          });
           break;
         }
 
@@ -1270,11 +1270,11 @@ function createQuizServer(options = {}) {
           const room = getRoomForPresenter(ws);
           if (!room) return;
         
-          ws.send(JSON.stringify({
+          safeSend(ws, {
             type: 'participants_list',
             // Reconnecting participants included, flagged `connected: false`.
             participants: room.getParticipantList()
-          }));
+          });
           break;
         }
 

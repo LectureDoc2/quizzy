@@ -122,8 +122,12 @@ describe('createI18n', () => {
   });
 
   it('carries ?lang= on links only when it chose the language', () => {
-    assert.deepStrictEqual(createI18n({ locale: 'de', explicit: true }, resources).langParam(), { lang: 'de' });
-    assert.deepStrictEqual(createI18n({ locale: 'de' }, resources).langParam(), {});
+    const chosen = createI18n({ locale: 'de', explicit: true }, resources);
+    const detected = createI18n({ locale: 'de' }, resources);
+    assert.strictEqual(chosen.pageUrl('/join.html', { practice: 'a b' }), '/join.html?practice=a+b&lang=de');
+    assert.strictEqual(chosen.pageUrl('/practice.html'), '/practice.html?lang=de');
+    assert.strictEqual(detected.pageUrl('/join.html', { practice: 'a' }), '/join.html?practice=a');
+    assert.strictEqual(detected.pageUrl('/practice.html'), '/practice.html');
   });
 });
 

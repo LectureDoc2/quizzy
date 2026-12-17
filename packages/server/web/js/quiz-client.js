@@ -1067,7 +1067,9 @@ class QuizClient {
       });
     }
 
-    const form = document.getElementById('answer-form');
+    // The button's own form, not a lookup by id: the question's markup above
+    // it may carry any id, "answer-form" included.
+    const form = submitBtn.form;
     if (form) {
       form.addEventListener('submit', (event) => {
         event.preventDefault();

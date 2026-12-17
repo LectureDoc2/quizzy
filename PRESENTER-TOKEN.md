@@ -11,16 +11,12 @@ change" is a decision record, not a description of the repository.
 
 ## 1. What the token is, and why it matters
 
-`presenterToken` is a **bearer credential**: whoever holds the string controls the
-quiz — start, advance and end questions, kick participants, and steer the scoring.
-There is no session, no origin binding, no expiry, and no "only one controller at a
-time". The server's entire check is:
+The control window sends a room ID and a bearer credential,
+`presenterToken`. The server checks that the room exists, belongs to a
+presenter and has the same token. Several control
+windows can share a room.
 
-```js
-if (room.presenterToken !== presenterToken) { /* rejected */ }
-```
-
-It is derived client-side in `ld-quiz.js`:
+The component derives the token in `ld-quiz.js`.
 
 ```js
 presenterToken = SHA-256( normalize(presenterName) ‖ NUL ‖ JSON.stringify(quiz) )
@@ -45,30 +41,16 @@ Two consequences worth keeping in mind:
 
 Relevant because it changes what the cookie still has to solve.
 
-- **Injection closed.** Participant answers are validated server-side
-  (`Room.validateAnswer`) and the control view builds its DOM with `textContent`.
-  Previously an estimation answer of `<img src=x onerror=…>` executed in the control
-  page and could read the token out of `location.search`.
-- **CSP on `control.html`.** `script-src 'self'` blocks inline event handlers — the
-  only route to execution through `innerHTML` — and `img-src`/`connect-src` block
-  exfiltration by image, fetch and WebSocket. Verified in a real browser.
-- **`Referrer-Policy: no-referrer`** and a matching `<meta name="referrer">`.
+- **Rendering.** The server validates participant answers. The control
+  window inserts them as text. Quiz markup follows a separate path covered
+  by the [browser policy](SECURITY_ARCHITECTURE.md#7-browser-side-defenses).
 - **No room enumeration.** `/api/sessions` and the `sessions_list` message are gone;
   probing gets one opaque message and is rate limited per client (IPv6 bucketed by
   /64, see `client-address.js`).
 
-**What remains:** the token still travels in the URL —
-
-```js
-// ld-quiz.js, openControlWindow()
-`${serverUrl}/control.html?token=${presenterToken}&room=${roomId}`
-```
-
-so it sits in the address bar, in browser history, and — the exposure that actually
-matters in a lecture hall — **on the projector**, any time the presenter's screen is
-shared or the control window is opened in front of the room.
-
----
+**What remains.** [openControlWindow](packages/ld-quiz/src/ld-quiz.js)
+adds `token` and `room` to the configured control URL and logs it to the
+browser console. The URL can appear in history and on the projector.
 
 ## 3. Proposed change
 

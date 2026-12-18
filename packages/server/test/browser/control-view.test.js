@@ -196,9 +196,18 @@ describe('Control view rendering (browser)', () => {
     await page.evaluate((leaderboard) => window.__push({
       type: 'game_ended',
       leaderboard,
-      statistics: { roomId: 'ROOM01', quizTitle: 'Quiz', playedAt: Date.now(), totalQuestions: 1, questions: [] }
+      // As the server sends them for a quiz that records everybody's answers.
+      statistics: {
+        roomId: 'ROOM01', quizTitle: 'Quiz', sessionName: 'Lecture', playedAt: Date.now(), totalQuestions: 1,
+        questions: [], recordResults: 'all', recordsNamedResults: false, namedResults: null,
+        individualResults: [
+          { name: 'Alice Adams', score: 100, answers: [{ questionIndex: 0, answer: [0], points: 100 }] },
+          { name: 'Bob Brown', score: 0, answers: [] }
+        ],
+        droppedIndividualResults: 0
+      }
     }), leaderboard);
-    assert.strictEqual(await page.evaluate(() => document.querySelector('div#export-panel').style.display), 'block');
+    assert.strictEqual(await page.evaluate(() => document.querySelector('div#export-panel').hidden), false);
     await page.click('button#btn-download');
     assert.strictEqual(await page.textContent('div#export-status'), 'Downloaded quiz-results-ROOM01.csv');
     assert.deepStrictEqual(await page.evaluate(strayPictures, ids), [], 'no picture outside the question');

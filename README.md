@@ -103,6 +103,7 @@ for how source files become the site in `dist/`.
 | [QUIZ-MARKDOWN.md](QUIZ-MARKDOWN.md) | Proposed authoring format. Quizzy currently reads JSON. |
 | [PUBLISH.md](PUBLISH.md) | Releasing the npm package |
 | [PRESENTER-TOKEN.md](PRESENTER-TOKEN.md), [PARTICIPANT-REATTACH.md](PARTICIPANT-REATTACH.md), [LECTUREDOC2-BUILD-STEP.md](LECTUREDOC2-BUILD-STEP.md) | Design notes and decision records |
+| [PLAN_FOR_EXAMS.md](PLAN_FOR_EXAMS.md) | The agreed design of an exam mode, not implemented yet |
 
 ## Quick Start
 

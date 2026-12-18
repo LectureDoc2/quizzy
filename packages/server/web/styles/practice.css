@@ -1,11 +1,108 @@
 /*
- * The practice list's own look. A stylesheet rather than a <style> element,
- * because the page's Content Security Policy (style-src 'self') refuses
- * inline style elements.
+ * The practice list (practice.html). The page around it -- the background
+ * picture, the footer -- is site.css's; the card and its heading are join.css's.
  */
-body {
-  background-image: url("/background.png");
-  background-size: cover;
-  font-family: system-ui, sans-serif;
-  position: relative;
+@layer page {
+  /* The card and the footer under it are one column, as wide as the card.
+     body centres its children at their natural width, so without one the
+     footer's longest line would set the column's width, and the card would
+     sit at its left edge. */
+  .practice {
+    width: 100%;
+    max-width: 640px;
+  }
+
+  /* The list has more to show than a join form: the card takes the column. */
+  .practice > .container {
+    max-width: none;
+  }
+
+  /* Secondary text: the introduction, the counts, the descriptions. */
+  .practice__intro,
+  .practice-category__count,
+  .practice-card__description,
+  .practice-card__meta,
+  .practice-empty {
+    color: var(--quiz-text-secondary);
+  }
+
+  .practice-category__count,
+  .practice-card__description,
+  .practice-card__meta {
+    font-size: 0.875rem;
+  }
+
+  .practice__intro {
+    text-align: center;
+    margin: 0 0 var(--quiz-space-lg);
+  }
+
+  .practice-category {
+    border: 1px solid var(--quiz-border);
+    border-radius: var(--quiz-radius);
+    background: var(--quiz-surface);
+    margin-bottom: var(--quiz-space-sm);
+  }
+
+  .practice-category__summary {
+    cursor: pointer;
+    box-sizing: border-box;
+    min-height: 2.75rem; /* a finger-sized target */
+    padding: var(--quiz-space-sm) var(--quiz-space-md);
+    font-weight: 600;
+  }
+
+  .practice-category[open] > .practice-category__summary {
+    border-bottom: 1px solid var(--quiz-border);
+  }
+
+  .practice-category__count {
+    font-weight: 400;
+  }
+
+  .practice-category__count::before {
+    content: " \00B7  ";
+  }
+
+  .practice-category__list {
+    list-style: none;
+    margin: 0;
+    padding: var(--quiz-space-sm);
+    display: grid;
+    gap: var(--quiz-space-xs);
+  }
+
+  .practice-card {
+    display: block;
+    padding: var(--quiz-space-sm) var(--quiz-space-md);
+    border: 1px solid var(--quiz-border);
+    border-radius: var(--quiz-radius);
+    background: var(--quiz-surface-alt);
+    color: var(--quiz-text);
+    text-decoration: none;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .practice-card:hover,
+  .practice-card:focus-visible {
+    border-color: var(--quiz-primary);
+    background: var(--quiz-primary-alpha-5);
+  }
+
+  .practice-card__title {
+    font-weight: 600;
+  }
+
+  .practice-card__description,
+  .practice-card__meta {
+    margin-top: 0.25rem;
+  }
+
+  .practice-card__meta {
+    font-size: 0.75rem;
+  }
+
+  .practice-empty {
+    text-align: center;
+  }
 }

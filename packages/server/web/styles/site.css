@@ -1,0 +1,59 @@
+/*
+ * The pages around the quizzes -- home, practice list, documentation, demo:
+ * the background picture, the light cards on it, and the footer.
+ *
+ * The pages' CSP allows no inline styles, so all of it lives in stylesheets.
+ */
+@layer page {
+  body {
+    min-height: 100vh;
+    background: #475569 url("/background.png") center / cover fixed;
+  }
+
+  a {
+    color: var(--quiz-primary-dark);
+  }
+
+  /* A light card on the picture. */
+  .section {
+    background: var(--quiz-surface-alt);
+    border: 1px solid var(--quiz-border);
+    border-radius: var(--quiz-radius);
+    padding: 2rem;
+    margin-bottom: 2rem;
+  }
+
+  /* Light on the picture. */
+  .footer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--quiz-space-xs);
+    margin-top: var(--quiz-space-md);
+    padding: 0 0.25rem var(--quiz-space-lg);
+    font-size: 0.875rem;
+    color: #e2e8f0;
+
+    /* A finger-sized target (44 px) without a bigger look. */
+    a {
+      color: #fff;
+      align-self: flex-start;
+      display: flex;
+      align-items: center;
+      min-height: 2.75rem;
+    }
+  }
+
+  /* The home page: one column of cards. */
+  .home {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem 1rem;
+  }
+
+  @media (max-width: 959px) {
+    .section {
+      padding: 1.25rem 1rem;
+      margin-bottom: 1rem;
+    }
+  }
+}

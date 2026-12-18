@@ -479,7 +479,7 @@ class QuizHost extends HTMLElement {
         <p class="quiz-info">Select a JSON quiz file to upload</p>
         <label class="quiz-file-label">
           <input type="file" class="quiz-file-input" id="quiz-file" accept=".json">
-          <span class="quiz-file-btn">Choose File</span>
+          <span class="quiz-btn quiz-btn-secondary">Choose File</span>
         </label>
         <div id="quiz-file-name" class="quiz-file-name"></div>
         <div id="quiz-preview" class="quiz-preview-container" style="display:none"></div>

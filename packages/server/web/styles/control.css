@@ -29,11 +29,20 @@
         }
     }
 
+    /* Small print: the room, labels, hints, the export's status. */
+    .room-info,
+    .status-label,
+    .answer-group__note,
+    .participants-hint,
+    .export-hint,
+    .export-status {
+        color: var(--quiz-text-secondary);
+        font-size: 0.875rem;
+    }
+
     .room-info {
         display: flex;
         gap: var(--quiz-space-md);
-        color: var(--quiz-text-secondary);
-        font-size: 0.875rem;
     }
 
     .participant-count {
@@ -68,11 +77,6 @@
             }
         }
 
-        .status-label {
-            color: var(--quiz-text-secondary);
-            font-size: 0.875rem;
-        }
-
         .status-value {
             font-weight: 500;
             color: var(--quiz-text);
@@ -85,9 +89,23 @@
         gap: var(--quiz-space-xs);
     }
 
-    .question-panel {
+    .question-panel,
+    .results-panel,
+    .leaderboard-panel,
+    .participants-panel {
         margin-bottom: var(--quiz-space-lg);
+    }
 
+    .results-panel h3,
+    .leaderboard-panel h3 {
+        margin: 0 0 var(--quiz-space-md) 0;
+    }
+
+    .participants-panel h3 {
+        margin: 0 0 var(--quiz-space-xs) 0;
+    }
+
+    .question-panel {
         h3 {
             margin: 0 0 var(--quiz-space-sm) 0;
             color: var(--quiz-text-secondary);
@@ -104,19 +122,35 @@
         }
     }
 
-    .results-panel {
-        margin-bottom: var(--quiz-space-lg);
-
-        h3 {
-            margin: 0 0 var(--quiz-space-md) 0;
-            color: var(--quiz-text);
-        }
-    }
-
-    .answers-list {
+    /* The lists of the control view: answers, groups of short answers,
+       participants. */
+    .answers-list,
+    .answer-groups,
+    .participants-list {
         display: flex;
         flex-direction: column;
         gap: var(--quiz-space-xs);
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    /* One row of such a list, or of the leaderboard. */
+    .answer-item,
+    .answer-group,
+    .participants-list__item,
+    .leaderboard-panel .leaderboard__item {
+        border: 1px solid var(--quiz-border);
+        border-radius: var(--quiz-radius-sm);
+        background: var(--quiz-surface);
+    }
+
+    .answer-group,
+    .participants-list__item {
+        display: flex;
+        align-items: center;
+        gap: var(--quiz-space-sm);
+        padding: var(--quiz-space-xs) var(--quiz-space-sm);
     }
 
     .answer-item {
@@ -124,9 +158,6 @@
         justify-content: space-between;
         align-items: center;
         padding: var(--quiz-space-sm);
-        background: var(--quiz-surface);
-        border-radius: var(--quiz-radius-sm);
-        border: 1px solid var(--quiz-border);
     }
 
     .answer-name {
@@ -157,26 +188,15 @@
     /* A short-answer question's answers, grouped by spelling, above the
        per-participant list. Right answers are marked like correct options. */
     .answer-groups {
-        list-style: none;
-        margin: 0 0 var(--quiz-space-md);
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        gap: var(--quiz-space-xs);
+        margin-bottom: var(--quiz-space-md);
     }
 
     .answer-group {
-        display: flex;
-        align-items: center;
-        gap: var(--quiz-space-sm);
-        padding: var(--quiz-space-xs) var(--quiz-space-sm);
-        border-radius: var(--quiz-radius-sm);
-        border: 1px solid var(--quiz-border);
         overflow-wrap: anywhere;
 
         &.answer-group--correct {
             font-weight: 600;
-            background: color-mix(in srgb, var(--quiz-success) 12%, transparent);
+            background: var(--quiz-success-tint);
         }
     }
 
@@ -193,32 +213,20 @@
 
     .answer-group__note {
         flex: none;
-        font-size: 0.875rem;
         font-weight: 400;
-        color: var(--quiz-text-secondary);
     }
 
-    /* Accept / Undo: a presenter's correction, so deliberately quieter than
-       the quiz's own controls. */
-    .answer-group__toggle {
+    /* Accept / Undo, and Remove (small buttons, see renderAnswerGroups() and
+       renderParticipants()): a presenter's correction, so deliberately
+       quieter than the quiz's own controls. */
+    .answer-group__toggle,
+    .participants-list__remove {
         flex: none;
-        padding: 2px var(--quiz-space-sm);
-        font-size: 0.875rem;
     }
 
     .leaderboard-panel {
-        margin-bottom: var(--quiz-space-lg);
-
-        h3 {
-            margin: 0 0 var(--quiz-space-md) 0;
-            color: var(--quiz-text);
-        }
-
         .leaderboard__item {
             padding: var(--quiz-space-sm);
-            border: 1px solid var(--quiz-border);
-            border-radius: var(--quiz-radius-sm);
-            background: var(--quiz-surface);
 
             &:first-child {
                 background: var(--quiz-primary-alpha-5);
@@ -251,16 +259,6 @@
         list-style: none;
         margin: 0 0 var(--quiz-space-md) 0;
         padding: var(--quiz-space-sm) var(--quiz-space-md);
-        border: 1px solid var(--quiz-border);
-        border-left: 0.25rem solid var(--quiz-primary);
-        border-radius: var(--quiz-radius-sm);
-        background: var(--quiz-surface-alt);
-        font-size: 0.875rem;
-        color: var(--quiz-text);
-
-        &[hidden] {
-            display: none;
-        }
     }
 
     .quiz-options__item + .quiz-options__item {
@@ -269,38 +267,8 @@
 
     /* --- Participants of a graded quiz ------------------------------------- */
 
-    .participants-panel {
-        margin-bottom: var(--quiz-space-lg);
-
-        h3 {
-            margin: 0 0 var(--quiz-space-xs) 0;
-            color: var(--quiz-text);
-        }
-    }
-
     .participants-hint {
-        color: var(--quiz-text-secondary);
-        font-size: 0.875rem;
         margin: 0 0 var(--quiz-space-md) 0;
-    }
-
-    .participants-list {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        gap: var(--quiz-space-xs);
-    }
-
-    .participants-list__item {
-        display: flex;
-        align-items: center;
-        gap: var(--quiz-space-sm);
-        padding: var(--quiz-space-xs) var(--quiz-space-sm);
-        border: 1px solid var(--quiz-border);
-        border-radius: var(--quiz-radius-sm);
-        background: var(--quiz-surface);
     }
 
     .participants-list__name {
@@ -328,12 +296,6 @@
         min-width: 3rem;
         text-align: right;
         font-variant-numeric: tabular-nums;
-    }
-
-    .participants-list__remove {
-        flex: none;
-        padding: 2px var(--quiz-space-sm);
-        font-size: 0.875rem;
     }
 
     /* --- Confirmation dialog ------------------------------------------------ */
@@ -367,16 +329,6 @@
         gap: var(--quiz-space-sm);
     }
 
-    .sessions-container {
-        max-width: 800px;
-        margin: 0 auto;
-
-        h2 {
-            color: var(--quiz-text);
-            margin-bottom: var(--quiz-space-lg);
-        }
-    }
-
     /* --- Answer options in the presenter's question panel --------------------- */
 
     .question__options-container {
@@ -403,7 +355,7 @@
     .question__option--correct {
         color: var(--quiz-text);
         font-weight: 600;
-        background: color-mix(in srgb, var(--quiz-success) 12%, transparent);
+        background: var(--quiz-success-tint);
     }
 
     .question__option-marker:not(:empty) {
@@ -433,8 +385,6 @@
     }
 
     .export-hint {
-        color: var(--quiz-text-secondary);
-        font-size: 0.875rem;
         margin: 0 0 var(--quiz-space-md) 0;
     }
 
@@ -446,14 +396,12 @@
 
     .export-status {
         margin-top: var(--quiz-space-sm);
-        color: var(--quiz-text-secondary);
-        font-size: 0.875rem;
     }
 
     .export-fallback {
         width: 100%;
         margin-top: var(--quiz-space-sm);
-        font-family: ui-monospace, monospace;
+        font-family: var(--quiz-font-mono);
         font-size: 0.8125rem;
         border: 1px solid var(--quiz-border);
         border-radius: var(--quiz-radius-sm);

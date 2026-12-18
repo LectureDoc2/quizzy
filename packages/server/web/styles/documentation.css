@@ -2,16 +2,14 @@
  * The documentation page for quiz authors, including the authoring tools.
  *
  * Everything structural comes from quiz-ui.css -- .btn, .input and the design
- * tokens; this file adds the page layout (the landing page's look: background
- * image, light cards), the table of contents, the example blocks, and what the
- * tools' verdicts need.
+ * tokens -- and the site's look (background image, light cards, footer) from
+ * site.css; this file adds the page layout, the table of contents, the
+ * example blocks, and what the tools' verdicts need.
  *
  * The page's CSP allows no inline styles, so all of it lives here.
  */
 @layer page {
   :root {
-    --doc-card: #f8fafc;
-    --doc-card-border: #e2e8f0;
     --doc-toc-width: 15rem;
     --doc-content-width: 52rem;
   }
@@ -22,8 +20,6 @@
   }
 
   body {
-    min-height: 100vh;
-    background: #475569 url('/background.png') center / cover fixed;
     line-height: 1.55;
   }
 
@@ -39,14 +35,6 @@
 
   .content {
     min-width: 0;
-  }
-
-  .section {
-    background: var(--doc-card);
-    border: 1px solid var(--doc-card-border);
-    border-radius: var(--quiz-radius);
-    padding: 2rem;
-    margin-bottom: 2rem;
   }
 
   h1 {
@@ -68,30 +56,13 @@
     margin-top: 0;
   }
 
-  a {
-    color: var(--quiz-primary-dark);
-  }
-
   :not(pre) > code {
     font-size: 0.875em;
-    background: #fff;
+    background: var(--quiz-surface);
     border: 1px solid var(--quiz-border);
     border-radius: var(--quiz-radius-sm);
     padding: 0.05em 0.3em;
     overflow-wrap: anywhere;
-  }
-
-  .footer {
-    display: flex;
-    flex-direction: column;
-    gap: var(--quiz-space-xs);
-    font-size: 0.875rem;
-    color: #e2e8f0;
-    padding: 0 0.25rem 2rem;
-
-    a {
-      color: #fff;
-    }
   }
 
   /* --------------------------------------------------- table of contents */
@@ -102,8 +73,8 @@
     align-self: start;
     max-height: calc(100vh - 4rem);
     overflow-y: auto;
-    background: var(--doc-card);
-    border: 1px solid var(--doc-card-border);
+    background: var(--quiz-surface-alt);
+    border: 1px solid var(--quiz-border);
     border-radius: var(--quiz-radius);
     padding: var(--quiz-space-md);
     font-size: 0.9375rem;
@@ -204,7 +175,7 @@
     border-collapse: collapse;
     width: 100%;
     font-size: 0.9375rem;
-    background: #fff;
+    background: var(--quiz-surface);
 
     th,
     td {
@@ -305,7 +276,7 @@
     margin: var(--quiz-space-md) 0;
     border: 1px solid var(--quiz-border);
     border-radius: var(--quiz-radius);
-    background: #fff;
+    background: var(--quiz-surface);
     overflow: hidden;
   }
 
@@ -331,10 +302,10 @@
     margin: 0;
     padding: var(--quiz-space-sm);
     overflow-x: auto;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--quiz-font-mono);
     font-size: 0.8125rem;
     line-height: 1.5;
-    background: #fff;
+    background: var(--quiz-surface);
   }
 
   .copy-box {
@@ -342,7 +313,7 @@
     margin: var(--quiz-space-xs) 0;
     border: 1px solid var(--quiz-border);
     border-radius: var(--quiz-radius);
-    background: #fff;
+    background: var(--quiz-surface);
 
     pre.copyable {
       padding-right: 5rem;
@@ -355,11 +326,6 @@
       top: 0.35rem;
       right: 0.35rem;
     }
-  }
-
-  .btn--small {
-    padding: 0.2rem 0.6rem;
-    font-size: 0.8125rem;
   }
 
   /* The colours of the JSON examples: calm, and readable as plain text. */
@@ -420,7 +386,7 @@
   }
 
   .result__name {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--quiz-font-mono);
     font-size: 0.9375rem;
     margin: 0 0 var(--quiz-space-xs) 0;
   }
@@ -450,7 +416,7 @@
    */
   .message {
     white-space: pre;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--quiz-font-mono);
     font-size: 0.8125rem;
     line-height: 1.55;
     margin: 0 0 var(--quiz-space-xs) 0;
@@ -473,7 +439,7 @@
 
   .message--warning {
     color: var(--quiz-warning);
-    background: rgba(202, 138, 4, 0.08);
+    background: color-mix(in srgb, var(--quiz-warning) 8%, transparent);
   }
 
   .message--error {
@@ -490,27 +456,22 @@
   /* A value meant to be selected and copied, so it is shown whole and monospaced. */
   .secret {
     display: block;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--quiz-font-mono);
     font-size: 1rem;
     word-break: break-all;
     min-height: 2.75rem;
     padding: var(--quiz-space-sm) var(--quiz-space-md);
     margin-bottom: var(--quiz-space-sm);
-    background: #fff;
+    background: var(--quiz-surface);
     border: 1px solid var(--quiz-border);
     border-radius: var(--quiz-radius);
     user-select: all;
   }
 
-  /* .btn sets a display, which would otherwise win over the attribute. */
-  .btn[hidden] {
-    display: none;
-  }
-
   /* The boxes of "Prepare source code" and "Prepare formulas": shown as typed, unwrapped. */
   .code-box {
     display: block;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--quiz-font-mono);
     font-size: 0.875rem;
     line-height: 1.5;
     white-space: pre;
@@ -534,8 +495,8 @@
       top: 0;
       z-index: 20;
       padding: 0.5rem 1rem;
-      background: var(--doc-card);
-      border-bottom: 1px solid var(--doc-card-border);
+      background: var(--quiz-surface-alt);
+      border-bottom: 1px solid var(--quiz-border);
     }
 
     .topbar__title {
@@ -548,7 +509,7 @@
       padding: 0.35rem 0.75rem;
       border: 1px solid var(--quiz-border-strong);
       border-radius: var(--quiz-radius);
-      background: #fff;
+      background: var(--quiz-surface);
       color: var(--quiz-text);
       cursor: pointer;
     }
@@ -595,11 +556,6 @@
       inset: 0;
       z-index: 25;
       background: rgb(15 23 42 / 0.45);
-    }
-
-    .section {
-      padding: 1.25rem 1rem;
-      margin-bottom: 1rem;
     }
 
     h1 {

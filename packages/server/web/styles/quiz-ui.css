@@ -1,53 +1,8 @@
-@layer reset, theme, base, components, utilities;
+@layer reset, theme, base, components;
 
-@layer theme {
-    :root {
-        --quiz-primary: #2563eb;
-        --quiz-primary-dark: #1d4ed8;
-        --quiz-primary-alpha-10: rgba(37, 99, 235, 0.1);
-        --quiz-primary-alpha-5: rgba(37, 99, 235, 0.05);
-
-        --quiz-success: #16a34a;
-        --quiz-success-dark: #15803d;
-        --quiz-success-alpha-10: rgba(22, 163, 74, 0.1);
-
-        --quiz-danger: #dc2626;
-        --quiz-danger-dark: #b91c1c;
-        --quiz-danger-alpha-5: rgba(220, 38, 38, 0.05);
-        --quiz-danger-alpha-20: rgba(220, 38, 38, 0.2);
-
-        /* Resubmit, a changed answer that does not count yet. Orange with
-           dark text, so that it cannot be taken for the red, white-lettered
-           "time is almost up" (danger); text contrast 5.2:1 (hover 6.5:1). */
-        --quiz-resubmit: #f97316;
-        --quiz-resubmit-hover: #fb923c;
-        --quiz-resubmit-text: #1e293b;
-        --quiz-resubmit-tint: #fff7ed;
-
-        --quiz-warning: #ca8a04;
-
-        --quiz-bg: #f8fafc;
-        --quiz-surface: #ffffff;
-        --quiz-surface-alt: #f8fafc;
-
-        --quiz-text: #1e293b;
-        --quiz-text-secondary: #64748b;
-
-        --quiz-border: #e2e8f0;
-        --quiz-border-strong: #cbd5e1;
-
-        --quiz-radius: 0.5rem;
-        --quiz-radius-sm: 0.25rem;
-
-        --quiz-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
-        --quiz-focus-ring: 0 0 0 3px var(--quiz-primary-alpha-10);
-
-        --quiz-space-xs: 0.5rem;
-        --quiz-space-sm: 0.75rem;
-        --quiz-space-md: 1rem;
-        --quiz-space-lg: 1.5rem;
-    }
-}
+/* The design tokens (--quiz-*), shared with the <ld-quiz> component: written
+   from packages/ld-quiz/src/quiz-styles.js by build.js. */
+@import url("quiz-tokens.css") layer(theme);
 
 @layer reset {
     *,
@@ -55,14 +10,16 @@
     *::after {
         box-sizing: border-box;
     }
+
+    /* Any rule that sets a display would otherwise show a hidden element. */
+    [hidden] {
+        display: none !important;
+    }
 }
 
 @layer base {
     body {
-        font-family:
-            system-ui,
-            -apple-system,
-            sans-serif;
+        font-family: var(--quiz-font);
         margin: 0;
         color: var(--quiz-text);
         background: var(--quiz-bg);
@@ -91,8 +48,7 @@
         cursor: pointer;
         transition: background 0.15s;
     }
-    .btn:disabled,
-    .btn.btn--disabled {
+    .btn:disabled {
         background: var(--quiz-border-strong);
         color: var(--quiz-text-secondary);
         cursor: not-allowed;
@@ -103,7 +59,7 @@
         background: var(--quiz-primary);
         color: var(--quiz-surface);
 
-        &:hover:not(:disabled, .btn--disabled) {
+        &:hover:not(:disabled) {
             background: var(--quiz-primary-dark);
         }
     }
@@ -113,7 +69,7 @@
         color: var(--quiz-text);
         border: 1px solid var(--quiz-border);
 
-        &:hover:not(:disabled, .btn--disabled) {
+        &:hover:not(:disabled) {
             background: var(--quiz-border);
         }
     }
@@ -122,7 +78,7 @@
         background: var(--quiz-success);
         color: var(--quiz-surface);
 
-        &:hover:not(:disabled, .btn--disabled) {
+        &:hover:not(:disabled) {
             background: var(--quiz-success-dark);
         }
     }
@@ -131,13 +87,19 @@
         background: var(--quiz-danger);
         color: var(--quiz-surface);
 
-        &:hover:not(:disabled, .btn--disabled) {
+        &:hover:not(:disabled) {
             background: var(--quiz-danger-dark);
         }
     }
 
     .btn--full {
         width: 100%;
+    }
+
+    /* A minor action next to the content it acts on. */
+    .btn--small {
+        padding: 0.2rem 0.6rem;
+        font-size: 0.8125rem;
     }
 
     .input {
@@ -166,6 +128,43 @@
         margin: var(--quiz-space-xs) 0;
     }
 
+    /*
+     * A boxed message -- a notice, a warning, the quiz's settings. The
+     * modifiers say what kind: --info and --warning tint it, --resubmit is an
+     * answer changed and not sent yet, and an --edge marks its left side.
+     */
+    .callout {
+        padding: var(--quiz-space-sm);
+        font-size: 0.875rem;
+        color: var(--quiz-text);
+        background: var(--quiz-surface-alt);
+        border: 1px solid var(--quiz-border);
+        border-radius: var(--quiz-radius-sm);
+    }
+
+    .callout--info {
+        background: var(--quiz-primary-alpha-5);
+        border-color: var(--quiz-primary);
+    }
+
+    .callout--warning {
+        background: color-mix(in srgb, var(--quiz-warning) 15%, var(--quiz-surface));
+        border-color: var(--quiz-warning);
+    }
+
+    .callout--resubmit {
+        background: var(--quiz-resubmit-tint);
+        border-color: var(--quiz-resubmit);
+    }
+
+    .callout--edge-primary {
+        border-left: 0.25rem solid var(--quiz-primary);
+    }
+
+    .callout--edge-danger {
+        border-left: 0.25rem solid var(--quiz-danger-dark);
+    }
+
     .card {
         background: var(--quiz-surface);
         border-radius: var(--quiz-radius);
@@ -185,19 +184,6 @@
         pre {
             text-align: left;
         }
-    }
-    &.question__counter {
-        color: var(--quiz-text-secondary);
-        font-size: 0.875rem;
-        margin-bottom: var(--quiz-space-xs);
-    }
-
-    &.question__text {
-        font-size: 1.125rem;
-        font-weight: 500;
-        margin: var(--quiz-space-md) 0;
-        line-height: 1.5;
-        color: var(--quiz-text);
     }
 
     .options {
@@ -303,15 +289,5 @@
         to {
             transform: rotate(360deg);
         }
-    }
-}
-
-@layer utilities {
-    .text-center {
-        text-align: center;
-    }
-
-    .full-width {
-        width: 100%;
     }
 }

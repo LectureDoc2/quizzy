@@ -73,7 +73,7 @@ before starting. The results CSV includes the session name.
 |---|---|
 | `@lecturedoc2/quizzy` | `defineLdQuiz`, `QuizHost`, `PROTOCOL_VERSION`; registers `<ld-quiz>` on import |
 | `@lecturedoc2/quizzy/protocol` | the wire contract — `PROTOCOL_VERSION`, `PROTOCOL_MISMATCH`, `isCompatibleProtocol`, `protocolMismatchMessage` |
-| `@lecturedoc2/quizzy/styles` | the component's stylesheet, as a JS template string |
+| `@lecturedoc2/quizzy/styles` | `quizStyles` (component stylesheet), `quizTokens` (custom property declarations) and `quizTokensStylesheet` (those declarations wrapped in `:root { … }`) |
 
 `PROTOCOL_VERSION` describes the wire format, not this package's version; see
 [Protocol versioning](https://github.com/LectureDoc2/quizzy#protocol-versioning)

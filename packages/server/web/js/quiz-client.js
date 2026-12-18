@@ -315,7 +315,7 @@ class QuizClient {
   renderConsentStatus() {
     const box = document.getElementById('consent-status');
     if (!box) return;
-    box.classList.toggle('consent-status--graded', this.recordsAllResults);
+    box.classList.toggle('callout--edge-danger', this.recordsAllResults);
     if (this.recordsAllResults) {
       // Nothing to choose, so no button: the line only keeps saying what the
       // join form said.
@@ -428,7 +428,7 @@ class QuizClient {
     content.innerHTML = `
       <div id="room-state" class="room-state"></div>
       <form id="join-form">
-        ${graded ? `<p class="graded-notice" id="graded-notice" role="note">${html('graded.joinNotice')}</p>` : ''}
+        ${graded ? `<p class="callout callout--edge-danger graded-notice" id="graded-notice" role="note">${html('graded.joinNotice')}</p>` : ''}
         <input type="text" id="name" class="input" placeholder="${html(graded ? 'join.namePlaceholderGraded' : 'join.namePlaceholder')}" required>
         ${offerConsent ? `
         <label class="consent-option" for="consent">
@@ -456,7 +456,9 @@ class QuizClient {
     this.setHeading(t(inProgress ? 'join.headingInProgress' : 'join.heading'));
 
     const detail = document.createElement('div');
-    detail.className = inProgress ? 'room-state__detail room-state__detail--live' : 'room-state__detail';
+    detail.className = inProgress
+      ? 'room-state__detail room-state__detail--live callout callout--info'
+      : 'room-state__detail';
     if (inProgress) {
       const progress = {
         current: Math.min(status.currentQuestionIndex + 1, status.totalQuestions),
@@ -840,7 +842,7 @@ class QuizClient {
     const submitLabel = html('question.submit') +
       (timeLimit > 0 ? ' <span class="submit__time" aria-hidden="true"></span>' : '');
     // Directly above the button, once there is an answer that may be changed.
-    const resubmitNote = `<p class="resubmit-note" id="resubmit-note" role="status" hidden>${html('question.resubmitNote')}</p>`;
+    const resubmitNote = `<p class="callout callout--resubmit resubmit-note" id="resubmit-note" role="status" hidden>${html('question.resubmitNote')}</p>`;
 
     let inputHtml = '';
     if (question.type === 'multiple-choice') {

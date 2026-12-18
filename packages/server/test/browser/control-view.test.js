@@ -310,6 +310,27 @@ describe('Control view rendering (browser)', () => {
     await page.close();
   });
 
+  it('takes the last question\'s results away when the next one starts', async () => {
+    const { page } = await openControlPage({ state: 'question' });
+    const results = () => page.evaluate(() => ({
+      hidden: document.getElementById('results-panel').hidden,
+      answers: document.querySelectorAll('#results-content .answer-item').length
+    }));
+    await page.evaluate(() => window.__push({
+      type: 'question_results',
+      questionIndex: 0,
+      answers: [{ participantId: 'p1', name: 'Alice', answer: 2, points: 100 }],
+      leaderboard: []
+    }));
+    assert.deepStrictEqual(await results(), { hidden: false, answers: 1 });
+    await page.evaluate(() => window.__push({
+      type: 'question_started', questionIndex: 1, question: { type: 'estimation', text: 'Next?', correctAnswer: 1 },
+      timeRemainingMs: null
+    }));
+    assert.deepStrictEqual(await results(), { hidden: true, answers: 0 }, 'the results of question 1 stayed under question 2');
+    await page.close();
+  });
+
   it('counts the answers of a new question from zero', async () => {
     const { page } = await openControlPage({ state: 'question', participantCount: 3, answerCount: 2 });
     const answers = () => page.evaluate(() => document.getElementById('answers').textContent);

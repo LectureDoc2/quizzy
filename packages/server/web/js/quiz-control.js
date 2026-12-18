@@ -504,9 +504,12 @@ class QuizControl {
       `${this.roomState.currentQuestionIndex + 1} / ${this.roomState.totalQuestions}`;
     pageElement("answer-count-panel").hidden = state !== "question";
 
-    // The last results stay on screen during the next question, but they can
-    // only be re-scored while they are the current ones.
-    if (state !== "results") {
+    // A question's results belong to it: the next question takes them away.
+    // After the last one they stay, but can no longer be re-scored.
+    if (state === "question") {
+      pageElement("results-panel").hidden = true;
+      pageElement("results-content").replaceChildren();
+    } else if (state !== "results") {
       // In the results only: quiz markup may use the class too.
       for (const toggle of pageElement("results-content").querySelectorAll(".answer-group__toggle")) toggle.remove();
     }

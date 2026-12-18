@@ -634,7 +634,7 @@ class QuizHost extends HTMLElement {
 
     this.contentEl.innerHTML = `
       <div class="quiz-lobby">
-        <h2 class="quiz-title">${this.quiz.title || "Quiz"}</h2>
+        <h2 class="quiz-title">${this.escapeHtml(this.quiz.title || "Quiz")}</h2>
         <div class="quiz-participant-count">Participants: <span id="count">0</span></div>
         <div class="quiz-qr-container">
           <canvas id="qr-canvas"></canvas>

@@ -137,6 +137,44 @@ describe('The demo page (browser, full stack)', () => {
     }
   });
 
+  it('shows the quiz title in the lobby as text, never as markup', async () => {
+    const { page, errors } = await openDemoPage();
+    try {
+      const title = '<img src=x class="injected">Markup <b>title</b>';
+      await page.locator('ld-quiz').first().waitFor();
+      // A quiz of its own, set up like the demos (same server, same component).
+      await page.evaluate((title) => {
+        const model = document.querySelector('ld-quiz');
+        const quiz = document.createElement('ld-quiz');
+        for (const { name, value } of model.attributes) {
+          if (name !== 'quiz' && name !== 'encrypted') quiz.setAttribute(name, value);
+        }
+        quiz.id = 'title-test';
+        quiz.setAttribute('quiz', JSON.stringify({
+          title,
+          questions: [{ type: 'multiple-choice', text: 'Pick one', options: ['A', 'B'], correctIndices: [0] }]
+        }));
+        document.body.append(quiz);
+      }, title);
+      const quiz = page.locator('#title-test');
+      await quiz.locator('#presenter-name').fill('Title test');
+      const [control] = await Promise.all([
+        page.waitForEvent('popup'),
+        quiz.locator('#btn-start').click()
+      ]);
+      await control.close();
+      await quiz.locator('.quiz-lobby').waitFor();
+
+      const heading = quiz.locator('.quiz-lobby .quiz-title');
+      assert.strictEqual(await heading.textContent(), title);
+      assert.strictEqual(await quiz.locator('.quiz-lobby .injected').count(), 0);
+      assert.deepStrictEqual(errors, []);
+    } finally {
+      await page.close();
+      for (const id of [...quizServer.roomManager.rooms.keys()]) quizServer.roomManager.removeRoom(id);
+    }
+  });
+
   /**
    * What does not fit the screen: the page, a drawing, or a line of code. A
    * code block that is too wide scrolls on its own, which the phone layout

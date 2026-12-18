@@ -15,6 +15,7 @@ import { WebSocket } from 'ws';
 import { createHash } from 'crypto';
 import { loopbackHost, hostForUrl, originFor } from '../loopback.js';
 import { PROTOCOL_VERSION } from '../../../ld-quiz/src/protocol.js';
+import { quizTokensStylesheet } from '../../../ld-quiz/src/quiz-styles.js';
 
 /** Handshake messages carry a version; see packages/ld-quiz/src/protocol.js. */
 const HANDSHAKE_TYPES = new Set([
@@ -81,6 +82,11 @@ export async function startStaticServer(backendPort = null) {
       );
       upstream.on('error', () => res.writeHead(502).end('backend unavailable'));
       req.pipe(upstream);
+      return;
+    }
+    // Written by build.js in production, from the component's tokens.
+    if (path === '/styles/quiz-tokens.css') {
+      res.writeHead(200, { 'Content-Type': 'text/css' }).end(quizTokensStylesheet);
       return;
     }
     let root = WEB_ROOT;

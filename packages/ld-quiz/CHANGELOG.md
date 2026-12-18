@@ -14,6 +14,16 @@ field; `PROTOCOL_VERSION` is unchanged, as servers ignore fields they do not kno
 
 ### Changed
 
+- **`@lecturedoc2/quizzy/styles` also exports the design tokens**, as
+  `quizTokens` (the `--quiz-*` declarations) and `quizTokensStylesheet`. They
+  are the one definition the component and the Quizzy server's pages share.
+  The component now uses the shared button styles for Choose File and the
+  same lighter shadow as the pages. Unused question, option, timer,
+  leaderboard and button styles have been removed.
+- **The login of an encrypted quiz uses the same name field as the preview.**
+  The hint about reattaching sits under the name field rather than below the
+  form, and a name that is too short gets the component's own message instead
+  of the browser's.
 - **The lobby's join URL is a link, and the room code copies on click.** The
   address under the QR code opens the join page in a new tab, so the
   presenter's page (and its room) stays where it is. Clicking the room code,
@@ -27,10 +37,18 @@ field; `PROTOCOL_VERSION` is unchanged, as servers ignore fields they do not kno
   session under the course's name can tell the exports apart. The name keeps its case
   with extra whitespace removed; the presenter token is still derived from the
   normalized form.
+- **Opening the control window no longer logs its URL to the console.** The
+  URL carries the presenter token.
 - **The console message for a quiz's warnings no longer says "removed markup".**
   The message reads "Quizzy has N warning(s) about this quiz".
   Missing estimation bands in a quiz that records all answers now fail
   validation.
+
+### Fixed
+
+- **The lobby shows the quiz title as text.** It inserted the title as markup,
+  while the preview and the upload escaped it, so a title such as
+  `Lists <ul> and <ol>` lost its tags and could change the lobby's layout.
 
 ## 1.0.1 — 2026-08-23
 

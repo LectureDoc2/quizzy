@@ -100,21 +100,22 @@
     color: var(--quiz-text-secondary);
   }
 
+  /* A practice estimate that scored, but not full points. */
+  .feedback__verdict--partial {
+    color: var(--quiz-warning);
+  }
+
   /* Not interactive any more: no pointer, no hover. */
   .feedback__option {
     cursor: default;
     pointer-events: none;
   }
 
+  /* The participant's answer, and the correct one in a quiz that shows it
+     (showCorrectAnswers). The correct answer is always said in words as well:
+     the border alone would not say it to everybody. */
   .feedback__estimate,
-  .feedback__answer {
-    margin-top: var(--quiz-space-md);
-    text-align: center;
-    overflow-wrap: anywhere;
-  }
-
-  /* The correct answer, in a quiz that shows it (showCorrectAnswers). Always
-     in words as well: the border alone would not say it to everybody. */
+  .feedback__answer,
   .feedback__expected {
     margin-top: var(--quiz-space-md);
     text-align: center;
@@ -142,12 +143,19 @@
     border-color: var(--quiz-success-dark);
   }
 
+  /* Small print: what the room is doing, the expected length of a short
+     answer, how to order the items. */
+  .room-state__detail,
+  .answer-length,
+  .ordering-hint {
+    font-size: 0.875rem;
+    color: var(--quiz-text-secondary);
+  }
+
   /* The expected length of a short answer, under its input. Turns into a
      warning once the answer is longer than any accepted one. */
   .answer-length {
     margin: calc(-1 * var(--quiz-space-xs)) 0 var(--quiz-space-sm);
-    font-size: 0.875rem;
-    color: var(--quiz-text-secondary);
 
     &:empty {
       display: none;
@@ -196,12 +204,6 @@
      so it keeps clear of Safari's bottom bar like Submit did. */
   .resubmit-note {
     margin: var(--quiz-space-md) 0 0;
-    padding: var(--quiz-space-sm);
-    font-size: 0.875rem;
-    color: var(--quiz-text);
-    background: var(--quiz-resubmit-tint);
-    border: 1px solid var(--quiz-resubmit);
-    border-radius: var(--quiz-radius-sm);
   }
 
   .btn.submit--answered {
@@ -243,39 +245,24 @@
     margin-bottom: var(--quiz-space-xs);
   }
 
-  .room-state__detail {
-    font-size: 0.875rem;
-    color: var(--quiz-text-secondary);
-  }
-
   /* Shown while the page is reconnecting. The screen underneath stays, dimmed
      and inert, so the student keeps their place. */
   .connection-banner {
     text-align: center;
+    font-size: 1rem;
     font-weight: 500;
-    color: var(--quiz-text);
-    background: color-mix(in srgb, var(--quiz-warning) 15%, var(--quiz-surface));
-    border: 1px solid var(--quiz-warning);
-    border-radius: var(--quiz-radius-sm);
-    padding: var(--quiz-space-sm);
+  }
+
+  /* The boxes above #content, outside it so that no render wipes them. */
+  .connection-banner,
+  .notice,
+  .consent-status {
     margin-bottom: var(--quiz-space-md);
   }
 
   .content--stale {
     opacity: 0.45;
     transition: opacity 0.2s;
-  }
-
-  /* What happened while the page was away: a question that closed, a session
-     that expired. Survives the next render, unlike anything in #content. */
-  .notice {
-    font-size: 0.875rem;
-    color: var(--quiz-text);
-    background: var(--quiz-primary-alpha-5);
-    border: 1px solid var(--quiz-primary);
-    border-radius: var(--quiz-radius-sm);
-    padding: var(--quiz-space-sm);
-    margin-bottom: var(--quiz-space-md);
   }
 
   .join-privacy {
@@ -305,25 +292,14 @@
     accent-color: var(--quiz-primary);
   }
 
-  /* What the student chose, for the whole quiz. Outside #content, like the
-     notice, so no render wipes it. */
+  /* What the student chose, for the whole quiz. */
   .consent-status {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--quiz-space-xs);
-    font-size: 0.875rem;
-    color: var(--quiz-text);
-    background: var(--quiz-surface-alt);
-    border: 1px solid var(--quiz-border);
-    border-radius: var(--quiz-radius-sm);
     padding: var(--quiz-space-xs) var(--quiz-space-sm);
-    margin-bottom: var(--quiz-space-md);
-
-    &[hidden] {
-      display: none;
-    }
   }
 
   .consent-status--given {
@@ -343,135 +319,11 @@
     font-size: 0.9375rem;
     font-weight: 500;
     line-height: 1.4;
-    color: var(--quiz-text);
-    background: var(--quiz-surface-alt);
-    border: 1px solid var(--quiz-border);
-    border-left: 0.25rem solid var(--quiz-danger-dark);
-    border-radius: var(--quiz-radius-sm);
-    padding: var(--quiz-space-sm);
     margin: 0 0 var(--quiz-space-md);
     text-align: left;
   }
 
-  .consent-status--graded {
-    border-left: 0.25rem solid var(--quiz-danger-dark);
-  }
-
   /* --- Practice mode ---------------------------------------------------- */
-
-  /* The practice list has more to show than a join form. */
-  .container--wide {
-    max-width: 640px;
-  }
-
-  /* The practice page: the card and the footer under it are one column, as
-     wide as the card. body centres its children at their natural width, so
-     without one the footer's longest line would set the column's width, and
-     the card would sit at its left edge. */
-  .practice {
-    width: 100%;
-    max-width: 640px;
-  }
-
-  /* Light on the background image, as on the documentation page. */
-  .footer {
-    display: flex;
-    flex-direction: column;
-    gap: var(--quiz-space-xs);
-    margin-top: var(--quiz-space-md);
-    padding: 0 0.25rem var(--quiz-space-lg);
-    font-size: 0.875rem;
-    color: #e2e8f0;
-  }
-
-  /* A finger-sized target (44 px) without a bigger look. */
-  .footer a {
-    color: #fff;
-    align-self: flex-start;
-    display: flex;
-    align-items: center;
-    min-height: 2.75rem;
-  }
-
-  .practice__intro {
-    color: var(--quiz-text-secondary);
-    text-align: center;
-    margin: 0 0 var(--quiz-space-lg);
-  }
-
-  .practice-category {
-    border: 1px solid var(--quiz-border);
-    border-radius: var(--quiz-radius);
-    background: var(--quiz-surface);
-    margin-bottom: var(--quiz-space-sm);
-  }
-
-  .practice-category__summary {
-    cursor: pointer;
-    box-sizing: border-box;
-    min-height: 2.75rem; /* a finger-sized target */
-    padding: var(--quiz-space-sm) var(--quiz-space-md);
-    font-weight: 600;
-  }
-
-  .practice-category[open] > .practice-category__summary {
-    border-bottom: 1px solid var(--quiz-border);
-  }
-
-  .practice-category__count {
-    font-weight: 400;
-    font-size: 0.875rem;
-    color: var(--quiz-text-secondary);
-  }
-
-  .practice-category__count::before {
-    content: " \00B7  ";
-  }
-
-  .practice-category__list {
-    list-style: none;
-    margin: 0;
-    padding: var(--quiz-space-sm);
-    display: grid;
-    gap: var(--quiz-space-xs);
-  }
-
-  .practice-card {
-    display: block;
-    padding: var(--quiz-space-sm) var(--quiz-space-md);
-    border: 1px solid var(--quiz-border);
-    border-radius: var(--quiz-radius);
-    background: var(--quiz-surface-alt);
-    color: var(--quiz-text);
-    text-decoration: none;
-    transition: border-color 0.15s, background 0.15s;
-  }
-
-  .practice-card:hover,
-  .practice-card:focus-visible {
-    border-color: var(--quiz-primary);
-    background: var(--quiz-primary-alpha-5);
-  }
-
-  .practice-card__title {
-    font-weight: 600;
-  }
-
-  .practice-card__description,
-  .practice-card__meta {
-    font-size: 0.875rem;
-    color: var(--quiz-text-secondary);
-    margin-top: 0.25rem;
-  }
-
-  .practice-card__meta {
-    font-size: 0.75rem;
-  }
-
-  .practice-empty {
-    text-align: center;
-    color: var(--quiz-text-secondary);
-  }
 
   .practice-countdown {
     color: var(--quiz-text-secondary);
@@ -502,26 +354,15 @@
     }
   }
 
-  /* A practice estimate that scored, but not full points. */
-  .feedback__verdict--partial {
-    color: var(--quiz-warning);
-  }
-
   /* A late arrival needs to notice that the quiz is already running. */
   .room-state__detail--live {
     color: var(--quiz-text);
-    background: var(--quiz-primary-alpha-5);
-    border: 1px solid var(--quiz-primary);
-    border-radius: var(--quiz-radius-sm);
-    padding: var(--quiz-space-sm);
   }
 
   /* --- Ordering questions (see js/sortable-list.js) ----------------------- */
 
   .ordering-hint {
     margin: var(--quiz-space-md) 0 var(--quiz-space-xs);
-    font-size: 0.875rem;
-    color: var(--quiz-text-secondary);
   }
 
   /* Positioned, so that the items' offsetTop -- which the drag code reads --

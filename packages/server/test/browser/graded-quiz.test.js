@@ -165,7 +165,7 @@ describe('Graded quizzes (browser, full stack)', () => {
       await second.click('#join-btn');
       await second.waitForFunction(() => {
         const el = document.getElementById('name-error');
-        return el && el.style.display === 'block' && el.textContent.length > 0;
+        return el && !el.hidden && el.textContent.length > 0;
       });
       assert.match(await textOf(second, '#name-error'), /^This name is already in use in this quiz\./);
       assert.match(await textOf(second, '#name-error'), /ask your lecturer to release it/);
@@ -189,7 +189,7 @@ describe('Graded quizzes (browser, full stack)', () => {
       assert.strictEqual(await page.getAttribute('#name', 'placeholder'), 'Ihr vollständiger Name oder Ihre Matrikelnummer');
       await page.fill('#name', 'Erika Mustermann');
       await page.click('#join-btn');
-      await page.waitForFunction(() => document.getElementById('name-error')?.style.display === 'block');
+      await page.waitForFunction(() => document.getElementById('name-error')?.hidden === false);
       assert.match(await textOf(page, '#name-error'), /^Dieser Name wird in diesem Quiz bereits verwendet\./);
     });
   });

@@ -145,8 +145,14 @@ export function createI18n({ locale, explicit = false }, resources = LOCALES) {
     formatNumber: format,
     /** "1, 2 and 3", in this language. */
     formatList: (items) => lists.format(items.map(format)),
-    /** { lang } when ?lang= chose the language, for the page's own links. */
-    langParam: () => (explicit ? { lang: locale } : {})
+    /**
+     * A link to `path` with `params`, and with ?lang= when that chose this
+     * page's language, so that the next page speaks it too.
+     */
+    pageUrl: (path, params = {}) => {
+      const query = new URLSearchParams({ ...params, ...(explicit && { lang: locale }) }).toString();
+      return query ? `${path}?${query}` : path;
+    }
   };
 }
 

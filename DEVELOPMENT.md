@@ -268,9 +268,9 @@ practice mode and check the questions and feedback with the phone layout audit.
 
 Failures exit nonzero. Look under `packages/server/test-results/quiz-fuzz/`
 for the reduced Node input or the whole browser quiz and a screenshot. Replay
-the failure and keep a small, confirmed example as a routine test. Only the
-expected overflow of the dedicated oversized drawing counts as a documented
-limitation. See the [initial findings](packages/server/test/quiz-findings/README.md).
+the failure and keep a small, confirmed example as a routine test. Long words
+must wrap. A wide drawing must scroll inside its question without widening
+the page. See the [initial findings](packages/server/test/quiz-findings/README.md).
 
 ### Coverage
 

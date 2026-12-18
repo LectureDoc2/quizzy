@@ -11,7 +11,7 @@ import { evidence, intensive, phoneQuiz, seed, svg } from '../quiz-cases.js';
 
 const [sample] = fc.sample(phoneQuiz, { seed, numRuns: 1 });
 // Reduced from seed 1093578575. Run independently so a failure here cannot
-// prevent the remaining types or the documented SVG case from being played.
+// prevent the remaining types or the wide SVG case from being played.
 const regression = {
   title: 'Long answer', secret: 'quiz-fuzz-test',
   questions: [{ type: 'multiple-choice', text: 'Pick', options: ['x'.repeat(96), 'Other'], correctIndices: [0] }]
@@ -22,17 +22,24 @@ const oversized = {
 };
 const phones = intensive ? Object.keys(PHONES) : ['Android phone'];
 
-async function checkLayout(page, screen, quiz, errors, t) {
-  const problems = await phoneProblems(page, screen);
-  const unexpected = problems.filter(p => {
-    if (quiz === oversized && p.rule === 'overflow' && p.element === 'svg') {
-      t.diagnostic('Documented oversized SVG: ' + p.detail);
-      return false;
-    }
-    return true;
-  });
-  assert.deepEqual(unexpected, []);
+async function checkLayout(page, screen, quiz, errors) {
+  assert.deepEqual(await phoneProblems(page, screen), []);
   assert.deepEqual(errors, []);
+  if (quiz === regression) {
+    // Wrapping must not turn a long word into a sideways scrolling answer.
+    const option = page.locator('.option [data-quiz-markup], .option[data-quiz-markup]').first();
+    assert.ok(await option.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+  }
+  if (quiz === oversized) {
+    const drawing = page.locator('.question__text');
+    assert.ok(await drawing.evaluate(el => {
+      const svg = el.querySelector('svg');
+      el.scrollLeft = el.scrollWidth;
+      const reachable = el.scrollLeft > 0 && svg.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1;
+      el.scrollLeft = 0;
+      return reachable;
+    }), 'the right edge of the wide drawing must be reachable inside the question');
+  }
 }
 
 async function answer(page, question) {
@@ -65,11 +72,11 @@ for (const engine of ['chromium', 'webkit']) {
       for (const mode of ['live', 'practice']) {
         play(sample, phone, mode, 'sample');
         play(oversized, phone, mode, 'oversized');
+        play(regression, phone, mode, 'long-answer');
       }
     }
     // Keep the landscape tap failure from the intensive run reproducible.
     if (!intensive && engine === 'chromium') play(oversized, 'phone in landscape', 'practice', 'oversized');
-    play(regression, 'Android phone', 'live', 'long-answer');
 
     function play(quiz, phone, mode, name) {
       it(`${name}, ${phone}, ${mode}`, async t => {
@@ -101,9 +108,9 @@ for (const engine of ['chromium', 'webkit']) {
             await page.waitForFunction(label =>
               document.querySelector('#question-progress')?.textContent === label &&
               document.querySelector('#submit-btn'), `Question ${index} of ${quiz.questions.length}`);
-            await checkLayout(page, 'question', quiz, errors, t);
+            await checkLayout(page, 'question', quiz, errors);
             await answer(page, question);
-            await checkLayout(page, 'feedback', quiz, errors, t);
+            await checkLayout(page, 'feedback', quiz, errors);
             if (presenter) presenter.sendJson({ type: 'next_question' });
             else {
               const next = page.locator('#practice-next-btn');

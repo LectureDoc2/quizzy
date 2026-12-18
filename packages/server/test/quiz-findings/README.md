@@ -1,5 +1,12 @@
 # Quiz content findings
 
+**Resolved.** Long answers now wrap. Wide drawings scroll within their question
+or option. The phone audit checks the configured screen width because Chromium
+expanded `innerWidth` to 1,170 pixels on the 852-pixel landscape phone. Keeping
+the page at 852 pixels restored the final score tap in emulation.
+
+## Original results
+
 Two checks failed on Node 26.15.1 with Playwright phone emulation. Both
 reproduced with a single question. The [browser tests](../browser/quiz-fuzz.test.js)
 include these quizzes in routine runs. Application behavior is unchanged.
@@ -36,12 +43,12 @@ browser emulation or coordinate handling. A physical phone has not been tested.
 
 ![Practice feedback with the visible final score button](wide-drawing.png)
 
-## Documented limitation
+## Original drawing behavior
 
 The Wide drawing example uses a 960 px wide SVG. [Quizzy's authoring
 guidance](../../../../README.md#quiz-json-format) explains that an SVG retains
-its width. WebKit reported the expected horizontal overflow. That observation
-alone does not fail the test. The missed tap above is a separate finding.
+its width. WebKit reported the expected horizontal overflow. The updated
+test requires the drawing to scroll locally and the page to fit the phone.
 
 ## Replay
 
@@ -51,5 +58,5 @@ From the repository root, run the focused browser tests with the routine seed.
 pnpm --filter ld-quiz-server exec node --test test/browser/quiz-fuzz.test.js
 ```
 
-The test prints the question number and saves each failing quiz and screenshot
+On failure the test prints the question number and saves each failing quiz and screenshot
 under `packages/server/test-results/quiz-fuzz/`.

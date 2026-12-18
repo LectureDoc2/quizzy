@@ -45,17 +45,26 @@ const FINAL_STATES = new Set(['ended', 'kicked', 'superseded', 'fatal']);
 const PRACTICE_LIST_URL = 'practice.html';
 
 /**
- * An estimate as typed: digits with at most one decimal mark, a point or a
- * comma whatever the page's language, as students write either; spaces
- * (digit groups) are ignored, and 1e30 is allowed. Null for anything else,
- * "1.000,5" included: a mark taken for the other would be off a
- * thousandfold. Beyond the largest number there is, plus or minus Infinity,
- * which is never sent.
+ * How an estimate may be typed: digits with at most one decimal mark, a
+ * point or a comma whatever the page's language, as students write either.
+ * A space may only separate groups of three digits before the mark
+ * ("1 234,5"); anywhere else it would join two numbers ("19 5" is not 195).
+ * A minus may be the typographic one, and 1e30 is allowed.
+ */
+const ESTIMATE = /^([+\-\u2212]?)(\d{1,3}(?:[ \u00A0\u202F]\d{3})+|\d+)?(?:[.,](\d*))?(e[+-]?\d+)?$/i;
+
+/**
+ * An estimate as typed (see ESTIMATE), or null for anything else, "1.000,5"
+ * included: a mark taken for the other would be off a thousandfold. Beyond
+ * the largest number there is, plus or minus Infinity, which is never sent.
  */
 function parseEstimate(text) {
-  const compact = text.replace(/\s/g, '');
-  if (!/^[+-]?(\d+([.,]\d*)?|[.,]\d+)(e[+-]?\d+)?$/i.test(compact)) return null;
-  return Number(compact.replace(',', '.'));
+  const match = ESTIMATE.exec(text.trim());
+  if (!match) return null;
+  const [, sign, whole = '', fraction = '', exponent = ''] = match;
+  if (whole === '' && fraction === '') return null; // no digit, or only "e3"
+  const size = Number(`${whole.replace(/\D/g, '') || '0'}.${fraction || '0'}${exponent}`);
+  return sign === '' || sign === '+' ? size : -size;
 }
 
 /**
@@ -870,10 +879,16 @@ class QuizClient {
     } else if (question.type === 'estimation') {
       // Text with a number pad rather than type="number": that field drops a
       // decimal comma the browser's language does not use, so "19,5" was
-      // sent as 195. See parseEstimate().
+      // sent as 195. See parseEstimate(). The iPhone's number pad has no
+      // minus key: the button in front of the field changes the sign. It is
+      // there for every estimate, so it says nothing about the answer.
       inputHtml = answerForm(`
-          <input type="text" id="answer" class="input" placeholder="${html('question.estimatePlaceholder')}"
-            inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" required>
+          <div class="estimate">
+            <button type="button" class="btn btn--secondary estimate__sign" id="answer-sign"
+              aria-label="${html('question.estimateSign')}" aria-controls="answer">±</button>
+            <input type="text" id="answer" class="input" placeholder="${html('question.estimatePlaceholder')}"
+              inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" required>
+          </div>
           <p class="answer-length" id="answer-reading" aria-live="polite"></p>`);
     } else if (question.type === 'short-answer') {
       // A term, typed as the lecture spells it: autocorrect would "fix" it.
@@ -1033,15 +1048,15 @@ class QuizClient {
         const size = Math.abs(value);
         return size >= 1e15 || (size > 0 && size < 1e-6) ? i18n.formatNumber(value) : digits.format(value);
       };
-      // Says how a number with a point or comma counts -- "1,000" is 1, not
-      // a thousand -- or that what was typed is no number.
+      // Says how a number with a point, comma or space counts -- "1,000" is
+      // 1, not a thousand -- or that what was typed is no number.
       const readable = () => {
         const value = parseEstimate(input.value);
         const problem = input.value.trim() === '' ? null
           : value === null ? 'question.estimateInvalid'
             : !Number.isFinite(value) ? 'question.estimateTooLarge' : null;
         reading.textContent = problem ? t(problem)
-          : /[.,]/.test(input.value) ? t('question.estimateReadAs', { value: shown(value) }) : '';
+          : /[.,\s]/.test(input.value.trim()) ? t('question.estimateReadAs', { value: shown(value) }) : '';
         reading.classList.toggle('answer-length--exceeded', problem !== null);
         return problem === null;
       };
@@ -1055,6 +1070,15 @@ class QuizClient {
         readable();
       };
       input.addEventListener('input', () => {
+        readable();
+        refresh();
+      });
+      const sign = pageElement('answer-sign');
+      // The field keeps the focus, so the number pad stays open.
+      sign.addEventListener('mousedown', (event) => event.preventDefault());
+      sign.addEventListener('click', () => {
+        const typed = input.value.trim();
+        input.value = /^[-\u2212]/.test(typed) ? typed.slice(1) : `-${typed.replace(/^\+/, '')}`;
         readable();
         refresh();
       });

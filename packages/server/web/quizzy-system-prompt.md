@@ -184,7 +184,8 @@ and rejects the old `recordNamedResults`. Other unknown properties such as
 
 - `correctAnswer`: a number, written with a decimal point (`7.07`, never
   `7,07`). Students may type a point or a comma; both count as the decimal
-  point.
+  point. A negative `correctAnswer` is fine: students enter the sign with a ±
+  button.
 - Without `bands`: live, the three closest estimates score 100, 50 and 25
   points. Ties share a place and skip the following places. Two tied for
   first both earn 100, and the next earns 25. In self-study, an

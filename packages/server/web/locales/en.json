@@ -67,6 +67,7 @@
   "question.estimateReadAs": "Counts as {value}",
   "question.estimateInvalid": "Not a number: type digits, with a point or a comma for decimals.",
   "question.estimateTooLarge": "Too large a number.",
+  "question.estimateSign": "Change the sign (plus or minus)",
   "question.termPlaceholder": "Your answer",
   "question.expectedLength": "Expected length: {min}–{max} characters",
   "question.expectedLengthExact": {

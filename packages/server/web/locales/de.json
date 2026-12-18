@@ -67,6 +67,7 @@
   "question.estimateReadAs": "Zählt als {value}",
   "question.estimateInvalid": "Keine Zahl: Geben Sie Ziffern ein, für Dezimalstellen mit Punkt oder Komma.",
   "question.estimateTooLarge": "Die Zahl ist zu groß.",
+  "question.estimateSign": "Vorzeichen wechseln (plus oder minus)",
   "question.termPlaceholder": "Ihre Antwort",
   "question.expectedLength": "Erwartete Länge: {min}–{max} Zeichen",
   "question.expectedLengthExact": {

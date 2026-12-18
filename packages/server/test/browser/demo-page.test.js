@@ -239,7 +239,7 @@ describe('The demo page (browser, full stack)', () => {
           // One participant: the answer closes the question.
           if (question.type === 'estimation') {
             await page.fill('#answer', String(question.correctAnswer));
-            await page.click('#answer-form button');
+            await page.click('#answer-form #submit-btn');
           } else {
             // The first accepted answer as written, without its escapes.
             if (question.type === 'short-answer') await page.fill('#answer', question.acceptedAnswers[0].replace(/\\(.)/g, '$1'));

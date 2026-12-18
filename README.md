@@ -233,7 +233,8 @@ scheduling a session.
   gives 100, as a right answer to any other question does. Not allowed with a
   `correctAnswer` of 0. They replace the ranking in a live quiz and the default bands in practice
   mode; the CSV export counts the estimates per band, rather than those within 10 % of
-  `correctAnswer`. Students may type a decimal point or a decimal comma.
+  `correctAnswer`. Students may type a decimal point or a decimal comma, and enter a minus
+  with a ± button (phone number pads have none).
 - `acceptedAnswers`: Array of 1–50 strings (for short-answer), each at most 200
   characters of plain text — not HTML, not math. A part in square brackets is
   optional: `"Overloading [of Methods]"` accepts "Overloading" and "Overloading

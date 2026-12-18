@@ -410,8 +410,8 @@ export function definePhoneLayoutTests(engine) {
           await check('estimation, not a number');
           // The most negative double: shown as a power of ten, not 309 digits.
           await page.fill('#answer', '-1.7976931348623157e308');
-          await page.click('#answer-form button');
-          await page.waitForFunction(() => document.querySelector('#answer-form button').textContent === 'Submitted ✓');
+          await page.click('#answer-form #submit-btn');
+          await page.waitForFunction(() => document.querySelector('#answer-form #submit-btn').textContent === 'Submitted ✓');
           presenter.sendJson({ type: 'end_question' });
           await page.waitForSelector('.feedback__estimate');
           await check('results: estimation, wrong and huge');
@@ -426,8 +426,8 @@ export function definePhoneLayoutTests(engine) {
           presenter.sendJson({ type: 'next_question' });
           await page.waitForSelector('#answer-form');
           await page.fill('#answer', '1400'); // 12 % off: the middle band
-          await page.click('#answer-form button');
-          await page.waitForFunction(() => document.querySelector('#answer-form button').textContent === 'Submitted ✓');
+          await page.click('#answer-form #submit-btn');
+          await page.waitForFunction(() => document.querySelector('#answer-form #submit-btn').textContent === 'Submitted ✓');
           presenter.sendJson({ type: 'end_question' });
           await page.waitForSelector('.feedback__estimate');
           await check('results: estimation in a band');
@@ -463,7 +463,7 @@ export function definePhoneLayoutTests(engine) {
           await page.waitForSelector('#answer');
           await check('estimation, short');
           await page.fill('#answer', '0.0000001234');
-          await page.click('#answer-form button');
+          await page.click('#answer-form #submit-btn');
           await page.waitForSelector('#practice-countdown');
           await check('results: estimation, tiny');
           await page.click('#practice-next-btn');

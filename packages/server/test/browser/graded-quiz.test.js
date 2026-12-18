@@ -310,7 +310,7 @@ describe('Graded quizzes (browser, full stack)', () => {
       presenter.sendJson({ type: 'next_question' });
       await page.waitForSelector('#answer');
       await page.fill('#answer', '64');
-      await page.click('#answer-form button');
+      await page.click('#answer-form #submit-btn');
       await page.waitForSelector('.feedback__estimate');
       await snapshot();
 

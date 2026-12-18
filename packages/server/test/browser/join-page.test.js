@@ -268,7 +268,7 @@ describe('Join page (browser, full stack)', () => {
     presenter.sendJson({ type: 'next_question' });
     await page.waitForSelector('#answer');
     await page.fill('#answer', '120');
-    await page.click('#answer-form button');
+    await page.click('#answer-form #submit-btn');
     await page.waitForSelector('.feedback__estimate');
 
     const estimate = await page.evaluate(() => ({
@@ -603,7 +603,7 @@ describe('Join page (browser, full stack)', () => {
     presenter.sendJson({ type: 'next_question' });
     await page.waitForSelector('#answer');
 
-    const submit = '#answer-form button';
+    const submit = '#answer-form #submit-btn';
     const room = quizServer.roomManager.getRoom(roomId);
     for (const typed of ['1e309', '-1e309', '1e99999']) {
       await page.fill('#answer', typed);
@@ -657,7 +657,12 @@ describe('Join page (browser, full stack)', () => {
     assert.deepStrictEqual(await reading('1.000'), { text: 'Zählt als 1', warning: false, disabled: false },
       'a point is a decimal mark, even in German');
     assert.deepStrictEqual(await reading(' 1 234,5 '), { text: 'Zählt als 1234,5', warning: false, disabled: false });
-    for (const typed of ['1.000,5', '12a', '1,2,3', '−5', ',']) {
+    assert.deepStrictEqual(await reading('12 345 678'), { text: 'Zählt als 12.345.678', warning: false, disabled: false });
+    assert.deepStrictEqual(await reading('\u22125'), { text: '', warning: false, disabled: false },
+      'the typographic minus is a minus');
+    // A space separates groups of three digits, and nothing else: "19 5" is
+    // two numbers, not 195.
+    for (const typed of ['1.000,5', '12a', '1,2,3', ',', '19 5', '1 e 3', '1234 567', '1 234 56', '1, 5']) {
       assert.deepStrictEqual(await reading(typed), {
         text: 'Keine Zahl: Geben Sie Ziffern ein, für Dezimalstellen mit Punkt oder Komma.',
         warning: true,
@@ -667,11 +672,31 @@ describe('Join page (browser, full stack)', () => {
     assert.strictEqual((await accessibleText(page, 'input#answer')).description,
       'Keine Zahl: Geben Sie Ziffern ein, für Dezimalstellen mit Punkt oder Komma.');
 
-    // The only student: the answer closes the question.
+    // The iPhone's number pad has no minus key: the button changes the sign,
+    // and leaves the focus in the field, so the number pad stays open.
+    const sign = await page.$eval('#answer-sign', (b) => ({ label: b.getAttribute('aria-label'), text: b.textContent }));
+    assert.deepStrictEqual(sign, { label: 'Vorzeichen wechseln (plus oder minus)', text: '±' });
     await reading('127,5');
+    await page.focus('#answer');
+    await page.click('#answer-sign');
+    assert.strictEqual(await page.inputValue('#answer'), '-127,5');
+    assert.strictEqual(await page.evaluate(() => document.activeElement.id), 'answer', 'the field keeps the focus');
+    assert.strictEqual(await page.textContent('#answer-reading'), 'Zählt als -127,5');
+    await page.click('#answer-sign');
+    assert.strictEqual(await page.inputValue('#answer'), '127,5');
+    await page.fill('#answer', '+3');
+    await page.click('#answer-sign');
+    assert.strictEqual(await page.inputValue('#answer'), '-3');
+    await page.fill('#answer', '');
+    await page.click('#answer-sign');
+    assert.strictEqual(await page.inputValue('#answer'), '-', 'a sign before the number is typed');
+    assert.ok(await page.$eval('#submit-btn', (b) => b.disabled), 'a sign alone is no number');
+
+    // The only student: the answer closes the question.
+    await page.type('#answer', '19,5');
     await page.press('#answer', 'Enter');
     await page.waitForSelector('.feedback__estimate');
-    assert.strictEqual((await page.textContent('.feedback__estimate')).trim(), 'Ihre Antwort: 127,5');
+    assert.strictEqual((await page.textContent('.feedback__estimate')).trim(), 'Ihre Antwort: -19,5');
   });
 
   it('shows a hostile room code, practice id or language as text and nothing else', async () => {

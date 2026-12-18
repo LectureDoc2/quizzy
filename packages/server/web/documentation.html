@@ -536,6 +536,16 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           <li>no <code>&lt;style&gt;</code> (it is removed), no scripts, and no images from other websites.</li>
         </ul>
         <p>
+          The results file is plain text. In it, a picture is written as
+          <code>[picture: …]</code> with its description, taken from
+          <code>aria-label</code> (or an image’s <code>alt</code>), and as
+          <code>[picture]</code> without one. So describe what a picture
+          shows, such as <code>aria-label='Right triangle with legs 3 and 4'</code>:
+          that also helps students who use a screen reader. A formula is
+          written as its LaTeX source between dollar signs, such as
+          <code>$O(n \log n)$</code>.
+        </p>
+        <p>
           Quizzy draws a picture at exactly the <code>width</code> and
           <code>height</code> you give it and never shrinks it. Students
           answer on phones, so a picture that is too wide sticks out of the

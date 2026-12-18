@@ -269,7 +269,7 @@ describe('Results export (browser, full stack)', () => {
     await page.close();
   });
 
-  it('writes a formula as its TeX source and a picture as its description', async () => {
+  it('writes a formula as its TeX source and a picture as its description, and leaves other text alone', async () => {
     const tree = "<svg viewBox='0 0 40 20' width='40' height='20' role='img' aria-label='Root 8 with child 3'>"
       + "<text x='10' y='10'>8</text><text x='30' y='10'>3</text></svg>";
     const quiz = {
@@ -277,8 +277,9 @@ describe('Results export (browser, full stack)', () => {
       secret: 'high-entropy',
       questions: [{
         type: 'multiple-choice',
-        text: `Which runs in $O(n \\log n)$?<br>${tree}`,
-        options: ['$O(n^2)$', "<svg viewBox='0 0 10 10' width='10' height='10'><text>X</text></svg>", 'Merge sort'],
+        // Quiz markup may use KaTeX's class: on its own, and around a formula.
+        text: `<span class="katex">Which</span> runs in $O(n \\log n)$?<br>${tree}`,
+        options: ['<span class="katex">$O(n^2)$</span>', "<svg viewBox='0 0 10 10' width='10' height='10'><text>X</text></svg>", 'Merge sort'],
         correctIndices: [2]
       }]
     };

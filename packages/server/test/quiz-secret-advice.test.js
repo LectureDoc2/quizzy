@@ -55,9 +55,53 @@ test('a long placeholder is still a placeholder', () => {
   }
 });
 
+test('a placeholder word followed by a separator or the end is a placeholder', () => {
+  for (const secret of [
+    'xxxxxxxxxxxxxxxx',
+    'XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX',
+    'test-secret-please-change',
+    'TODO: fill in before the lecture',
+    'secret_secret_secret_secret',
+    'change-me-use-generate-a-secret', // the documentation page's example
+    'change-me-k3Jf9QpL2xWz7RtY5uVb8NcM4dHa6EsG', // what the AI prompt asks for
+    'ChangeMe.please.replace.this',
+    'password password password',
+    'example secret for this quiz',
+    'PLACEHOLDER',
+  ].map((s) => s.padEnd(MINIMUM_SECRET_LENGTH, ' '))) {
+    assert.match(checkSecret({ secret })[0], /looks like a placeholder/, secret);
+  }
+});
+
+test('a template stand-in is a placeholder', () => {
+  assert.match(checkSecret({ secret: '<32 random characters>' })[0], /looks like a placeholder/);
+});
+
+test('random base64 that merely starts like a placeholder is accepted', () => {
+  // Each once came, or could have come, out of generateSecret(): a bare-prefix
+  // check rejected the first, which made the test below fail now and then.
+  for (const secret of [
+    'XXxDZRWg07XmMOPCE/u4MyiK5m/S6Nqw',
+    'xxx+9QpL2xWz7RtY5uVb8NcM4dHa6EsG',
+    'Test/k3Jf9QpL2xWz7RtY5uVb8NcM4dH',
+    'todo8k3Jf9QpL2xWz7RtY5uVb8NcM4dH',
+    'TESTk3Jf9QpL2xWz7RtY5uVb8NcM4dHa',
+    'secretJf9QpL2xWz7RtY5uVb8NcM4dHa',
+    'ChangeMe2xWz7RtY5uVb8NcM4dHa6EsG',
+    'passwordxWz7RtY5uVb8NcM4dHa6EsG=',
+    'Example+xWz7RtY5uVb8NcM4dHa6EsGk',
+    'placeholder7RtY5uVb8NcM4dHa6EsGk',
+  ]) {
+    assert.strictEqual(secret.length, RECOMMENDED_SECRET_LENGTH, secret);
+    assert.deepStrictEqual(checkSecret({ secret }), [], secret);
+  }
+});
+
 test('a short placeholder gets the more useful complaint', () => {
   // "too short to matter" tells the author more than "looks like a placeholder".
-  assert.match(checkSecret({ secret: 'changeme' })[0], /enumerate/);
+  for (const secret of ['changeme', 'TODO: fill in']) {
+    assert.match(checkSecret({ secret })[0], /enumerate/);
+  }
 });
 
 test('a real but under-length secret is only nudged', () => {

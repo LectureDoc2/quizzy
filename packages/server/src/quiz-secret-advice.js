@@ -47,6 +47,23 @@ export const MINIMUM_SECRET_LENGTH = 16;
 /** Bytes of randomness behind a generated secret; 24 bytes -> 32 base64 chars. */
 const SECRET_BYTES = 24;
 
+/**
+ * A word that authors and templates leave where a secret belongs, at the start
+ * and followed by a separator or the end: `changeme`, `test-secret-…`,
+ * `TODO: fill in`, `xxxxxxxx`.
+ *
+ * Only a whole word counts. Random base64 starts with `Test`, `todo` or `XXx`
+ * often enough to matter (about one generated secret in 30,000), so a bare
+ * prefix would reject real secrets. Base64 has no separator: the lookahead
+ * excludes its whole alphabet, `+`, `/` and `=` included, so no secret that
+ * `generateSecret()` or `openssl rand -base64` produces can match.
+ */
+const PLACEHOLDER_WORD =
+  /^(?:secret|change-?me|password|todo|x{3,}|test|example|placeholder)(?![A-Za-z0-9+/=])/i;
+
+/** A template's stand-in, such as `<32 random characters>`; `<` is not base64. */
+const PLACEHOLDER_TEMPLATE = /^<.*>$/s;
+
 /** @returns {string[]} warnings about the `secret` field, worst first. */
 export function checkSecret(quiz) {
   if (!Object.prototype.hasOwnProperty.call(quiz, 'secret')) {
@@ -75,7 +92,7 @@ export function checkSecret(quiz) {
   }
   // Before the length check: a placeholder that happens to be long is still a
   // placeholder, and one that is short deserves the more useful complaint.
-  if (/^(?:secret|changeme|change-me|password|todo|xxx+|test|example|placeholder)/i.test(secret)) {
+  if (PLACEHOLDER_WORD.test(secret) || PLACEHOLDER_TEMPLATE.test(secret)) {
     return ['"secret" looks like a placeholder rather than random data. ' + SECRET_ADVICE];
   }
   if (secret.length < RECOMMENDED_SECRET_LENGTH) {

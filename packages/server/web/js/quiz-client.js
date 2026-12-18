@@ -4,7 +4,7 @@ import { send, socketUrl } from './dom.js';
 import { measuredLength } from '../../src/short-answer.js';
 import { checkName } from '../../src/name-rules.js';
 import { attachSortable } from './sortable-list.js';
-import { pageElement, quizMarkupSlots } from './quiz-markup.js';
+import { ariaReference, pageElement, pageQuery, quizMarkupSlots } from './quiz-markup.js';
 
 /** This page's language: ?lang= if given, else the browser's; see i18n.js. */
 const i18n = createI18n(detectLocale(window.location.search, navigator.languages));
@@ -851,15 +851,14 @@ class QuizClient {
       // the limit is checked as the server measures it, below.
       inputHtml = answerForm(`
           <input type="text" id="answer" class="input" placeholder="${html('question.termPlaceholder')}"
-            autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-            aria-describedby="answer-length" required>
+            autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required>
           <p class="answer-length" id="answer-length" aria-live="polite"></p>`);
     } else if (question.type === 'ordering') {
       // The items arrive shuffled; data-index is their place in that list,
       // which is what the server expects back. See sortable-list.js.
       inputHtml = `
         <p class="ordering-hint" id="ordering-hint">${html('question.orderHint')}</p>
-        <ol class="ordering" id="ordering" role="list" aria-describedby="ordering-hint">
+        <ol class="ordering" id="ordering" role="list">
           ${question.options.map((opt, i) => `
             <li class="ordering__item" data-index="${i}">
               <span class="ordering__handle" aria-hidden="true"></span>
@@ -1005,9 +1004,11 @@ class QuizClient {
       input.addEventListener('input', refresh);
     } else if (question.type === 'ordering') {
       const status = pageElement('ordering-status');
-      const sortable = attachSortable(pageElement('ordering'), {
+      const list = pageElement('ordering');
+      ariaReference(list, 'aria-describedby', [pageElement('ordering-hint')]);
+      const sortable = attachSortable(list, {
         onMove: (item, position, total) => {
-          const text = item.querySelector('.ordering__content').textContent.replace(/\s+/g, ' ').trim();
+          const text = pageQuery(item, '.ordering__content').textContent.replace(/\s+/g, ' ').trim();
           status.textContent = t('question.movedTo', {
             item: text.length > 60 ? `${text.slice(0, 59)}…` : text,
             position: position + 1,
@@ -1021,6 +1022,7 @@ class QuizClient {
     } else if (question.type === 'short-answer') {
       const input = pageElement('answer');
       const hint = pageElement('answer-length');
+      ariaReference(input, 'aria-describedby', [hint]);
       const expected = expectedLengthText(question.answerLength);
 
       // measuredLength() is the server's own measure (see short-answer.js),

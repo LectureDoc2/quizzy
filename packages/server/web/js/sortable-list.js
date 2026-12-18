@@ -19,6 +19,12 @@
  *     </li>
  *   </ol>
  *
+ * The content is the lecturer's markup, which may carry these classes and
+ * data attributes as well. An item is therefore the list's child, not an
+ * element with the class, and the handle and buttons are found with
+ * pageClosest() and pageQuery() (see quiz-markup.js), which pass over quiz
+ * markup.
+ *
  * Why it is built the way it is, because each of these is a way such lists
  * fail on some device:
  *
@@ -37,6 +43,8 @@
  * - The buttons always work, with any input, and are the way in for keyboard
  *   and screen-reader users.
  */
+
+import { pageClosest, pageQuery } from './quiz-markup.js';
 
 /** How close to the top or bottom of the viewport a drag starts to scroll. */
 const AUTO_SCROLL_EDGE = 56; // px
@@ -60,6 +68,12 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
  */
 export function attachSortable(list, { onMove } = {}) {
   const items = () => Array.from(list.children);
+  /** The item that holds `node`: the child of the list it is in, or null. */
+  const itemOf = (node) => {
+    let item = node;
+    while (item && item.parentElement !== list) item = item.parentElement;
+    return item;
+  };
   /** item -> its running slide animation, so a new one can replace it */
   const slides = new WeakMap();
   /** The gesture in progress, or null. See onPointerDown(). */
@@ -68,8 +82,8 @@ export function attachSortable(list, { onMove } = {}) {
   function updateButtons() {
     const all = items();
     all.forEach((item, position) => {
-      item.querySelector('[data-move="-1"]').disabled = position === 0;
-      item.querySelector('[data-move="1"]').disabled = position === all.length - 1;
+      pageQuery(item, '[data-move="-1"]').disabled = position === 0;
+      pageQuery(item, '[data-move="1"]').disabled = position === all.length - 1;
     });
   }
 
@@ -107,10 +121,10 @@ export function attachSortable(list, { onMove } = {}) {
 
   function onPointerDown(event) {
     if (drag || !event.isPrimary || event.button !== 0) return;
-    const item = event.target.closest('.ordering__item');
-    if (!item || item.parentElement !== list) return;
+    const item = itemOf(event.target);
+    if (!item) return;
     if (event.target.closest('button, a, input, select, textarea, summary')) return;
-    const onHandle = event.target.closest('.ordering__handle') !== null;
+    const onHandle = pageClosest(event.target, '.ordering__handle') !== null;
     // A touch on the item's body scrolls the page; only the handle drags.
     if (!onHandle && event.pointerType !== 'mouse') return;
 
@@ -276,10 +290,9 @@ export function attachSortable(list, { onMove } = {}) {
   // --- buttons ---------------------------------------------------------------
 
   function onClick(event) {
-    const button = event.target.closest('button[data-move]');
+    const button = pageClosest(event.target, 'button[data-move]');
     if (!button || drag?.active) return;
-    const item = button.closest('.ordering__item');
-    if (!item || item.parentElement !== list) return;
+    const item = itemOf(button);
     const step = Number(button.dataset.move);
     // The neighbour moves, not the item: the item holds the focused button,
     // and taking it out of the document would drop the focus.
@@ -295,7 +308,7 @@ export function attachSortable(list, { onMove } = {}) {
     updateButtons();
     // At the top (or bottom) the button just used is disabled now; keep the
     // keyboard on the item rather than losing it to the page.
-    if (button.disabled) item.querySelector(`[data-move="${-step}"]`).focus();
+    if (button.disabled) pageQuery(item, `[data-move="${-step}"]`).focus();
     item.scrollIntoView({ block: 'nearest' });
     onMove?.(item, items().indexOf(item), list.children.length);
   }
@@ -305,7 +318,7 @@ export function attachSortable(list, { onMove } = {}) {
   // A long press on the handle is a drag, not a context menu (Android) or a
   // native drag of an image or link inside an item (desktop).
   list.addEventListener('contextmenu', (event) => {
-    if (drag || event.target.closest('.ordering__handle')) event.preventDefault();
+    if (drag || pageClosest(event.target, '.ordering__handle')) event.preventDefault();
   });
   list.addEventListener('dragstart', (event) => event.preventDefault());
   // Belt and braces for touch-action: should a browser still try to scroll

@@ -395,8 +395,9 @@
   }
 
   /* The only part of an item a touch drags from; everywhere else a touch
-     scrolls the page. 2.75rem is the 44px touch target, over the full height. */
-  .ordering__handle {
+     scrolls the page. 2.75rem is the 44px touch target, over the full height.
+     The item's own handle only: quiz markup in the item may use the class. */
+  .ordering__item > .ordering__handle {
     align-self: stretch;
     display: grid;
     place-items: center;

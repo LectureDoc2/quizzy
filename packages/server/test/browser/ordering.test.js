@@ -88,15 +88,17 @@ describe('Ordering questions (browser, full stack)', () => {
   /** Where each item, its handle and its content are, in viewport pixels. */
   async function boxes(page) {
     await settled(page);
-    return page.$$eval('#ordering .ordering__item', (items) => items.map((item) => {
+    // The list's own items, handles and content: the markup inside may use the
+    // same classes (see the tests at the end).
+    return page.$$eval('#ordering > .ordering__item', (items) => items.map((item) => {
       const box = (el) => {
         const r = el.getBoundingClientRect();
         return { x: r.x, y: r.y, width: r.width, height: r.height };
       };
       return {
         ...box(item),
-        handle: box(item.querySelector('.ordering__handle')),
-        content: box(item.querySelector('.ordering__content'))
+        handle: box(item.querySelector(':scope > .ordering__handle')),
+        content: box(item.querySelector(':scope > .ordering__content'))
       };
     }));
   }
@@ -311,6 +313,101 @@ describe('Ordering questions (browser, full stack)', () => {
       }));
       assert.deepStrictEqual(state, { dragging: 0, transforms: [] });
       await reconnected(page);
+    });
+  });
+
+  describe('with items whose markup uses the list\'s classes and data attributes', () => {
+    // Each item's text in two pieces of the lecturer's markup: one with the
+    // handle's class and the up button's attribute, one with the item's class
+    // and the down button's. The list must take neither for its own.
+    const COLLIDING = {
+      ...QUIZ,
+      questions: [{
+        ...QUIZ.questions[0],
+        options: ITEMS.map((t) =>
+          `<span class="ordering__handle" data-move="-1">${t.slice(0, 2)}</span>` +
+          `<span class="ordering__item" data-move="1">${t.slice(2)}</span>`)
+      }]
+    };
+
+    beforeEach(async () => {
+      presenter = connectSocket(`${originFor('ws', loopbackHost(), backendPort)}/ws`);
+      sockets.push(presenter);
+      await presenter.opened;
+      presenter.sendJson({
+        type: 'create_room', presenterToken: tokenFor(`colliding-${sockets.length}`, COLLIDING), quiz: COLLIDING
+      });
+      roomId = (await presenter.take('room_created')).roomId;
+    });
+
+    /** The centre of the first element matching `selector`, in viewport pixels. */
+    const centre = async (page, selector) => {
+      await settled(page);
+      return page.$eval(selector, (el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      });
+    };
+    const itemTop = (page, n) => page.$eval(`#ordering > .ordering__item:nth-child(${n})`,
+      (el) => el.getBoundingClientRect().y);
+
+    it('disables only its own buttons at the ends', async () => {
+      const page = await onQuestion();
+      const disabled = await page.$$eval('#ordering > .ordering__item', (items) => items.map((item) =>
+        [...item.querySelectorAll(':scope > .ordering__moves > [data-move]')].map((b) => b.disabled)));
+      assert.deepStrictEqual(disabled, [[true, false], [false, false], [false, false], [false, true]]);
+    });
+
+    it('drags an item with the mouse from markup with the item\'s class', async () => {
+      const page = await onQuestion();
+      const first = (await shownOrder(page))[0];
+      const from = await centre(page, '#ordering > .ordering__item:first-child .ordering__content .ordering__item');
+      // A little past the third item's top edge, as in dragPath().
+      const dy = (await itemTop(page, 3)) - (await itemTop(page, 1)) + 6;
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(from.x, from.y + dy, { steps: 12 });
+      await page.mouse.up();
+      await settled(page);
+      assert.strictEqual((await shownOrder(page)).indexOf(first), 2, 'the item did not move');
+      assert.match(await page.textContent('#ordering-status'), new RegExp(`^${first}: now at position 3 of 4$`));
+    });
+
+    it('scrolls on a touch on markup with the handle\'s class, and drags only by its own handle', async () => {
+      const page = await onQuestion(PHONE);
+      const touchAction = await page.evaluate(() => ({
+        own: getComputedStyle(document.querySelector('#ordering > .ordering__item > .ordering__handle')).touchAction,
+        markup: getComputedStyle(document.querySelector('.ordering__content .ordering__handle')).touchAction
+      }));
+      assert.deepStrictEqual(touchAction, { own: 'none', markup: 'auto' });
+
+      const before = await shownOrder(page);
+      const from = await centre(page, '#ordering > .ordering__item:first-child .ordering__content .ordering__handle');
+      const dy = (await itemTop(page, 3)) - (await itemTop(page, 1)) + 6;
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+      for (let i = 1; i <= 12; i++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x, y: from.y + (dy * i) / 12 }] });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await cdp.detach();
+      await settled(page);
+      assert.deepStrictEqual(await shownOrder(page), before, 'a swipe over the markup moved the item');
+
+      await touchDrag(page, 0, 2);
+      assert.strictEqual((await shownOrder(page)).indexOf(before[0]), 2, 'the item\'s own handle still drags');
+    });
+
+    it('keeps the context menu on markup with the handle\'s class', async () => {
+      const page = await onQuestion();
+      const prevented = await page.evaluate(() => {
+        const menu = (el) => !el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+        return {
+          own: menu(document.querySelector('#ordering > .ordering__item > .ordering__handle')),
+          markup: menu(document.querySelector('.ordering__content .ordering__handle'))
+        };
+      });
+      assert.deepStrictEqual(prevented, { own: true, markup: false });
     });
   });
 });

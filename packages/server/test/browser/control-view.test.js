@@ -10,7 +10,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert';
 import { startStaticServer, launchBrowser, openPage } from './harness.js';
-import { pageIds, collidingMarkup, strayPictures } from './colliding-ids.js';
+import { pageIds, collidingMarkup, strayPictures, accessibleText } from './colliding-ids.js';
 
 const PAYLOAD = '<img src=x onerror="__hit(\'fired\')">';
 
@@ -193,6 +193,14 @@ describe('Control view rendering (browser)', () => {
     }));
     assert.deepStrictEqual(results, { answers: 1, leaderboard: true, participants: 2 });
 
+    // Question 2 is still to come, so ending asks first. The dialog is named
+    // by its own title, not by a picture with the title's id.
+    await page.click('button#btn-end-game');
+    await page.waitForSelector('dialog.confirm-dialog');
+    assert.strictEqual((await accessibleText(page, 'dialog.confirm-dialog')).name, 'End the quiz now?');
+    await page.click('dialog button#confirm-dialog-confirm');
+    assert.ok((await sent()).includes('end_game'));
+
     await page.evaluate((leaderboard) => window.__push({
       type: 'game_ended',
       leaderboard,
@@ -211,6 +219,47 @@ describe('Control view rendering (browser)', () => {
     await page.click('button#btn-download');
     assert.strictEqual(await page.textContent('div#export-status'), 'Downloaded quiz-results-ROOM01.csv');
     assert.deepStrictEqual(await page.evaluate(strayPictures, ids), [], 'no picture outside the question');
+    await page.close();
+  });
+
+  it('takes away only its own Accept buttons once the quiz moves on, not markup with their class', async () => {
+    const { page } = await openControlPage();
+    await page.evaluate(() => {
+      window.__push({
+        type: 'game_started',
+        questionIndex: 0,
+        question: {
+          type: 'short-answer',
+          text: 'Same name? <span class="answer-group__toggle">Overloading or overriding</span>',
+          acceptedAnswers: ['Overloading']
+        },
+        timeRemainingMs: null
+      });
+      window.__push({
+        type: 'question_results',
+        questionIndex: 0,
+        answers: [{ participantId: 'p1', name: 'Alice', answer: 'Overload', points: 0 }],
+        leaderboard: []
+      });
+    });
+    const toggles = () => page.evaluate(() => ({
+      own: document.querySelectorAll('div#results-content .answer-group__toggle').length,
+      markup: document.querySelector('div#question-text .answer-group__toggle')?.textContent ?? null
+    }));
+    assert.deepStrictEqual(await toggles(), { own: 1, markup: 'Overloading or overriding' });
+
+    // As the server sends it for a quiz that records nothing.
+    await page.evaluate(() => window.__push({
+      type: 'game_ended',
+      leaderboard: [],
+      statistics: {
+        roomId: 'ROOM01', quizTitle: 'Quiz', sessionName: 'Lecture', playedAt: Date.now(), totalQuestions: 2,
+        questions: [], recordResults: 'none', recordsNamedResults: false, namedResults: null,
+        individualResults: null, droppedIndividualResults: 0
+      }
+    }));
+    assert.deepStrictEqual(await toggles(), { own: 0, markup: 'Overloading or overriding' },
+      'the question stays on screen as the lecturer wrote it');
     await page.close();
   });
 

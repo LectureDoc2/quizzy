@@ -5,9 +5,15 @@
  * element with an id, wherever it is. A question whose picture says
  * id="submit-btn" would hand the page that picture instead of its button.
  *
+ * The same goes for classes and data attributes: a page that looks for
+ * `button[data-move]` or `.ordering__handle` must not find one the lecturer
+ * wrote. And an ARIA reference by id (aria-describedby="answer-length") names
+ * the first element with that id, too.
+ *
  * So the pages put quiz markup only into slots, elements of their own marked
- * with data-quiz-markup, and find their own elements with pageElement(), which
- * never returns one inside a slot.
+ * with data-quiz-markup, and find their own elements with pageElement(),
+ * pageQuery() and pageClosest(), which never return one inside a slot. Their
+ * ARIA references are set with ariaReference().
  */
 
 const SLOT = 'data-quiz-markup';
@@ -53,6 +59,44 @@ export function quizMarkupSlots() {
 }
 
 /**
+ * Whether `element` is part of quiz markup. A slot itself is the page's.
+ *
+ * @param {Element} element
+ */
+export function inQuizMarkup(element) {
+  return Boolean(element.parentElement?.closest(`[${SLOT}]`));
+}
+
+/**
+ * The first of `root`'s descendants that matches `selector` and is the
+ * page's own: root.querySelector(), passing over quiz markup.
+ *
+ * @param {ParentNode} root
+ * @param {string} selector
+ * @returns {HTMLElement|null}
+ */
+export function pageQuery(root, selector) {
+  for (const element of root.querySelectorAll(selector)) {
+    if (!inQuizMarkup(element)) return element;
+  }
+  return null;
+}
+
+/**
+ * The nearest of `element` and its ancestors that matches `selector` and is
+ * the page's own: element.closest(), passing over quiz markup.
+ *
+ * @param {Element} element
+ * @param {string} selector
+ * @returns {HTMLElement|null}
+ */
+export function pageClosest(element, selector) {
+  let found = element.closest(selector);
+  while (found && inQuizMarkup(found)) found = found.parentElement.closest(selector);
+  return found;
+}
+
+/**
  * The page's own element with this id: never one in quiz markup. A slot
  * itself is the page's, so it may have an id.
  *
@@ -60,8 +104,29 @@ export function quizMarkupSlots() {
  * @returns {HTMLElement|null}
  */
 export function pageElement(id) {
-  for (const element of document.querySelectorAll(`[id="${id}"]`)) {
-    if (!element.parentElement?.closest(`[${SLOT}]`)) return element;
+  return pageQuery(document, `[id="${id}"]`);
+}
+
+const ARIA_REFERENCES = {
+  'aria-describedby': 'ariaDescribedByElements',
+  'aria-labelledby': 'ariaLabelledByElements'
+};
+
+/**
+ * Point `element`'s aria-describedby or aria-labelledby at `targets`, the
+ * page's own elements, by reference rather than by id, so that an element in
+ * quiz markup with the same id is never taken for one of them. A browser
+ * too old for such references gets the ids.
+ *
+ * @param {Element} element
+ * @param {'aria-describedby'|'aria-labelledby'} attribute
+ * @param {Element[]} targets
+ */
+export function ariaReference(element, attribute, targets) {
+  const property = ARIA_REFERENCES[attribute];
+  if (property in element) {
+    element[property] = targets;
+  } else {
+    element.setAttribute(attribute, targets.map((target) => target.id).join(' '));
   }
-  return null;
 }

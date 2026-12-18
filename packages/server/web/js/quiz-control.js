@@ -1,7 +1,7 @@
 import { PROTOCOL_VERSION } from "../../../ld-quiz/src/protocol.js";
 import { groupAnswers } from "../../src/short-answer.js";
 import { el, copyText, download, send, socketUrl } from "./dom.js";
-import { fillQuizMarkup, pageElement } from "./quiz-markup.js";
+import { ariaReference, fillQuizMarkup, pageElement } from "./quiz-markup.js";
 
 /** A button that is not a form's submit button. */
 function button(className, label) {
@@ -24,9 +24,9 @@ function button(className, label) {
 function confirmDialog({ title, text, confirmLabel, cancelLabel }) {
   return new Promise((resolve) => {
     const dialog = el("dialog", "confirm-dialog");
-    dialog.setAttribute("aria-labelledby", "confirm-dialog-title");
     const heading = el("h3", "confirm-dialog__title", title);
     heading.id = "confirm-dialog-title";
+    ariaReference(dialog, "aria-labelledby", [heading]);
     const actions = el("div", "confirm-dialog__actions");
     const cancel = button("btn btn--secondary", cancelLabel);
     cancel.id = "confirm-dialog-cancel";
@@ -507,7 +507,8 @@ class QuizControl {
     // The last results stay on screen during the next question, but they can
     // only be re-scored while they are the current ones.
     if (state !== "results") {
-      for (const toggle of document.querySelectorAll(".answer-group__toggle")) toggle.remove();
+      // In the results only: quiz markup may use the class too.
+      for (const toggle of pageElement("results-content").querySelectorAll(".answer-group__toggle")) toggle.remove();
     }
 
     // There is no next question after the last.

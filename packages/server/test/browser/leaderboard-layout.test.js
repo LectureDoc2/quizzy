@@ -33,8 +33,9 @@ describe('Leaderboard layout (browser)', () => {
     await page.addInitScript(() => {
       window.__sent = [];
       class FakeWS {
+        static OPEN = 1;
         constructor() {
-          this.readyState = 1;
+          this.readyState = FakeWS.OPEN;
           window.__ws = this;
           setTimeout(() => this.onopen && this.onopen(), 0);
         }

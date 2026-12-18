@@ -1,20 +1,6 @@
 import { PROTOCOL_VERSION } from "../../../ld-quiz/src/protocol.js";
 import { groupAnswers } from "../../src/short-answer.js";
-
-/**
- * Create an element. `text` is always assigned via textContent, so callers
- * cannot inject markup by accident.
- *
- * @param {string} tag
- * @param {string|null} className
- * @param {string|number|null} text
- */
-function el(tag, className = null, text = null) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== null && text !== undefined) node.textContent = String(text);
-  return node;
-}
+import { el, copyText, download, send, socketUrl } from "./dom.js";
 
 /** Replace all children of `parent` with `nodes`. */
 function replaceChildren(parent, ...nodes) {
@@ -119,10 +105,7 @@ class QuizControl {
     if (!this.graded || this.participantsRefresh) return;
     this.participantsRefresh = setTimeout(() => {
       this.participantsRefresh = null;
-      // 1 is OPEN; a list asked for on a closed socket would throw in a timer.
-      if (this.ws && this.ws.readyState === 1) {
-        this.ws.send(JSON.stringify({ type: "get_participants" }));
-      }
+      send(this.ws, { type: "get_participants" });
     }, PARTICIPANTS_REFRESH_MS);
   }
 
@@ -167,18 +150,15 @@ class QuizControl {
   }
 
   connectControl() {
-    const wsUrl = window.location.origin.replace(/^http/, "ws");
-    this.ws = new WebSocket(`${wsUrl}/ws`);
+    this.ws = new WebSocket(socketUrl());
 
     this.ws.onopen = () => {
-      this.ws.send(
-        JSON.stringify({
-          type: "control_connect",
-          protocolVersion: PROTOCOL_VERSION,
-          presenterToken: this.presenterToken,
-          roomId: this.roomId,
-        }),
-      );
+      send(this.ws, {
+        type: "control_connect",
+        protocolVersion: PROTOCOL_VERSION,
+        presenterToken: this.presenterToken,
+        roomId: this.roomId,
+      });
     };
 
     this.ws.onmessage = (event) => {
@@ -208,11 +188,11 @@ class QuizControl {
         this.setRoomDeadline(msg.closesInMs);
         // Which of the people on the board are away right now; the board
         // itself does not say, because participants receive it too.
-        this.ws.send(JSON.stringify({ type: "get_participants" }));
+        send(this.ws, { type: "get_participants" });
         // Reopening the control view after the quiz finished should still
         // offer the export.
         if (msg.state === "ended") {
-          this.ws.send(JSON.stringify({ type: "export_results" }));
+          send(this.ws, { type: "export_results" });
         }
         break;
 
@@ -402,21 +382,21 @@ class QuizControl {
     const btnStart = document.getElementById("btn-start");
     if (btnStart) {
       btnStart.addEventListener("click", () => {
-        this.ws.send(JSON.stringify({ type: "start_game" }));
+        send(this.ws, { type: "start_game" });
       });
     }
 
     const btnEnd = document.getElementById("btn-end");
     if (btnEnd) {
       btnEnd.addEventListener("click", () => {
-        this.ws.send(JSON.stringify({ type: "end_question" }));
+        send(this.ws, { type: "end_question" });
       });
     }
 
     const btnNext = document.getElementById("btn-next");
     if (btnNext) {
       btnNext.addEventListener("click", () => {
-        this.ws.send(JSON.stringify({ type: "next_question" }));
+        send(this.ws, { type: "next_question" });
       });
     }
 
@@ -448,7 +428,7 @@ class QuizControl {
       });
       if (!confirmed) return;
     }
-    this.ws.send(JSON.stringify({ type: "end_game" }));
+    send(this.ws, { type: "end_game" });
   }
 
   /**
@@ -534,7 +514,7 @@ class QuizControl {
       cancelLabel: "Keep",
     });
     if (!confirmed) return;
-    this.ws.send(JSON.stringify({ type: "kick_participant", participantId: participant.id }));
+    send(this.ws, { type: "kick_participant", participantId: participant.id });
     // The server answers with participant_left only if somebody was still
     // there to leave; ask for the list either way.
     this.refreshParticipants();
@@ -867,7 +847,7 @@ class QuizControl {
     button.setAttribute("aria-label", accepted ? `Accept "${answer}"` : `Undo accepting "${answer}"`);
     button.addEventListener("click", () => {
       button.disabled = true;
-      this.ws.send(JSON.stringify({ type: "accept_answer", questionIndex, answer, accepted }));
+      send(this.ws, { type: "accept_answer", questionIndex, answer, accepted });
     });
     return button;
   }
@@ -944,33 +924,25 @@ class QuizControl {
 
     btnCopy.onclick = async () => {
       const csv = this.buildCsv();
-      try {
-        await navigator.clipboard.writeText(csv);
+      if (await copyText(csv)) {
         status.textContent = "Copied to clipboard.";
-      } catch {
-        // Clipboard access can be refused (permissions, insecure context).
-        // Fall back to a selectable textarea rather than losing the data.
-        status.textContent = "Clipboard unavailable - select and copy manually:";
-        const area = document.createElement("textarea");
-        area.className = "export-fallback";
-        area.value = csv;
-        area.rows = 12;
-        area.readOnly = true;
-        status.after(area);
-        area.select();
+        return;
       }
+      // A selectable textarea rather than losing the data.
+      status.textContent = "Clipboard unavailable - select and copy manually:";
+      const area = el("textarea", "export-fallback");
+      area.value = csv;
+      area.rows = 12;
+      area.readOnly = true;
+      status.after(area);
+      area.select();
     };
 
     btnDownload.onclick = () => {
-      const csv = this.buildCsv();
-      const blob = new Blob([`\ufeff${csv}`], { type: "text/csv;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `quiz-results-${this.statistics.roomId}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
-      status.textContent = `Downloaded quiz-results-${this.statistics.roomId}.csv`;
+      const fileName = `quiz-results-${this.statistics.roomId}.csv`;
+      // The byte order mark tells spreadsheets the file is UTF-8.
+      download(fileName, `\ufeff${this.buildCsv()}`, "text/csv;charset=utf-8");
+      status.textContent = `Downloaded ${fileName}`;
     };
   }
 

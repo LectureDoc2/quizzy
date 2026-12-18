@@ -506,9 +506,12 @@ class QuizControl {
       `${this.roomState.currentQuestionIndex + 1} / ${this.roomState.totalQuestions}`;
     pageElement("answer-count-panel").hidden = state !== "question";
 
-    // The last results stay on screen during the next question, but they can
-    // only be re-scored while they are the current ones.
-    if (state !== "results") {
+    // A question's results belong to it: the next question takes them away.
+    // After the last one they stay, but can no longer be re-scored.
+    if (state === "question") {
+      pageElement("results-panel").hidden = true;
+      pageElement("results-content").replaceChildren();
+    } else if (state !== "results") {
       // In the results only: quiz markup may use the class too.
       for (const toggle of pageElement("results-content").querySelectorAll(".answer-group__toggle")) toggle.remove();
     }
@@ -705,15 +708,48 @@ class QuizControl {
     return "(invalid answer)";
   }
 
+  /**
+   * A multiple-choice answer as the options that matter, in the order of the
+   * question's numbered list: "Opt 1" in green if chosen and correct, in red
+   * and struck through if chosen and wrong, in red if correct but not chosen.
+   * Options rather than their text: an option may be a picture. Each mark
+   * also says in words what its colour means, for screen readers and as a
+   * tooltip. Only option numbers are written, never the participant's data.
+   */
+  static optionMarks(answer, question) {
+    const value = el("span", "answer-value");
+    const chosen = new Set(answer);
+    const correct = new Set(question.correctIndices);
+    question.options.forEach((_, index) => {
+      const kind = chosen.has(index)
+        ? (correct.has(index) ? "right" : "wrong")
+        : (correct.has(index) ? "missed" : null);
+      if (!kind) return;
+      const meaning = { right: "chosen, correct", wrong: "chosen, wrong", missed: "missed" }[kind];
+      const mark = el("span", `answer-option answer-option--${kind}`, `Opt ${index + 1}`);
+      mark.title = meaning;
+      mark.append(el("span", "visually-hidden", ` (${meaning})`));
+      value.append(mark);
+    });
+    // Nothing chosen, and nothing to choose.
+    if (!value.hasChildNodes()) value.textContent = "none";
+    return value;
+  }
+
   renderResults(msg) {
     const panel = pageElement("results-panel");
     const content = pageElement("results-content");
+    const question = this.currentQuestion;
 
     const list = el("div", "answers-list");
     for (const a of msg.answers) {
       const item = el("div", "answer-item");
       item.append(el("span", "answer-name", a.name));
-      item.append(el("span", "answer-value", this.formatAnswer(a.answer, this.currentQuestion)));
+      item.append(
+        question?.type === "multiple-choice"
+          ? QuizControl.optionMarks(a.answer, question)
+          : el("span", "answer-value", this.formatAnswer(a.answer, question)),
+      );
       const points = a.points;
       item.append(
         el(

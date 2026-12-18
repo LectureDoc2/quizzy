@@ -10,6 +10,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert';
 import { startStaticServer, launchBrowser, openPage } from './harness.js';
+import { pageIds, collidingMarkup, strayPictures } from './colliding-ids.js';
 
 const PAYLOAD = '<img src=x onerror="__hit(\'fired\')">';
 
@@ -129,6 +130,87 @@ describe('Control view rendering (browser)', () => {
     assert.deepStrictEqual(report.answers, [PAYLOAD, '42', '?', '?', '(invalid answer)']);
     assert.ok(report.resultsHtml.includes('&lt;img'), 'the short answer is escaped text');
 
+    await page.close();
+  });
+
+  it('keeps working when the question markup uses the ids of the page', async () => {
+    // Selectors below name the tag, so that they never pick one of the
+    // pictures: those carry the same ids.
+    const ids = pageIds('control.html', 'js/quiz-control.js');
+    const markup = collidingMarkup(ids);
+    const { page } = await openControlPage({
+      state: 'lobby',
+      currentQuestionIndex: -1,
+      participantCount: 2,
+      options: { recordResults: 'all', leaderboard: 'complete', showCorrectAnswers: false }
+    });
+    const sent = () => page.evaluate(() => window.__sent.map((m) => m.type));
+
+    await page.click('button#btn-start');
+    assert.ok((await sent()).includes('start_game'));
+    await page.evaluate((markup) => window.__push({
+      type: 'game_started',
+      questionIndex: 0,
+      question: {
+        type: 'multiple-choice', text: `Pick one ${markup}`, timeLimit: 30,
+        options: [`TCP ${markup}`, `UDP ${markup}`], correctIndices: [0]
+      },
+      timeRemainingMs: 30_000
+    }), markup);
+    await page.evaluate(() => window.__push({ type: 'answer_count', count: 1, totalParticipants: 2 }));
+    const question = await page.evaluate(() => ({
+      time: document.querySelector('span#question-time').textContent,
+      options: document.querySelectorAll('div#question-options .question__option').length,
+      answers: document.querySelector('span#answers').textContent,
+      state: document.querySelector('span#state').textContent
+    }));
+    assert.deepStrictEqual(question, {
+      time: '(Time limit: 30 sec – Maximum remaining time: 30 sec)',
+      options: 2,
+      answers: '1 / 2',
+      state: 'question'
+    });
+    await page.click('button#btn-end');
+    assert.ok((await sent()).includes('end_question'));
+
+    const leaderboard = [{ id: 'p1', name: 'Alice Adams', score: 100 }, { id: 'p2', name: 'Bob Brown', score: 0 }];
+    await page.evaluate((leaderboard) => {
+      window.__push({
+        type: 'question_results',
+        questionIndex: 0,
+        answers: [{ name: 'Alice Adams', answer: [0], points: 100 }],
+        leaderboard
+      });
+      window.__push({
+        type: 'participants_list',
+        participants: leaderboard.map((p) => ({ ...p, connected: true }))
+      });
+    }, leaderboard);
+    const results = await page.evaluate(() => ({
+      answers: document.querySelectorAll('div#results-content .answer-item').length,
+      leaderboard: document.querySelector('div#leaderboard-content').textContent.includes('Alice Adams'),
+      participants: document.querySelectorAll('div#participants-content .participants-list__item').length
+    }));
+    assert.deepStrictEqual(results, { answers: 1, leaderboard: true, participants: 2 });
+
+    await page.evaluate((leaderboard) => window.__push({
+      type: 'game_ended',
+      leaderboard,
+      // As the server sends them for a quiz that records everybody's answers.
+      statistics: {
+        roomId: 'ROOM01', quizTitle: 'Quiz', sessionName: 'Lecture', playedAt: Date.now(), totalQuestions: 1,
+        questions: [], recordResults: 'all', recordsNamedResults: false, namedResults: null,
+        individualResults: [
+          { name: 'Alice Adams', score: 100, answers: [{ questionIndex: 0, answer: [0], points: 100 }] },
+          { name: 'Bob Brown', score: 0, answers: [] }
+        ],
+        droppedIndividualResults: 0
+      }
+    }), leaderboard);
+    assert.strictEqual(await page.evaluate(() => document.querySelector('div#export-panel').hidden), false);
+    await page.click('button#btn-download');
+    assert.strictEqual(await page.textContent('div#export-status'), 'Downloaded quiz-results-ROOM01.csv');
+    assert.deepStrictEqual(await page.evaluate(strayPictures, ids), [], 'no picture outside the question');
     await page.close();
   });
 

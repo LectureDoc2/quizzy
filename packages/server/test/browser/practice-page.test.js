@@ -10,6 +10,7 @@ import { buildPracticeCatalog } from '../../src/practice-catalog.js';
 import { prepareQuiz } from '../../src/quiz-pipeline.js';
 import { startStaticServer, launchBrowser, openPage } from './harness.js';
 import { loopbackHost } from '../loopback.js';
+import { pageIds, collidingMarkup, strayPictures } from './colliding-ids.js';
 
 const QUIZZES = {
   geo: {
@@ -25,6 +26,21 @@ const QUIZZES = {
   },
   tor: { title: 'Onion Routing', questions: [{ type: 'estimation', text: 'Hops?', correctAnswer: 3 }] },
   misc: { title: 'Miscellany', questions: [{ type: 'estimation', text: 'Answer?', correctAnswer: 42 }] }
+};
+
+/** Every id of the join page, in a quiz's markup; see colliding-ids.js. */
+const IDS = pageIds('join.html', 'js/quiz-client.js');
+QUIZZES.ids = {
+  title: 'Colliding IDs',
+  questions: [
+    {
+      type: 'multiple-choice',
+      text: `Pick TCP ${collidingMarkup(IDS)}`,
+      options: [`TCP ${collidingMarkup(IDS)}`, 'UDP'],
+      correctIndices: [0]
+    },
+    { type: 'estimation', text: `Bits in an IPv6 address? ${collidingMarkup(IDS)}`, correctAnswer: 128 }
+  ]
 };
 
 async function catalog(entries, resultsSeconds = 30) {
@@ -179,6 +195,34 @@ describe('Practice (browser, full stack)', () => {
       ['Play again', '/join.html?practice=net'],
       ['All practice quizzes', 'practice.html']
     ]);
+  });
+
+  it('plays a game whose markup uses the ids of the page', async () => {
+    // Selectors below name the tag, so that they never pick one of the
+    // pictures: those carry the same ids.
+    quizServer.setPracticeCatalog(await catalog([{ id: 'ids', file: 'ids' }]));
+    const page = await open('join.html?practice=ids');
+    await page.click('#options > .option[data-index="0"]');
+    await page.click('button#submit-btn');
+    await page.waitForSelector('p#practice-countdown');
+    const results = await page.evaluate(() => ({
+      verdict: document.querySelector('.feedback__verdict').textContent.trim(),
+      countdown: document.querySelector('p#practice-countdown').textContent,
+      button: document.querySelector('button#practice-next-btn').textContent
+    }));
+    assert.strictEqual(results.verdict, 'Correct!');
+    assert.match(results.countdown, /^Next question in (30|29) s$/);
+    assert.strictEqual(results.button, 'Next question');
+    assert.deepStrictEqual(await page.evaluate(strayPictures, IDS), []);
+
+    await page.click('button#practice-next-btn');
+    await page.fill('input#answer', '128');
+    await page.press('input#answer', 'Enter');
+    await page.waitForSelector('p#practice-countdown');
+    assert.strictEqual(await page.textContent('button#practice-next-btn'), 'Show final score');
+    await page.click('button#practice-next-btn');
+    await page.waitForSelector('.practice-summary__score');
+    assert.strictEqual(await page.textContent('.my-stats'), '2 of 2 questions answered correctly');
   });
 
   it('comes back to the same game after a reload', async () => {

@@ -14,6 +14,7 @@
     "dev": "pnpm build && pnpm --filter ld-quiz-server start",
     "test": "pnpm --filter ld-quiz-server test",
     "test:browser": "pnpm --filter ld-quiz-server test:browser",
+    "test:fuzz": "pnpm --filter ld-quiz-server test:fuzz",
     "test:all": "pnpm --filter ld-quiz-server test:all",
     "encrypt": "node tools/encrypt-quiz.js",
     "validate": "node tools/validate-quiz.js",

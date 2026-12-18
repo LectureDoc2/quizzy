@@ -223,7 +223,9 @@ scheduling a session.
   On a 360 px wide phone the space is about 290 px in `text`, 260 px in a
   multiple-choice option and 140 px in an ordering option (measured on the join
   page). A drawing counts toward the length of its field, and the complete
-  `create_room` message must fit in 1 MiB.
+  `create_room` message must fit in 1 MiB. In the results CSV a drawing is written
+  as `[picture: <aria-label>]` (an `<img>`: its `alt`), or `[picture]` without a
+  description; a formula as its LaTeX source, `$…$`.
 - `correctIndices`: Array of zero-based indices of correct options (for multiple-choice), in the order as written. Single-answer questions use a one-element array, e.g. `[0]`. Multi-select questions use multiple indices, e.g. `[0, 2]`.
 - `correctAnswer`: Numeric value (for estimation)
 - `bands`: Optional, for estimation; required when `recordResults` is `"all"`. 1–5 objects

@@ -264,6 +264,26 @@ describe('Join page (browser, full stack)', () => {
     assert.strictEqual(estimate.detail, 'Your answer: 120');
   });
 
+  it('submits a choice when an SVG uses the answer-form ID', async () => {
+    const text = 'Pick one <svg id="answer-form" width="12" height="12"><circle cx="6" cy="6" r="4"/></svg>';
+    const quiz = { ...QUIZ, questions: [{ ...QUIZ.questions[0], text }] };
+    presenter = connectSocket(`${originFor('ws', loopbackHost(), backendPort)}/ws`);
+    sockets.push(presenter);
+    await presenter.opened;
+    presenter.sendJson({ type: 'create_room', presenterToken: tokenFor('svg-id', quiz), quiz });
+    const room = await presenter.take('room_created');
+    const page = await openJoinPage(room.roomId);
+    await page.fill('#name', 'Present Student');
+    await page.click('#join-btn');
+    await page.waitForSelector('.waiting');
+
+    presenter.sendJson({ type: 'start_game' });
+    await page.waitForSelector('#question-text svg#answer-form');
+    await page.click('.option[data-index="0"]');
+    await page.click('#submit-btn');
+    await page.waitForSelector('.feedback__verdict--correct', { timeout: 3000 });
+  });
+
   it('shows every student the options in an order of their own with randomOrder: true, and scores what they ticked', async () => {
     const quiz = {
       title: 'Shuffled',
@@ -536,7 +556,7 @@ describe('Join page (browser, full stack)', () => {
     assert.strictEqual(await page.getAttribute('#name', 'maxlength'), null);
     await page.fill('#name', 'e\u0301'.repeat(NAME_MAX_LENGTH + 1));
     await page.click('#join-btn');
-    await page.waitForFunction(() => document.getElementById('name-error')?.style.display === 'block');
+    await page.waitForFunction(() => document.getElementById('name-error')?.hidden === false);
     assert.match(await page.textContent('#name-error'), new RegExp(String(NAME_MAX_LENGTH)));
     const longest = 'e\u0301'.repeat(NAME_MAX_LENGTH);
     await page.fill('#name', longest);
@@ -647,7 +667,7 @@ describe('Join page (browser, full stack)', () => {
     await page.waitForFunction(
       () => {
         const el = document.getElementById('name-error');
-        return el && el.style.display === 'block' && el.textContent.length > 0;
+        return el && !el.hidden && el.textContent.length > 0;
       },
       { timeout: 3000 }
     );

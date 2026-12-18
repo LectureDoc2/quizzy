@@ -875,7 +875,7 @@ class QuizClient {
             </li>
           `).join('')}
         </ol>
-        <p class="ordering__status" id="ordering-status" aria-live="polite"></p>
+        <p class="ordering__status visually-hidden" id="ordering-status" aria-live="polite"></p>
         ${resubmitNote}
         <button class="btn btn--primary btn--full question__submit" id="submit-btn">${submitLabel}</button>
       `;

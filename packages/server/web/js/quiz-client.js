@@ -416,7 +416,11 @@ class QuizClient {
     this.showProgress(null);
     if (status.quizTitle) this.quizTitle = status.quizTitle;
     const inProgress = status.state !== 'lobby';
-    const missed = inProgress ? status.currentQuestionIndex : 0;
+    // An open question can still be answered; once its results are up, it is
+    // missed too.
+    const missed = !inProgress ? 0
+      : status.state === 'question' ? status.currentQuestionIndex
+        : status.currentQuestionIndex + 1;
     // Only when the quiz's author opted in. Never pre-ticked: consent is
     // something the student gives, not something they have to undo.
     const offerConsent = status.recordsNamedResults;

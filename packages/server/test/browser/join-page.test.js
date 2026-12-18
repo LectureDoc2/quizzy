@@ -160,6 +160,22 @@ describe('Join page (browser, full stack)', () => {
     assert.strictEqual(seen.live, true);
   });
 
+  it('counts the question whose results are up as missed', async () => {
+    presenter.sendJson({ type: 'start_game' });
+    await presenter.take('game_started');
+    presenter.sendJson({ type: 'next_question' }); // question 2 of 3
+    await presenter.take('question_started');
+    presenter.sendJson({ type: 'end_question' }); // its results are up
+    await presenter.take('question_results');
+
+    const page = await openJoinPage();
+    await page.waitForSelector('#join-form');
+    const seen = await view(page);
+
+    assert.match(seen.detail, /Question 2 of 3/);
+    assert.match(seen.detail, /missed 2 questions\b/, 'question 2 is over and was counted as still open');
+  });
+
   it('lets a latecomer in and shows them the question in progress', async () => {
     presenter.sendJson({ type: 'start_game' });
     await presenter.take('game_started');

@@ -1,5 +1,6 @@
 import { PROTOCOL_VERSION, PROTOCOL_MISMATCH } from '../../../ld-quiz/src/protocol.js';
-import { createI18n, detectLocale, translatePage } from './i18n.js';
+import { createI18n, detectLocale, escapeHtml, translatePage } from './i18n.js';
+import { send, socketUrl } from './dom.js';
 import { measuredLength } from '../../src/short-answer.js';
 import { checkName } from '../../src/name-rules.js';
 import { attachSortable } from './sortable-list.js';
@@ -45,12 +46,11 @@ const PRACTICE_LIST_URL = 'practice.html';
 
 /**
  * "Expected length: 9–18 characters", from the range the server derived from
- * the accepted answers; empty when the range is unusable.
+ * the accepted answers; empty when there is none.
  */
 function expectedLengthText(answerLength) {
-  const min = answerLength?.min;
-  const max = answerLength?.max;
-  if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min) return '';
+  if (!answerLength) return '';
+  const { min, max } = answerLength;
   return min === max
     ? t('question.expectedLengthExact', { count: min })
     : t('question.expectedLength', { min, max });
@@ -63,6 +63,24 @@ function expectedLengthText(answerLength) {
  */
 function sameAnswer(a, b) {
   return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * The items of an ordering question in `order` (positions in `options`), as
+ * a numbered list for the feedback. `modifier` is a further class. The items'
+ * markup goes into slots of `markup` (see quiz-markup.js).
+ */
+function orderingListHtml(order, options, markup, modifier = '') {
+  return `
+    <ol class="ordering ordering--feedback ${modifier}" role="list">
+      ${order.map((i) => `
+        <li class="ordering__item">
+          <span class="ordering__number" aria-hidden="true"></span>
+          <div class="ordering__content" ${markup.slot(options[i])}></div>
+        </li>
+      `).join('')}
+    </ol>
+  `;
 }
 
 class QuizClient {
@@ -94,7 +112,6 @@ class QuizClient {
     // practiceQuizId comes from `?practice=` and names the catalog entry.
     this.practice = false;
     this.practiceQuizId = null;
-    this.totalQuestions = null;
     // Consent to having one's name and final score in the lecturer's export,
     // as the server last confirmed it; null when the quiz does not ask.
     // Never stored on the device: a rejoin gets it back from the server.
@@ -104,13 +121,8 @@ class QuizClient {
     // A graded quiz: name and every answer are recorded, and nobody is asked.
     // Said on the join form before joining, and from then on above the quiz.
     this.recordsAllResults = false;
-  }
-
-  // The server's own rules (see name-rules.js), so the two cannot disagree.
-  // A refusal carries the same `code` and `params` as the server's, and so
-  // the same translation.
-  static validateName(name) {
-    return checkName(name);
+    // Where every view of the page is rendered.
+    this.content = pageElement('content');
   }
 
   init() {
@@ -132,7 +144,7 @@ class QuizClient {
     // carry on as the participant this tab already was. A practice game that
     // has not started yet has no room, and so nothing to carry on with.
     this.resumeToken = this.roomId ? this.loadResumeToken() : null;
-    this.renderConnecting(
+    this.renderWaiting(
       t(this.resumeToken ? 'status.reconnecting'
         : this.practiceQuizId ? 'status.startingPractice'
           : 'status.checking')
@@ -150,8 +162,7 @@ class QuizClient {
    * that is what left "Join Quiz" above a question the student was answering.
    */
   setHeading(text) {
-    const heading = pageElement('page-title');
-    if (heading) heading.textContent = text;
+    pageElement('page-title').textContent = text;
     document.title = text;
   }
 
@@ -161,7 +172,6 @@ class QuizClient {
    */
   showProgress(text) {
     const progress = pageElement('question-progress');
-    if (!progress) return;
     progress.textContent = text || '';
     progress.hidden = !text;
   }
@@ -172,47 +182,41 @@ class QuizClient {
    */
   enterPracticeMode() {
     this.practice = true;
-    const roomCode = document.querySelector('.room-code');
-    if (roomCode) roomCode.hidden = true;
+    document.querySelector('.room-code').hidden = true;
     if (this.state === 'join') this.setHeading(t('practice.heading'));
   }
 
-  renderConnecting(message = t('status.checking')) {
-    const content = pageElement('content');
-    content.innerHTML = `
+  /** A spinner and what the page is waiting for. */
+  renderWaiting(message) {
+    this.content.innerHTML = `
       <div class="waiting">
         <div class="spinner"></div>
         <p></p>
       </div>
     `;
-    content.querySelector('p').textContent = message;
+    this.content.querySelector('p').textContent = message;
   }
 
   connect() {
-    const wsUrl = window.location.origin.replace(/^http/, 'ws');
-    const ws = new WebSocket(`${wsUrl}/ws`);
+    const ws = new WebSocket(socketUrl());
     this.ws = ws;
 
     ws.onopen = () => {
       if (this.resumeToken) {
-        ws.send(JSON.stringify({
+        send(ws, {
           type: 'rejoin_room',
           protocolVersion: PROTOCOL_VERSION,
           roomId: this.roomId,
           resumeToken: this.resumeToken
-        }));
+        });
       } else if (this.practiceQuizId) {
-        ws.send(JSON.stringify({
+        send(ws, {
           type: 'start_practice',
           protocolVersion: PROTOCOL_VERSION,
           quizId: this.practiceQuizId
-        }));
+        });
       } else {
-        ws.send(JSON.stringify({
-          type: 'room_status',
-          protocolVersion: PROTOCOL_VERSION,
-          roomId: this.roomId
-        }));
+        this.requestRoomStatus(ws);
       }
     };
 
@@ -278,13 +282,9 @@ class QuizClient {
    */
   setReconnecting(on) {
     this.reconnecting = on;
-    const banner = pageElement('connection-banner');
-    if (banner) banner.hidden = !on;
-    const content = pageElement('content');
-    if (content) {
-      content.classList.toggle('content--stale', on);
-      content.inert = on;
-    }
+    pageElement('connection-banner').hidden = !on;
+    this.content.classList.toggle('content--stale', on);
+    this.content.inert = on;
     // A consent change cannot be sent while the socket is down.
     this.renderConsentStatus();
   }
@@ -292,15 +292,17 @@ class QuizClient {
   /**
    * Record what the server says about consent and show it.
    *
-   * @param {boolean} recordsNamedResults Whether this quiz asks at all.
-   * @param {boolean|null} consent The participant's choice, as recorded.
+   * A practice game says none of this: it records nothing.
+   *
+   * @param {boolean} [recordsNamedResults] Whether this quiz asks at all.
+   * @param {boolean|null} [consent] The participant's choice, as recorded.
    * @param {string} [recordResults] The quiz's `recordResults`; 'all' is a
    *   graded quiz, which records without asking.
    */
-  updateConsent(recordsNamedResults, consent, recordResults = 'none') {
+  updateConsent(recordsNamedResults = false, consent = null, recordResults = 'none') {
     this.recordsAllResults = recordResults === 'all';
-    this.recordsNamedResults = recordsNamedResults === true;
-    this.consent = this.recordsNamedResults && consent !== null ? consent === true : null;
+    this.recordsNamedResults = recordsNamedResults;
+    this.consent = recordsNamedResults ? consent : null;
     this.consentPending = false;
     this.renderConsentStatus();
   }
@@ -315,8 +317,7 @@ class QuizClient {
    */
   renderConsentStatus() {
     const box = pageElement('consent-status');
-    if (!box) return;
-    box.classList.toggle('consent-status--graded', this.recordsAllResults);
+    box.classList.toggle('callout--edge-danger', this.recordsAllResults);
     if (this.recordsAllResults) {
       // Nothing to choose, so no button: the line only keeps saying what the
       // join form said.
@@ -359,16 +360,14 @@ class QuizClient {
   }
 
   requestConsent(consent) {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    if (!send(this.ws, { type: 'set_consent', consent })) return;
     this.consentPending = true;
     this.renderConsentStatus();
-    this.ws.send(JSON.stringify({ type: 'set_consent', consent }));
   }
 
   /** A short message above the content that outlives the next render. */
   showNotice(message) {
     const notice = pageElement('notice');
-    if (!notice) return;
     notice.textContent = message || '';
     notice.hidden = !message;
   }
@@ -410,26 +409,25 @@ class QuizClient {
    * arriving late had no idea the quiz was already running -- nor how much of
    * it they had missed.
    *
-   * @param {object|null} status The room_status payload, or null in the lobby.
+   * @param {object} status The room_status payload.
    */
-  renderJoinForm(status = null) {
+  renderJoinForm(status) {
     this.state = 'join';
     this.showProgress(null);
-    if (status && status.quizTitle) this.quizTitle = status.quizTitle;
-    const content = pageElement('content');
-    const inProgress = status && status.state !== 'lobby';
-    const missed = inProgress ? Math.max(0, status.currentQuestionIndex) : 0;
+    if (status.quizTitle) this.quizTitle = status.quizTitle;
+    const inProgress = status.state !== 'lobby';
+    const missed = inProgress ? status.currentQuestionIndex : 0;
     // Only when the quiz's author opted in. Never pre-ticked: consent is
     // something the student gives, not something they have to undo.
-    const offerConsent = !!(status && status.recordsNamedResults === true);
+    const offerConsent = status.recordsNamedResults;
     // A graded quiz records name and answers without asking. There is nothing
     // to tick; what there is to do is say so before anybody joins.
-    const graded = !!(status && status.recordResults === 'all');
+    const graded = status.recordResults === 'all';
 
-    content.innerHTML = `
+    this.content.innerHTML = `
       <div id="room-state" class="room-state"></div>
       <form id="join-form">
-        ${graded ? `<p class="graded-notice" id="graded-notice" role="note">${html('graded.joinNotice')}</p>` : ''}
+        ${graded ? `<p class="callout callout--edge-danger graded-notice" id="graded-notice" role="note">${html('graded.joinNotice')}</p>` : ''}
         <input type="text" id="name" class="input" placeholder="${html(graded ? 'join.namePlaceholderGraded' : 'join.namePlaceholder')}" required>
         ${offerConsent ? `
         <label class="consent-option" for="consent">
@@ -437,7 +435,7 @@ class QuizClient {
           <span>${html('consent.label')}</span>
         </label>` : ''}
         <button type="submit" class="btn btn--primary btn--full" id="join-btn"></button>
-        <div id="name-error" class="error-text" style="display:none;margin-top:0.5rem;color:var(--error-color)"></div>
+        <div id="name-error" class="error" hidden></div>
       </form>
       <p class="join-privacy" id="join-privacy">
         ${html('privacy.join')}${offerConsent ? ` ${html('privacy.joinConsent')}` : ''}${graded ? ` ${html('privacy.joinGraded')}` : ''}
@@ -447,7 +445,7 @@ class QuizClient {
     // Built with textContent: the quiz title is written by the lecturer and is
     // not put through the HTML sanitizer, so it must not be parsed as markup.
     const stateEl = pageElement('room-state');
-    if (status && status.quizTitle) {
+    if (status.quizTitle) {
       const title = document.createElement('div');
       title.className = 'room-state__title';
       title.textContent = status.quizTitle;
@@ -457,7 +455,9 @@ class QuizClient {
     this.setHeading(t(inProgress ? 'join.headingInProgress' : 'join.heading'));
 
     const detail = document.createElement('div');
-    detail.className = inProgress ? 'room-state__detail room-state__detail--live' : 'room-state__detail';
+    detail.className = inProgress
+      ? 'room-state__detail room-state__detail--live callout callout--info'
+      : 'room-state__detail';
     if (inProgress) {
       const progress = {
         current: Math.min(status.currentQuestionIndex + 1, status.totalQuestions),
@@ -468,7 +468,7 @@ class QuizClient {
     } else {
       detail.textContent = t('join.waitingForStart');
     }
-    if (status) stateEl.append(detail);
+    stateEl.append(detail);
 
     pageElement('join-btn').textContent = t(inProgress ? 'join.buttonInProgress' : 'join.button');
 
@@ -478,31 +478,35 @@ class QuizClient {
       const name = nameInput.value.trim();
       const errorEl = pageElement('name-error');
 
-      const validation = QuizClient.validateName(name);
+      // The server's own rules (see name-rules.js), so the two cannot
+      // disagree; a refusal has the same `code`, and so the same translation.
+      const validation = checkName(name);
       if (!validation.valid) {
         errorEl.textContent = t(`error.${validation.code}`, validation.params);
-        errorEl.style.display = 'block';
+        errorEl.hidden = false;
         return;
       }
 
-      errorEl.style.display = 'none';
+      errorEl.hidden = true;
       const consentBox = pageElement('consent');
       this.join(validation.name, !!(consentBox && consentBox.checked));
     });
   }
 
+  /** Ask what the room is doing, for the join form (see room_status). */
+  requestRoomStatus(ws) {
+    send(ws, { type: 'room_status', protocolVersion: PROTOCOL_VERSION, roomId: this.roomId });
+  }
+
   join(name, consent = false) {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
-      this.showError(t('connection.lost'));
-      return;
-    }
-    this.ws.send(JSON.stringify({
+    const sent = send(this.ws, {
       type: 'join_room',
       protocolVersion: PROTOCOL_VERSION,
       roomId: this.roomId,
       name: name,
       consent: consent
-    }));
+    });
+    if (!sent) this.showError(t('connection.lost'));
   }
 
   /**
@@ -545,17 +549,15 @@ class QuizClient {
           // reload come back to this game rather than start another one; the
           // resume token below is stored under it.
           this.roomId = msg.roomId;
-          if (typeof msg.practiceQuizId === 'string') this.practiceQuizId = msg.practiceQuizId;
+          this.practiceQuizId = msg.practiceQuizId;
           this.enterPracticeMode();
-          const params = new URLSearchParams({
+          history.replaceState(null, '', i18n.pageUrl(window.location.pathname, {
             practice: this.practiceQuizId,
-            room: this.roomId,
-            ...i18n.langParam()
-          });
-          history.replaceState(null, '', `${window.location.pathname}?${params}`);
+            room: this.roomId
+          }));
         }
         this.participantId = msg.participantId;
-        this.resumeToken = typeof msg.resumeToken === 'string' ? msg.resumeToken : null;
+        this.resumeToken = msg.resumeToken;
         // Written now -- after the student typed a name and pressed Join --
         // and never on a bare page load.
         this.saveResumeToken();
@@ -569,7 +571,7 @@ class QuizClient {
         this.showNotice(null);
         this.updateConsent(msg.recordsNamedResults, msg.consent, msg.recordResults);
         // A practice game starts at once; its first question follows.
-        this.renderWaiting(this.practice ? t('status.starting') : undefined);
+        this.renderWaiting(t(this.practice ? 'status.starting' : 'status.waitingForStart'));
         break;
 
       case 'rejoined':
@@ -583,7 +585,7 @@ class QuizClient {
         this.rejoinContext = {
           previousIndex: this.questionIndex,
           previousOpen: this.state === 'question',
-          answered: new Set(Array.isArray(msg.answeredQuestions) ? msg.answeredQuestions : [])
+          answered: new Set(msg.answeredQuestions)
         };
         // Back from the server, so a reload shows the choice again. On an
         // ended quiz the game_ended that follows turns it final.
@@ -592,7 +594,7 @@ class QuizClient {
           this.rejoinContext = null;
           this.state = 'joined';
           this.questionIndex = -1;
-          this.renderWaiting();
+          this.renderWaiting(t('status.waitingForStart'));
         }
         // Otherwise the server follows up with the question, results or final
         // board, and those handlers take it from here.
@@ -618,12 +620,8 @@ class QuizClient {
           break;
         }
         this.showNotice(t('error.rejoin_failed'));
-        this.renderConnecting();
-        this.ws.send(JSON.stringify({
-          type: 'room_status',
-          protocolVersion: PROTOCOL_VERSION,
-          roomId: this.roomId
-        }));
+        this.renderWaiting(t('status.checking'));
+        this.requestRoomStatus(this.ws);
         break;
 
       case 'question': {
@@ -636,20 +634,12 @@ class QuizClient {
         const sameQuestion = this.state === 'question' && this.questionIndex === msg.questionIndex;
         const answerWasLost = sameQuestion && this.answerSubmitted && !msg.alreadyAnswered;
         // Back on the question that was on screen when the connection dropped.
-        const onScreen = sameQuestion && this.questionView?.isOnScreen() === true;
+        const onScreen = sameQuestion && this.questionView.isOnScreen();
         // What this page last sent for it, before the connection dropped.
         const sent = sameQuestion ? this.submission : null;
         this.state = 'question';
         this.questionIndex = msg.questionIndex;
-        this.totalQuestions = msg.totalQuestions;
 
-        if (msg.alreadyAnswered && msg.yourAnswer === undefined) {
-          // A server that does not say what the answer was cannot be offered
-          // a changed one either.
-          this.answerSubmitted = true;
-          this.renderWaiting(t('status.answerSubmittedWaiting'));
-          break;
-        }
         if (msg.alreadyAnswered) {
           // Answered, dropped, came back: the answer arrived, and may still be
           // changed. What the server holds is what counts.
@@ -697,7 +687,6 @@ class QuizClient {
         this.state = 'results';
         this.questionIndex = msg.questionIndex;
         if (this.practice) {
-          if (Number.isInteger(msg.totalQuestions)) this.totalQuestions = msg.totalQuestions;
           this.renderPracticeResults(msg);
         } else {
           this.renderResults(msg);
@@ -722,7 +711,7 @@ class QuizClient {
       case 'answer_accepted':
         // Ignore if results are already shown (e.g., question auto-ended)
         if (this.state !== 'question') break;
-        if (this.submission && this.questionView?.isOnScreen()) {
+        if (this.submission && this.questionView.isOnScreen()) {
           // Only now "Submitted ✓": an answer sent on a connection that was
           // already dead must not look as if it had counted.
           this.submission.confirmed = true;
@@ -734,7 +723,7 @@ class QuizClient {
         break;
 
       case 'consent_updated':
-        this.updateConsent(this.recordsNamedResults, msg.consent === true);
+        this.updateConsent(this.recordsNamedResults, msg.consent);
         break;
 
       case 'kicked':
@@ -793,7 +782,7 @@ class QuizClient {
           const errorEl = pageElement('name-error');
           if (errorEl) {
             errorEl.textContent = this.serverMessage(msg);
-            errorEl.style.display = 'block';
+            errorEl.hidden = false;
             break;
           }
         }
@@ -811,17 +800,6 @@ class QuizClient {
     return msg.code && i18n.has(key) ? t(key, msg.params || {}) : msg.message;
   }
 
-  renderWaiting(message = t('status.waitingForStart')) {
-    const content = pageElement('content');
-    content.innerHTML = `
-      <div class="waiting">
-        <div class="spinner"></div>
-        <p></p>
-      </div>
-    `;
-    content.querySelector('p').textContent = message;
-  }
-
   /**
    * Show a question, ready to be answered.
    *
@@ -832,11 +810,10 @@ class QuizClient {
    * holds -- a reload after answering -- shown again in that state.
    */
   renderQuestion(question, index, total, startTime, submitted) {
-    const content = pageElement('content');
     // The question's markup goes into slots, apart from the page's own; see
     // quiz-markup.js.
     const markup = quizMarkupSlots();
-    const timeLimit = question.timeLimit || 0;
+    const { timeLimit } = question; // none: undefined
     // The time left sits in Submit itself, where the student looks when
     // answering, rather than in a line of its own above the question. Hidden
     // from screen readers, which would otherwise hear the button renamed
@@ -844,7 +821,15 @@ class QuizClient {
     const submitLabel = html('question.submit') +
       (timeLimit > 0 ? ' <span class="submit__time" aria-hidden="true"></span>' : '');
     // Directly above the button, once there is an answer that may be changed.
-    const resubmitNote = `<p class="resubmit-note" id="resubmit-note" role="status" hidden>${html('question.resubmitNote')}</p>`;
+    const resubmitNote = `<p class="callout callout--resubmit resubmit-note" id="resubmit-note" role="status" hidden>${html('question.resubmitNote')}</p>`;
+    // A typed answer sits in a form, so that Enter sends it too.
+    const answerForm = (fields) => `
+        <form id="answer-form">
+          ${fields}
+          ${resubmitNote}
+          <button type="submit" class="btn btn--primary btn--full" id="submit-btn">${submitLabel}</button>
+        </form>
+      `;
 
     let inputHtml = '';
     if (question.type === 'multiple-choice') {
@@ -858,27 +843,17 @@ class QuizClient {
         <button class="btn btn--primary btn--full question__submit" id="submit-btn">${submitLabel}</button>
       `;
     } else if (question.type === 'estimation') {
-      inputHtml = `
-        <form id="answer-form">
-          <input type="number" id="answer" class="input" placeholder="${html('question.estimatePlaceholder')}" step="any" required>
-          ${resubmitNote}
-          <button type="submit" class="btn btn--primary btn--full" id="submit-btn">${submitLabel}</button>
-        </form>
-      `;
+      inputHtml = answerForm(`
+          <input type="number" id="answer" class="input" placeholder="${html('question.estimatePlaceholder')}" step="any" required>`);
     } else if (question.type === 'short-answer') {
       // A term, typed as the lecture spells it: autocorrect would "fix" it.
       // No maxlength attribute -- that counts the raw input, spaces included;
       // the limit is checked as the server measures it, below.
-      inputHtml = `
-        <form id="answer-form">
+      inputHtml = answerForm(`
           <input type="text" id="answer" class="input" placeholder="${html('question.termPlaceholder')}"
             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
             aria-describedby="answer-length" required>
-          <p class="answer-length" id="answer-length" aria-live="polite"></p>
-          ${resubmitNote}
-          <button type="submit" class="btn btn--primary btn--full" id="submit-btn">${submitLabel}</button>
-        </form>
-      `;
+          <p class="answer-length" id="answer-length" aria-live="polite"></p>`);
     } else if (question.type === 'ordering') {
       // The items arrive shuffled; data-index is their place in that list,
       // which is what the server expects back. See sortable-list.js.
@@ -903,7 +878,7 @@ class QuizClient {
       `;
     }
 
-    markup.render(content, `
+    markup.render(this.content, `
       <div class="question">
         <div class="question__text" id="question-text" ${markup.slot(question.text)}></div>
         ${inputHtml}
@@ -983,7 +958,7 @@ class QuizClient {
       submitBtn.disabled = !changed || answer === null || blocked();
     };
 
-    const send = () => {
+    const submit = () => {
       const answer = readAnswer();
       if (answer === null || blocked()) return;
       const submission = this.submission;
@@ -1010,7 +985,6 @@ class QuizClient {
       // An empty selection is an answer too ("I don't know"), as before.
       readAnswer = () => Array.from(selected).sort((a, b) => a - b);
       setAnswer = (answer) => {
-        if (!Array.isArray(answer)) return;
         selected.clear();
         for (const btn of optionEls) {
           const idx = parseInt(btn.dataset.index);
@@ -1019,7 +993,6 @@ class QuizClient {
           btn.classList.toggle('option--selected', on);
         }
       };
-      submitBtn.addEventListener('click', send);
     } else if (question.type === 'estimation') {
       const input = pageElement('answer');
       readAnswer = () => {
@@ -1027,18 +1000,14 @@ class QuizClient {
         return Number.isFinite(answer) ? answer : null;
       };
       setAnswer = (answer) => {
-        if (typeof answer === 'number' && Number.isFinite(answer)) input.value = String(answer);
+        input.value = String(answer);
       };
       input.addEventListener('input', refresh);
-      pageElement('answer-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        send();
-      });
     } else if (question.type === 'ordering') {
       const status = pageElement('ordering-status');
       const sortable = attachSortable(pageElement('ordering'), {
         onMove: (item, position, total) => {
-          const text = (item.querySelector('.ordering__content')?.textContent || '').replace(/\s+/g, ' ').trim();
+          const text = item.querySelector('.ordering__content').textContent.replace(/\s+/g, ' ').trim();
           status.textContent = t('question.movedTo', {
             item: text.length > 60 ? `${text.slice(0, 59)}…` : text,
             position: position + 1,
@@ -1049,17 +1018,15 @@ class QuizClient {
       });
       readAnswer = () => sortable.order();
       setAnswer = (answer) => sortable.setOrder(answer);
-      submitBtn.addEventListener('click', send);
     } else if (question.type === 'short-answer') {
       const input = pageElement('answer');
       const hint = pageElement('answer-length');
       const expected = expectedLengthText(question.answerLength);
-      const maxLength = Number.isInteger(question.maxLength) && question.maxLength > 0 ? question.maxLength : null;
 
       // measuredLength() is the server's own measure (see short-answer.js),
       // so an answer this page lets through is never refused for its length.
       const fits = () => {
-        const tooLong = maxLength !== null && measuredLength(input.value) > maxLength;
+        const tooLong = measuredLength(input.value) > question.maxLength;
         hint.textContent = tooLong ? t('question.answerTooLong') : expected;
         hint.classList.toggle('answer-length--exceeded', tooLong);
         return !tooLong;
@@ -1073,7 +1040,6 @@ class QuizClient {
         return answer === '' ? null : answer;
       };
       setAnswer = (answer) => {
-        if (typeof answer !== 'string') return;
         input.value = answer;
         fits();
       };
@@ -1081,10 +1047,18 @@ class QuizClient {
         fits();
         refresh();
       });
-      pageElement('answer-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        send();
+    }
+
+    // The button's own form, not a lookup by id: the question's markup above
+    // it may carry any id, "answer-form" included.
+    const form = submitBtn.form;
+    if (form) {
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        submit();
       });
+    } else {
+      submitBtn.addEventListener('click', submit);
     }
 
     this.questionView = {
@@ -1093,7 +1067,7 @@ class QuizClient {
       setAnswer
     };
 
-    if (submitted !== undefined && submitted !== null) {
+    if (submitted !== undefined) {
       setAnswer(submitted);
       this.submission = { answer: submitted, confirmed: true, replaced: false };
     }
@@ -1111,12 +1085,10 @@ class QuizClient {
    * @param {number} top How many leaderboard entries to list.
    */
   renderStandings(msg, top) {
-    if (!Array.isArray(msg.leaderboard)) {
-      const standing = msg.standing || {};
-      const score = Number(standing.score) || 0;
-      const rank = Number(standing.rank);
-      const total = Number(standing.of);
-      const line = Number.isInteger(rank) && rank > 0 && Number.isInteger(total)
+    if (msg.standing) {
+      // `rank` only in 'rank-only', and null for somebody not on the board.
+      const { score, rank, of: total } = msg.standing;
+      const line = rank
         ? html('results.rankOfAndScore', { rank, total, score })
         : html('results.score', { score });
       return `<div class="my-stats">${line}</div>`;
@@ -1129,20 +1101,19 @@ class QuizClient {
     const listHtml = leaderboard.slice(0, top).map((entry, i) => `
       <div class="leaderboard__item ${entry.id === this.participantId ? 'leaderboard__item--highlight' : ''}">
         <span class="leaderboard__rank">${i + 1}</span>
-        <span class="leaderboard__name">${this.escapeHtml(entry.name)}</span>
+        <span class="leaderboard__name">${escapeHtml(entry.name)}</span>
         <span class="leaderboard__score">${entry.score}</span>
       </div>
     `).join('');
 
     return `
-        <div class="my-stats">${html('results.rankAndScore', { rank: myRank, score: myEntry ? Number(myEntry.score) : 0 })}</div>
+        <div class="my-stats">${html('results.rankAndScore', { rank: myRank, score: myEntry ? myEntry.score : 0 })}</div>
         <div class="leaderboard">${listHtml}</div>`;
   }
 
   renderResults(msg) {
-    const content = pageElement('content');
     const markup = quizMarkupSlots();
-    markup.render(content, `
+    markup.render(this.content, `
       <div class="results">
         <div class="question__counter">${html('results.counter', { number: msg.questionIndex + 1 })}</div>
         ${this.renderFeedback(msg.feedback, markup)}
@@ -1161,24 +1132,26 @@ class QuizClient {
    * `markup` (see quiz-markup.js); everything else is escaped or numeric.
    */
   renderFeedback(feedback, markup) {
-    if (!feedback || !feedback.question) return '';
-    const question = feedback.question;
-    const expected = feedback.expected && typeof feedback.expected === 'object' ? feedback.expected : null;
+    // `answer` is null and `expected` absent where there is none.
+    const { question, expected } = feedback;
     let detailHtml = '';
     let expectedHtml = '';
     let verdict = t('feedback.notAnswered');
     let verdictClass = 'feedback__verdict--none';
+    // Right or wrong; an estimation is judged by how close it came, below.
+    if (feedback.answered && question.type !== 'estimation') {
+      verdict = t(feedback.isCorrect ? 'feedback.correct' : 'feedback.wrong');
+      verdictClass = feedback.isCorrect ? 'feedback__verdict--correct' : 'feedback__verdict--wrong';
+    }
 
     if (question.type === 'multiple-choice') {
-      const chosen = new Set(Array.isArray(feedback.answer) ? feedback.answer : []);
+      const chosen = new Set(feedback.answer);
       // Marked in words as well as by the border: colour alone would not say
       // it to everybody.
-      const correct = expected && Array.isArray(expected.correctIndices)
-        ? new Set(expected.correctIndices)
-        : null;
+      const correct = expected ? new Set(expected.correctIndices) : null;
       detailHtml = `
         <div class="options feedback__options">
-          ${(question.options || []).map((opt, i) => `
+          ${question.options.map((opt, i) => `
             <div class="option feedback__option ${chosen.has(i) ? 'option--selected' : ''} ${correct?.has(i) ? 'feedback__option--expected' : ''}"><div ${markup.slot(opt)}></div>${
               correct?.has(i) ? `<span class="feedback__expected-tag">${html('feedback.expectedOption')}</span>` : ''
             }</div>
@@ -1188,23 +1161,18 @@ class QuizClient {
       if (correct && correct.size === 0) {
         expectedHtml = `<div class="feedback__expected">${html('feedback.expectedNoOption')}</div>`;
       }
-      if (feedback.answered) {
-        verdict = t(feedback.isCorrect ? 'feedback.correct' : 'feedback.wrong');
-        verdictClass = feedback.isCorrect ? 'feedback__verdict--correct' : 'feedback__verdict--wrong';
-      }
     } else if (question.type === 'estimation') {
       if (feedback.answered) {
-        const answer = Number(feedback.answer);
         detailHtml = `
           <div class="feedback__estimate">${html('feedback.yourAnswer')} <strong>${
-            Number.isFinite(answer) ? i18n.formatNumber(answer) : '-'
+            i18n.formatNumber(feedback.answer)
           }</strong></div>
         `;
       }
-      if (expected && Number.isFinite(Number(expected.correctAnswer))) {
+      if (expected) {
         expectedHtml = `
           <div class="feedback__expected">${html('feedback.expectedAnswer')} <strong>${
-            i18n.formatNumber(Number(expected.correctAnswer))
+            i18n.formatNumber(expected.correctAnswer)
           }</strong></div>
         `;
       }
@@ -1212,19 +1180,17 @@ class QuizClient {
         // Scored by how far off it is, in bands -- the author's, or in a
         // practice game the defaults (see Room.estimationBandsFor()). The
         // verdict names the band, never the distance or the direction.
-        const points = Number(feedback.points) || 0;
-        const within = Number(feedback.band);
-        const inBand = feedback.band !== null && Number.isFinite(within);
-        const widest = Number(feedback.widestBand);
+        const { band, points, bestBand, widestBand } = feedback;
+        const inBand = band !== null;
         verdict = inBand
-          ? t('feedback.bandPoints', { band: t('feedback.bandWithin', { percent: within }), count: points })
-          : t('feedback.bandMissed', { percent: Number.isFinite(widest) ? widest : '-' });
-        verdictClass = inBand && feedback.bestBand === true ? 'feedback__verdict--correct'
+          ? t('feedback.bandPoints', { band: t('feedback.bandWithin', { percent: band }), count: points })
+          : t('feedback.bandMissed', { percent: widestBand });
+        verdictClass = inBand && bestBand ? 'feedback__verdict--correct'
           : inBand && points > 0 ? 'feedback__verdict--partial' : 'feedback__verdict--wrong';
       } else if (feedback.answered) {
-        const rank = Number(feedback.rank);
-        const count = Number(feedback.answerCount);
-        if (Number.isInteger(rank) && rank > 0 && Number.isInteger(count)) {
+        // No rank when the quiz's correct answer is unusable.
+        const { rank, answerCount: count } = feedback;
+        if (rank !== null) {
           if (count === 1) verdict = t('feedback.onlyEstimate');
           else if (rank === 1) verdict = t('feedback.closest', { count });
           else verdict = t('feedback.rank', { rank, count });
@@ -1240,69 +1206,38 @@ class QuizClient {
       // shown and the answer as positions in that list. The correct order
       // comes with it only in a quiz that shows correct answers (`expected`);
       // otherwise it is the presenter's to reveal.
-      const options = Array.isArray(question.options) ? question.options : [];
-      const order = Array.isArray(feedback.answer)
-        ? feedback.answer.filter((i) => Number.isInteger(i) && i >= 0 && i < options.length)
-        : [];
-      if (feedback.answered && order.length > 0) {
+      if (feedback.answered) {
         detailHtml = `
           <div class="feedback__answer">${html('feedback.yourOrder')}</div>
-          <ol class="ordering ordering--feedback" role="list">
-            ${order.map((i) => `
-              <li class="ordering__item">
-                <span class="ordering__number" aria-hidden="true"></span>
-                <div class="ordering__content" ${markup.slot(options[i])}></div>
-              </li>
-            `).join('')}
-          </ol>
+          ${orderingListHtml(feedback.answer, question.options, markup)}
         `;
       }
-      if (feedback.answered) {
-        verdict = t(feedback.isCorrect ? 'feedback.correct' : 'feedback.wrong');
-        verdictClass = feedback.isCorrect ? 'feedback__verdict--correct' : 'feedback__verdict--wrong';
-      }
       // Not under an order that is already the correct one.
-      const correctOrder = expected && Array.isArray(expected.order)
-        ? expected.order.filter((i) => Number.isInteger(i) && i >= 0 && i < options.length)
-        : [];
-      if (correctOrder.length > 0 && !(feedback.answered && feedback.isCorrect)) {
+      if (expected && !feedback.isCorrect) {
         expectedHtml = `
           <div class="feedback__expected">${html('feedback.expectedOrder')}</div>
-          <ol class="ordering ordering--feedback ordering--expected" role="list">
-            ${correctOrder.map((i) => `
-              <li class="ordering__item">
-                <span class="ordering__number" aria-hidden="true"></span>
-                <div class="ordering__content" ${markup.slot(options[i])}></div>
-              </li>
-            `).join('')}
-          </ol>
+          ${orderingListHtml(expected.order, question.options, markup, 'ordering--expected')}
         `;
       }
     } else if (question.type === 'short-answer') {
       // The participant's own text: escaped, like every other participant
       // input on this page.
-      if (feedback.answered && typeof feedback.answer === 'string') {
-        detailHtml = `
-          <div class="feedback__answer">${html('feedback.yourAnswer')} <strong>${this.escapeHtml(feedback.answer)}</strong></div>
-        `;
-      }
       if (feedback.answered) {
-        verdict = t(feedback.isCorrect ? 'feedback.correct' : 'feedback.wrong');
-        verdictClass = feedback.isCorrect ? 'feedback__verdict--correct' : 'feedback__verdict--wrong';
+        detailHtml = `
+          <div class="feedback__answer">${html('feedback.yourAnswer')} <strong>${escapeHtml(feedback.answer)}</strong></div>
+        `;
       }
       // The presenter counted it as right after all; the results arrive
       // again, and without this the verdict would just flip.
-      if (feedback.answered && feedback.isCorrect && feedback.acceptedByPresenter === true) {
+      if (feedback.acceptedByPresenter) {
         verdict = t('feedback.acceptedByPresenter');
       }
       // The author's accepted answers, written out by the server; plain text.
-      const accepted = expected && Array.isArray(expected.acceptedAnswers)
-        ? expected.acceptedAnswers.filter((a) => typeof a === 'string' && a !== '')
-        : [];
-      if (accepted.length > 0) {
+      if (expected) {
+        const accepted = expected.acceptedAnswers;
         expectedHtml = `
           <div class="feedback__expected">${html('feedback.expectedAccepted', { count: accepted.length })} ${
-            accepted.map((a) => `<strong>${this.escapeHtml(a)}</strong>`).join(' · ')
+            accepted.map((a) => `<strong>${escapeHtml(a)}</strong>`).join(' · ')
           }</div>
         `;
       }
@@ -1312,7 +1247,7 @@ class QuizClient {
       <div class="feedback">
         <div class="question__text feedback__question" ${markup.slot(question.text)}></div>
         ${detailHtml}
-        <div class="feedback__verdict ${verdictClass}">${this.escapeHtml(verdict)}</div>
+        <div class="feedback__verdict ${verdictClass}">${escapeHtml(verdict)}</div>
         ${expectedHtml}
       </div>
     `;
@@ -1324,18 +1259,15 @@ class QuizClient {
    * cut short. No leaderboard; there is nobody else on it.
    */
   renderPracticeResults(msg) {
-    const content = pageElement('content');
-    const myEntry = (msg.leaderboard || []).find(e => e.id === this.participantId);
-    const counter = Number.isInteger(this.totalQuestions)
-      ? html('results.counterOfTotal', { number: msg.questionIndex + 1, total: this.totalQuestions })
-      : html('results.counter', { number: msg.questionIndex + 1 });
+    const myEntry = msg.leaderboard.find(e => e.id === this.participantId);
+    const counter = html('results.counterOfTotal', { number: msg.questionIndex + 1, total: msg.totalQuestions });
 
     const markup = quizMarkupSlots();
-    markup.render(content, `
+    markup.render(this.content, `
       <div class="results">
         <div class="question__counter">${counter}</div>
         ${this.renderFeedback(msg.feedback, markup)}
-        <div class="my-stats">${html('results.score', { score: myEntry ? Number(myEntry.score) : 0 })}</div>
+        <div class="my-stats">${html('results.score', { score: myEntry ? myEntry.score : 0 })}</div>
         <p class="practice-countdown" id="practice-countdown" aria-live="off"></p>
         <button type="button" class="btn btn--primary btn--full" id="practice-next-btn"></button>
       </div>
@@ -1344,15 +1276,13 @@ class QuizClient {
     const button = pageElement('practice-next-btn');
     button.textContent = t(msg.waiting ? 'practice.nextQuestion' : 'practice.showFinalScore');
     button.addEventListener('click', () => {
-      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
-      button.disabled = true;
-      this.ws.send(JSON.stringify({ type: 'practice_next' }));
+      if (send(this.ws, { type: 'practice_next' })) button.disabled = true;
     });
 
+    // No countdown while the game waits for its student to come back.
+    if (msg.advanceInMs === null) return;
     const countdown = pageElement('practice-countdown');
-    const remainingMs = Number(msg.advanceInMs);
-    if (!Number.isFinite(remainingMs)) return;
-    const deadline = Date.now() + remainingMs;
+    const deadline = Date.now() + msg.advanceInMs;
     const label = msg.waiting ? 'practice.nextQuestionIn' : 'practice.finalScoreIn';
     const tick = () => {
       // The next render replaces this element; the interval goes with it.
@@ -1369,13 +1299,9 @@ class QuizClient {
 
   /** The end of a practice game: the tally, and where to go next. */
   renderPracticeFinal(summary) {
-    const content = pageElement('content');
-    const score = Number(summary?.score) || 0;
-    const maxScore = Number(summary?.maxScore) || 0;
-    const correct = Number(summary?.correct) || 0;
-    const total = Number(summary?.total) || 0;
+    const { score, maxScore, correct, total } = summary;
 
-    content.innerHTML = `
+    this.content.innerHTML = `
       <div class="results">
         <h2>${html('results.finalHeading')}</h2>
         <div class="practice-summary__score">${i18n.formatNumber(score)} <span>${html('practice.ofPoints', { count: maxScore })}</span></div>
@@ -1391,12 +1317,11 @@ class QuizClient {
    * fresh start where that makes sense, and the list in any case.
    */
   renderPracticeProblem(message, offerRestart) {
-    const content = pageElement('content');
-    content.innerHTML = `
+    this.content.innerHTML = `
       <div class="error"></div>
       <div class="practice-actions" id="practice-actions"></div>
     `;
-    content.querySelector('.error').textContent = message;
+    this.content.querySelector('.error').textContent = message;
     this.appendPracticeActions(pageElement('practice-actions'), offerRestart);
   }
 
@@ -1408,24 +1333,19 @@ class QuizClient {
     if (offerRestart && this.practiceQuizId) {
       const again = document.createElement('a');
       again.className = 'btn btn--primary btn--full';
-      again.href = `${window.location.pathname}?${new URLSearchParams({
-        practice: this.practiceQuizId,
-        ...i18n.langParam()
-      })}`;
+      again.href = i18n.pageUrl(window.location.pathname, { practice: this.practiceQuizId });
       again.textContent = t('practice.playAgain');
       container.append(again);
     }
     const list = document.createElement('a');
     list.className = 'btn btn--secondary btn--full';
-    const langQuery = new URLSearchParams(i18n.langParam()).toString();
-    list.href = langQuery ? `${PRACTICE_LIST_URL}?${langQuery}` : PRACTICE_LIST_URL;
+    list.href = i18n.pageUrl(PRACTICE_LIST_URL);
     list.textContent = t('practice.allQuizzes');
     container.append(list);
   }
 
   renderFinalResults(msg) {
-    const content = pageElement('content');
-    content.innerHTML = `
+    this.content.innerHTML = `
       <div class="results">
         <h2>${html('results.finalHeading')}</h2>
         ${this.renderStandings(msg, 10)}
@@ -1440,41 +1360,23 @@ class QuizClient {
    * button saying "Sending…" until the server confirms (see answer_accepted).
    */
   submitAnswer(answer) {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({
-        type: 'submit_answer',
-        answer: answer
-      }));
+    if (send(this.ws, { type: 'submit_answer', answer })) {
       // Provisional: a socket can look open and already be dead. If the
       // answer never arrived, the rejoin's `alreadyAnswered: false` says so
       // and the question is offered again; a changed answer that never
       // arrived shows up as a `yourAnswer` other than the one sent.
       this.answerSubmitted = true;
       this.submission = { answer, confirmed: false, replaced: this.submission !== null };
-      this.questionView?.refresh();
+      this.questionView.refresh();
     }
   }
 
   showError(message) {
-    pageElement('content').innerHTML = `
-      <div class="error">${this.escapeHtml(message)}</div>
+    this.content.innerHTML = `
+      <div class="error">${escapeHtml(message)}</div>
     `;
   }
-
-  escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  }
 }
 
-// Initialize when DOM is ready
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => {
-    const client = new QuizClient();
-    client.init();
-  });
-} else {
-  const client = new QuizClient();
-  client.init();
-}
+// A module runs once the page has been parsed.
+new QuizClient().init();

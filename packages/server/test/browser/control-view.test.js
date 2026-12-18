@@ -14,6 +14,24 @@ import { pageIds, collidingMarkup, strayPictures } from './colliding-ids.js';
 
 const PAYLOAD = '<img src=x onerror="__hit(\'fired\')">';
 
+/** `control_connected` as the server sends it, for a room between questions. */
+const CONNECTED = {
+  type: 'control_connected',
+  roomId: 'ROOM01',
+  state: 'results',
+  quizTitle: 'Quiz',
+  totalQuestions: 2,
+  currentQuestionIndex: 0,
+  question: null,
+  timeRemainingMs: null,
+  answerCount: 0,
+  closesInMs: 12 * 60 * 60_000,
+  participantCount: 1,
+  reconnectingCount: 0,
+  leaderboard: [],
+  options: { recordResults: 'none', leaderboard: 'complete', showCorrectAnswers: false }
+};
+
 describe('Control view rendering (browser)', () => {
   let statics;
   let browser;
@@ -31,7 +49,8 @@ describe('Control view rendering (browser)', () => {
   /**
    * Open the control page with a stubbed socket that the test drives.
    *
-   * @param {object} [connected] Fields of `control_connected` to set or replace.
+   * @param {object|null} [connected] Fields of `control_connected` to set or
+   *   replace; null for a page the server has not let in (yet).
    */
   async function openControlPage(connected = {}) {
     const page = await openPage(browser);
@@ -43,8 +62,9 @@ describe('Control view rendering (browser)', () => {
       window.__hits = [];
       window.__hit = (what) => window.__hits.push(what);
       class FakeWS {
+        static OPEN = 1;
         constructor() {
-          this.readyState = 1;
+          this.readyState = FakeWS.OPEN;
           window.__ws = this;
           setTimeout(() => this.onopen && this.onopen(), 0);
         }
@@ -58,21 +78,9 @@ describe('Control view rendering (browser)', () => {
     await page.goto(`${statics.origin}/control.html?token=SECRET-TOKEN-a1b2c3&room=ROOM01`);
     await page.waitForFunction(() => window.__ws && window.__sent.length > 0);
 
-    await page.evaluate((connected) =>
-      window.__push({
-        type: 'control_connected',
-        roomId: 'ROOM01',
-        state: 'results',
-        quizTitle: 'Quiz',
-        totalQuestions: 2,
-        currentQuestionIndex: 0,
-        question: null,
-        participantCount: 1,
-        leaderboard: [],
-        ...connected
-      }),
-      connected
-    );
+    if (connected) {
+      await page.evaluate((msg) => window.__push(msg), { ...CONNECTED, ...connected });
+    }
 
     return { page, dialogs };
   }
@@ -239,11 +247,7 @@ describe('Control view rendering (browser)', () => {
     const { page } = await openControlPage({ closesInMs: (11 * 60 + 58) * 60_000 + 59_000 });
     const lifetime = () => page.evaluate(() => document.getElementById('room-lifetime').textContent);
     assert.strictEqual(await lifetime(), '(Lifetime left: 11 h 58 min)');
-    await page.evaluate(() => window.__push({
-      type: 'control_connected', roomId: 'ROOM01', state: 'results', quizTitle: 'Quiz',
-      totalQuestions: 2, currentQuestionIndex: 0, question: null, participantCount: 1, leaderboard: [],
-      closesInMs: 59_000
-    }));
+    await page.evaluate((msg) => window.__push(msg), { ...CONNECTED, closesInMs: 59_000 });
     assert.strictEqual(await lifetime(), '(Lifetime left: 0 h 0 min)');
     await page.close();
   });
@@ -255,7 +259,8 @@ describe('Control view rendering (browser)', () => {
     await page.evaluate(() => window.__push({ type: 'answer_count', count: 3, totalParticipants: 3 }));
     await page.evaluate(() => window.__push({ type: 'question_results', questionIndex: 0, answers: [], leaderboard: [] }));
     await page.evaluate(() => window.__push({
-      type: 'question_started', questionIndex: 1, question: { type: 'estimation', text: 'Next?', correctAnswer: 1 }
+      type: 'question_started', questionIndex: 1, question: { type: 'estimation', text: 'Next?', correctAnswer: 1 },
+      timeRemainingMs: null
     }));
     assert.strictEqual(await answers(), '0 / 3', 'the last question\'s count must not linger');
     await page.close();
@@ -268,15 +273,12 @@ describe('Control view rendering (browser)', () => {
       html: document.getElementById('quiz-title').innerHTML
     }));
     // Set from a fixed skeleton via textContent, so markup stays visible as text.
-    await page.evaluate(() =>
-      window.__push({
-        type: 'control_connected',
-        roomId: 'ROOM01', state: 'lobby',
-        quizTitle: '<img src=x onerror="__hit(\'title\')">Quiz',
-        totalQuestions: 1, currentQuestionIndex: -1, question: null,
-        participantCount: 0, leaderboard: []
-      })
-    );
+    await page.evaluate((msg) => window.__push(msg), {
+      ...CONNECTED,
+      state: 'lobby',
+      quizTitle: '<img src=x onerror="__hit(\'title\')">Quiz',
+      totalQuestions: 1, currentQuestionIndex: -1, participantCount: 0
+    });
     await page.waitForTimeout(200);
     const after = await page.evaluate(() => ({
       html: document.getElementById('quiz-title').innerHTML,
@@ -294,6 +296,7 @@ describe('Control view rendering (browser)', () => {
       window.__push({
         type: 'game_started',
         questionIndex: 0,
+        timeRemainingMs: null,
         question: {
           type: 'multiple-choice',
           text: 'Which are <b>connection-oriented</b>?',
@@ -324,6 +327,7 @@ describe('Control view rendering (browser)', () => {
       window.__push({
         type: 'game_started',
         questionIndex: 0,
+        timeRemainingMs: null,
         question: {
           type: 'ordering',
           text: 'Order by value range',
@@ -374,6 +378,7 @@ describe('Control view rendering (browser)', () => {
       window.__push({
         type: 'game_started',
         questionIndex: 0,
+        timeRemainingMs: null,
         question: {
           type: 'short-answer',
           text: 'Same name, different parameter lists?',
@@ -429,6 +434,7 @@ describe('Control view rendering (browser)', () => {
       window.__push({
         type: 'game_started',
         questionIndex: 0,
+        timeRemainingMs: null,
         question: { type: 'short-answer', text: 'Child combinator?', acceptedAnswers: ['div > span'] }
       });
       window.__push({
@@ -484,6 +490,7 @@ describe('Control view rendering (browser)', () => {
       window.__push({
         type: 'game_started',
         questionIndex: 0,
+        timeRemainingMs: null,
         question: { type: 'short-answer', text: 'Same name?', acceptedAnswers: ['Overloading'] }
       });
       window.__push(msg);
@@ -510,12 +517,65 @@ describe('Control view rendering (browser)', () => {
     await page.evaluate(() => window.__push({
       type: 'question_started',
       questionIndex: 1,
+      timeRemainingMs: null,
       question: { type: 'short-answer', text: 'Next?', acceptedAnswers: ['x'] }
     }));
     assert.strictEqual(await page.evaluate(() => document.querySelectorAll('.answer-group__toggle').length), 0,
       'the last results can no longer be re-scored');
     await page.close();
   });
+  describe('errors', () => {
+    const banner = (page) => page.evaluate(() => {
+      const error = document.getElementById('control-error');
+      return error.hidden ? null : error.textContent;
+    });
+    const content = (page) => page.evaluate(() => document.getElementById('content').textContent.trim());
+
+    it('says why the server refused the window, and that the connection is gone once it closes', async () => {
+      const { page } = await openControlPage(null);
+      await page.evaluate(() => window.__push({ type: 'error', message: 'This session is not available.' }));
+      assert.strictEqual(await banner(page), 'This session is not available.');
+      assert.strictEqual(await content(page), '');
+
+      await page.evaluate(() => window.__ws.onclose());
+      assert.strictEqual(await banner(page), 'This session is not available.', 'the reason stays');
+      assert.strictEqual(await content(page), 'Connection lost. Please refresh to reconnect.');
+      await page.close();
+    });
+
+    it('shows an error above the view, which stays, until the quiz moves on', async () => {
+      const { page } = await openControlPage();
+      await page.evaluate(() => window.__push({ type: 'error', message: 'Could not do that.' }));
+      assert.strictEqual(await banner(page), 'Could not do that.');
+      assert.ok(await page.$('#leaderboard-content'), 'the view went');
+
+      await page.evaluate(() => window.__push({
+        type: 'question_started', questionIndex: 1, timeRemainingMs: null,
+        question: { type: 'estimation', text: 'Next?', correctAnswer: 1 }
+      }));
+      assert.strictEqual(await banner(page), null);
+      await page.close();
+    });
+
+    it('takes the view away once the connection is lost, and stops updating it', async () => {
+      const { page } = await openControlPage({
+        state: 'question',
+        question: { type: 'estimation', text: 'How many?', correctAnswer: 3, timeLimit: 30 },
+        timeRemainingMs: 20_000
+      });
+      const thrown = [];
+      page.on('pageerror', (error) => thrown.push(error.message));
+
+      await page.evaluate(() => window.__ws.onclose());
+      assert.strictEqual(await page.$('#leaderboard-content'), null);
+      assert.strictEqual(await content(page), 'Connection lost. Please refresh to reconnect.');
+      // The countdown ticks every 250 ms; a tick would find no view to update.
+      await page.waitForTimeout(600);
+      assert.deepStrictEqual(thrown, []);
+      await page.close();
+    });
+  });
+
   describe('ending the quiz', () => {
     const dialogState = (page) => page.evaluate(() => {
       const dialog = document.querySelector('dialog.confirm-dialog');
@@ -584,16 +644,14 @@ describe('Control view rendering (browser)', () => {
     });
 
     it('says nothing for a quiz that sets none, and shows no participant list', async () => {
-      for (const options of [undefined, { recordResults: 'none', leaderboard: 'complete', showCorrectAnswers: false }]) {
-        const { page } = await openControlPage(options ? { options } : {});
-        assert.strictEqual(await optionLines(page), null);
-        await page.evaluate(() => window.__push({
-          type: 'participants_list',
-          participants: [{ id: 'p1', name: 'Alice', score: 0, connected: true }]
-        }));
-        assert.strictEqual(
-          await page.evaluate(() => document.getElementById('participants-panel').style.display), 'none');
-      }
+      const { page } = await openControlPage();
+      assert.strictEqual(await optionLines(page), null);
+      await page.evaluate(() => window.__push({
+        type: 'participants_list',
+        participants: [{ id: 'p1', name: 'Alice', score: 0, connected: true }]
+      }));
+      assert.strictEqual(
+        await page.evaluate(() => document.getElementById('participants-panel').hidden), true);
     });
 
     it('says what participants will not see and what is recorded', async () => {

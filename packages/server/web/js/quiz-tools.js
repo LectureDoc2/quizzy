@@ -40,21 +40,13 @@ import { encryptQuiz, PBKDF2_ITERATIONS } from '../../src/quiz-encryption.js';
 import { parseJson, formatJsonError } from '../../src/json-location.js';
 import { ALIASES, PLAIN_LANGUAGES, encodeCodeBlock, decodeCodeBlock } from '../../src/code-fence.js';
 import { encodeText, decodeText, adviseOnText } from '../../src/formula-escape.js';
-
-const $ = (id) => document.getElementById(id);
-
-/** Every message on this page is built from text nodes; see renderMessage. */
-const el = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
+import { $, el, copyText, download } from './dom.js';
 
 /**
- * Quiz files are untrusted input -- a title is lecturer-authored markup and the
- * validator quotes offending values back verbatim -- so nothing on this page
- * ever reaches innerHTML. The messages also carry the command line tool's
+ * Every message on this page is built from text nodes. Quiz files are
+ * untrusted input -- a title is lecturer-authored markup and the validator
+ * quotes offending values back verbatim -- so nothing on this page ever
+ * reaches innerHTML. The messages also carry the command line tool's
  * newlines and indentation, which `white-space: pre` in documentation.css keeps.
  */
 function renderMessage(parent, kind, text) {
@@ -63,7 +55,23 @@ function renderMessage(parent, kind, text) {
 
 /* ------------------------------------------------------------------ helpers */
 
-const readAsText = (file) => file.text();
+const COPY_THE_SELECTION = 'The browser refused clipboard access — press Ctrl+C / ⌘C to copy the selection.';
+
+/**
+ * Copy `text`, and say in `output` whether that worked; `refusal` says what
+ * to do instead. False if the browser refused.
+ */
+async function copyAndSay(text, output, refusal) {
+  const copied = await copyText(text);
+  renderMessage(output, copied ? 'ok' : 'warning', copied ? 'Copied.' : refusal);
+  return copied;
+}
+
+/** Why the lower box of the code or the formula tool cannot be read back. */
+function notAsAQuizFileWrites(...mistakes) {
+  return 'This is not text as a quiz file writes it. Look for\n' +
+    mistakes.map((mistake) => `  - ${mistake}`).join(',\n') + '.';
+}
 
 /** `analysis-quiz.de.json` -> `analysis-quiz.de.encrypted.txt`, as in quizzes/. */
 function encryptedName(fileName) {
@@ -100,17 +108,6 @@ function inspect(text) {
   };
 }
 
-/** A generated file reaches the disk the only way a static page can: a click. */
-function download(fileName, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  // Revoking immediately is safe: the click has already started the download.
-  URL.revokeObjectURL(url);
-}
-
 /* ----------------------------------------------------------------- validate */
 
 async function runValidation() {
@@ -125,7 +122,7 @@ async function runValidation() {
 
   for (const file of files) {
     const result = el('div', 'result');
-    const { errors, warnings, summary } = inspect(await readAsText(file));
+    const { errors, warnings, summary } = inspect(await file.text());
 
     // The three verdicts, and the three markers, of tools/validate-quiz.js.
     if (errors.length > 0) {
@@ -169,7 +166,7 @@ async function runEncryption() {
     return;
   }
 
-  const text = await readAsText(file);
+  const text = await file.text();
   const { errors, warnings, summary } = inspect(text);
 
   /* Errors block: an unusable quiz encrypted into an opaque blob is a problem
@@ -224,15 +221,10 @@ function runSecretGeneration() {
 }
 
 async function copySecret() {
-  const output = $('secret-output');
-  output.replaceChildren();
-  try {
-    await navigator.clipboard.writeText($('secret-value').textContent);
-    renderMessage(output, 'ok', 'Copied.');
-  } catch {
-    // Clipboard access can be refused; the value is on screen either way.
-    renderMessage(output, 'warning', 'The browser refused clipboard access — select the value and copy it.');
-  }
+  $('secret-output').replaceChildren();
+  // The value is on screen either way.
+  await copyAndSay($('secret-value').textContent, $('secret-output'),
+    'The browser refused clipboard access — select the value and copy it.');
 }
 
 /* -------------------------------------------------------------------- code */
@@ -284,14 +276,11 @@ function decodeEncoded() {
   try {
     decoded = decodeCodeBlock(encoded);
   } catch {
-    renderMessage(
-      output,
-      'error',
-      'This is not text as a quiz file writes it. Look for\n' +
-        '  - a double quote without a backslash before it (write \\"),\n' +
-        '  - a single backslash (write \\\\, or \\n for a line break),\n' +
-        '  - a real line break (write \\n).',
-    );
+    renderMessage(output, 'error', notAsAQuizFileWrites(
+      'a double quote without a backslash before it (write \\")',
+      'a single backslash (write \\\\, or \\n for a line break)',
+      'a real line break (write \\n)',
+    ));
     return;
   }
 
@@ -308,14 +297,9 @@ function decodeEncoded() {
 }
 
 async function copyEncoded() {
-  const output = $('code-output');
-  output.replaceChildren();
-  try {
-    await navigator.clipboard.writeText($('code-encoded').value);
-    renderMessage(output, 'ok', 'Copied.');
-  } catch {
+  $('code-output').replaceChildren();
+  if (!(await copyAndSay($('code-encoded').value, $('code-output'), COPY_THE_SELECTION))) {
     $('code-encoded').select();
-    renderMessage(output, 'warning', 'The browser refused clipboard access — press Ctrl+C / ⌘C to copy the selection.');
   }
 }
 
@@ -366,13 +350,10 @@ function decodeFormulas() {
   try {
     decoded = decodeText(encoded);
   } catch {
-    renderMessage(
-      output,
-      'error',
-      'This is not text as a quiz file writes it. Look for\n' +
-        '  - a double quote without a backslash before it (write \\"),\n' +
-        '  - a real line break (write \\n).',
-    );
+    renderMessage(output, 'error', notAsAQuizFileWrites(
+      'a double quote without a backslash before it (write \\")',
+      'a real line break (write \\n)',
+    ));
     return;
   }
 
@@ -400,15 +381,10 @@ function fixFormulas() {
 }
 
 async function copyFormulas() {
-  const output = $('math-output');
   // Keep a warning about missing backslashes in view; replace only an earlier "Copied."
-  output.querySelectorAll('.message--ok').forEach((message) => message.remove());
-  try {
-    await navigator.clipboard.writeText($('math-encoded').value);
-    renderMessage(output, 'ok', 'Copied.');
-  } catch {
+  $('math-output').querySelectorAll('.message--ok').forEach((message) => message.remove());
+  if (!(await copyAndSay($('math-encoded').value, $('math-output'), COPY_THE_SELECTION))) {
     $('math-encoded').select();
-    renderMessage(output, 'warning', 'The browser refused clipboard access — press Ctrl+C / ⌘C to copy the selection.');
   }
 }
 

@@ -33,8 +33,9 @@ describe('Leaderboard layout (browser)', () => {
     await page.addInitScript(() => {
       window.__sent = [];
       class FakeWS {
+        static OPEN = 1;
         constructor() {
-          this.readyState = 1;
+          this.readyState = FakeWS.OPEN;
           window.__ws = this;
           setTimeout(() => this.onopen && this.onopen(), 0);
         }
@@ -56,8 +57,13 @@ describe('Leaderboard layout (browser)', () => {
         totalQuestions: 1,
         currentQuestionIndex: 0,
         question: null,
+        timeRemainingMs: null,
+        answerCount: 0,
+        closesInMs: 60 * 60_000,
         participantCount: 3,
-        leaderboard
+        reconnectingCount: 0,
+        leaderboard,
+        options: { recordResults: 'none', leaderboard: 'complete', showCorrectAnswers: false }
       }), LEADERBOARD
     );
     await page.waitForSelector('.leaderboard__item');

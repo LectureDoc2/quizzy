@@ -7,6 +7,7 @@
  * pass through the quiz sanitizer on their way here.
  */
 import { createI18n, detectLocale, translatePage } from './i18n.js';
+import { el } from './dom.js';
 
 /** This page's language: ?lang= if given, else the browser's; see i18n.js. */
 const i18n = createI18n(detectLocale(window.location.search, navigator.languages));
@@ -49,23 +50,16 @@ function groupByCategory(quizzes) {
   return Array.from(groups, ([category, list]) => ({ category, quizzes: list }));
 }
 
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
 function renderCard(quiz) {
-  const card = element('a', 'practice-card');
-  card.href = `${PLAY_URL}?${new URLSearchParams({ practice: quiz.id, ...i18n.langParam() })}`;
-  card.append(element('div', 'practice-card__title', quiz.title));
+  const card = el('a', 'practice-card');
+  card.href = i18n.pageUrl(PLAY_URL, { practice: quiz.id });
+  card.append(el('div', 'practice-card__title', quiz.title));
   if (quiz.description) {
-    card.append(element('div', 'practice-card__description', quiz.description));
+    card.append(el('div', 'practice-card__description', quiz.description));
   }
   const count = Number(quiz.questionCount) || 0;
-  card.append(element('div', 'practice-card__meta', t('practiceList.questionCount', { count })));
-  const item = element('li');
+  card.append(el('div', 'practice-card__meta', t('practiceList.questionCount', { count })));
+  const item = el('li');
   item.append(card);
   return item;
 }
@@ -76,15 +70,15 @@ function renderCard(quiz) {
  * get an overview of.
  */
 function renderGroup({ category, quizzes }, open) {
-  const details = element('details', 'practice-category');
+  const details = el('details', 'practice-category');
   details.open = open;
-  const summary = element('summary', 'practice-category__summary');
+  const summary = el('summary', 'practice-category__summary');
   summary.append(
-    element('span', 'practice-category__name',
+    el('span', 'practice-category__name',
       category === UNCATEGORISED ? t('practiceList.uncategorised') : category),
-    element('span', 'practice-category__count', t('practiceList.quizCount', { count: quizzes.length }))
+    el('span', 'practice-category__count', t('practiceList.quizCount', { count: quizzes.length }))
   );
-  const list = element('ul', 'practice-category__list');
+  const list = el('ul', 'practice-category__list');
   list.append(...quizzes.map(renderCard));
   details.append(summary, list);
   return details;
@@ -98,12 +92,12 @@ async function loadPracticeList() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     ({ quizzes } = await response.json());
   } catch {
-    container.replaceChildren(element('div', 'error', t('practiceList.loadFailed')));
+    container.replaceChildren(el('div', 'error', t('practiceList.loadFailed')));
     return;
   }
 
   if (!Array.isArray(quizzes) || quizzes.length === 0) {
-    container.replaceChildren(element('p', 'practice-empty', t('practiceList.empty')));
+    container.replaceChildren(el('p', 'practice-empty', t('practiceList.empty')));
     return;
   }
 

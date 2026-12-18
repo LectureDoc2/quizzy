@@ -49,8 +49,8 @@ Relevant because it changes what the cookie still has to solve.
   /64, see `client-address.js`).
 
 **What remains.** [openControlWindow](packages/ld-quiz/src/ld-quiz.js)
-adds `token` and `room` to the configured control URL and logs it to the
-browser console. The URL can appear in history and on the projector.
+adds `token` and `room` to the configured control URL. The URL can appear in
+browser history or on a shared screen.
 
 ## 3. Proposed change
 

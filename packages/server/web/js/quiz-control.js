@@ -1,25 +1,13 @@
 import { PROTOCOL_VERSION } from "../../../ld-quiz/src/protocol.js";
 import { groupAnswers } from "../../src/short-answer.js";
+import { el, copyText, download, send, socketUrl } from "./dom.js";
 import { fillQuizMarkup, pageElement } from "./quiz-markup.js";
 
-/**
- * Create an element. `text` is always assigned via textContent, so callers
- * cannot inject markup by accident.
- *
- * @param {string} tag
- * @param {string|null} className
- * @param {string|number|null} text
- */
-function el(tag, className = null, text = null) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== null && text !== undefined) node.textContent = String(text);
+/** A button that is not a form's submit button. */
+function button(className, label) {
+  const node = el("button", className, label);
+  node.type = "button";
   return node;
-}
-
-/** Replace all children of `parent` with `nodes`. */
-function replaceChildren(parent, ...nodes) {
-  parent.replaceChildren(...nodes);
 }
 
 /**
@@ -40,11 +28,9 @@ function confirmDialog({ title, text, confirmLabel, cancelLabel }) {
     const heading = el("h3", "confirm-dialog__title", title);
     heading.id = "confirm-dialog-title";
     const actions = el("div", "confirm-dialog__actions");
-    const cancel = el("button", "btn btn--secondary", cancelLabel);
-    cancel.type = "button";
+    const cancel = button("btn btn--secondary", cancelLabel);
     cancel.id = "confirm-dialog-cancel";
-    const confirm = el("button", "btn btn--danger", confirmLabel);
-    confirm.type = "button";
+    const confirm = button("btn btn--danger", confirmLabel);
     confirm.id = "confirm-dialog-confirm";
     actions.append(cancel, confirm);
     dialog.append(heading, el("p", "confirm-dialog__text", text), actions);
@@ -78,7 +64,6 @@ class QuizControl {
     this.ws = null;
     this.presenterToken = null;
     this.roomId = null;
-    this.state = "login"; // login, sessions, control
     this.roomState = null;
     this.currentQuestion = null;
     this.statistics = null;
@@ -104,7 +89,7 @@ class QuizControl {
 
   /** The quiz's options, as the server applies them. */
   get options() {
-    return (this.roomState && this.roomState.options) || {};
+    return this.roomState.options;
   }
 
   /** A quiz that records name and every answer of every participant. */
@@ -120,14 +105,11 @@ class QuizControl {
     if (!this.graded || this.participantsRefresh) return;
     this.participantsRefresh = setTimeout(() => {
       this.participantsRefresh = null;
-      // 1 is OPEN; a list asked for on a closed socket would throw in a timer.
-      if (this.ws && this.ws.readyState === 1) {
-        this.ws.send(JSON.stringify({ type: "get_participants" }));
-      }
+      send(this.ws, { type: "get_participants" });
     }, PARTICIPANTS_REFRESH_MS);
   }
 
-  async init() {
+  init() {
     const urlParams = new URLSearchParams(window.location.search);
     this.roomId = urlParams.get("room");
     const providedToken = urlParams.get("token");
@@ -164,22 +146,19 @@ class QuizControl {
           "window, use the same presenter name to reattach.",
       ),
     );
-    replaceChildren(content, card);
+    content.replaceChildren(card);
   }
 
   connectControl() {
-    const wsUrl = window.location.origin.replace(/^http/, "ws");
-    this.ws = new WebSocket(`${wsUrl}/ws`);
+    this.ws = new WebSocket(socketUrl());
 
     this.ws.onopen = () => {
-      this.ws.send(
-        JSON.stringify({
-          type: "control_connect",
-          protocolVersion: PROTOCOL_VERSION,
-          presenterToken: this.presenterToken,
-          roomId: this.roomId,
-        }),
-      );
+      send(this.ws, {
+        type: "control_connect",
+        protocolVersion: PROTOCOL_VERSION,
+        presenterToken: this.presenterToken,
+        roomId: this.roomId,
+      });
     };
 
     this.ws.onmessage = (event) => {
@@ -187,12 +166,17 @@ class QuizControl {
       this.handleMessage(msg);
     };
 
+    // Nothing in the view works without the socket, so it goes, and the
+    // timers that update it stop. The last error stays above it: often the
+    // reason the server closed the connection. (A failed connection fires
+    // `error` and then `close`; `close` says it all.)
     this.ws.onclose = () => {
-      this.showError("Connection lost. Please refresh to reconnect.");
-    };
-
-    this.ws.onerror = () => {
-      this.showError("Connection error");
+      clearInterval(this.countdown);
+      clearInterval(this.roomCountdown);
+      clearTimeout(this.participantsRefresh);
+      pageElement("content").replaceChildren(
+        el("div", "error", "Connection lost. Please refresh to reconnect."),
+      );
     };
   }
 
@@ -200,37 +184,26 @@ class QuizControl {
     switch (msg.type) {
       case "control_connected":
         this.roomState = msg;
-        this.roomState.reconnectingCount = msg.reconnectingCount || 0;
-        this.currentQuestion = msg.question || null;
-        this.setDeadline(msg.timeRemainingMs);
-        this.state = "control";
+        this.currentQuestion = msg.question;
         this.renderControl();
-        this.updateAnswerCount(msg.answerCount || 0, msg.participantCount);
+        this.setDeadline(msg.timeRemainingMs);
+        this.updateAnswerCount(msg.answerCount, msg.participantCount);
         this.setRoomDeadline(msg.closesInMs);
         // Which of the people on the board are away right now; the board
         // itself does not say, because participants receive it too.
-        this.ws.send(JSON.stringify({ type: "get_participants" }));
+        send(this.ws, { type: "get_participants" });
         // Reopening the control view after the quiz finished should still
         // offer the export.
         if (msg.state === "ended") {
-          this.ws.send(JSON.stringify({ type: "export_results" }));
+          send(this.ws, { type: "export_results" });
         }
         break;
 
       case "game_started":
-        this.roomState.state = "question";
-        this.roomState.currentQuestionIndex = msg.questionIndex;
-        this.currentQuestion = msg.question || null;
-        this.setDeadline(msg.timeRemainingMs);
-        this.updateAnswerCount(0, this.roomState.participantCount);
-        this.updateControlUI();
-        this.renderCurrentQuestion();
-        break;
-
       case "question_started":
         this.roomState.state = "question";
         this.roomState.currentQuestionIndex = msg.questionIndex;
-        this.currentQuestion = msg.question || null;
+        this.currentQuestion = msg.question;
         this.setDeadline(msg.timeRemainingMs);
         // Nobody has answered the new question yet; the previous question's
         // count would otherwise stay until the first answer arrives.
@@ -263,14 +236,14 @@ class QuizControl {
           this.reconnectingIds.delete(msg.participantId);
         }
         this.roomState.participantCount = msg.count;
-        if (typeof msg.reconnecting === "number") this.roomState.reconnectingCount = msg.reconnecting;
+        this.roomState.reconnectingCount = msg.reconnecting;
         this.updateParticipantCount();
         this.renderLeaderboard();
         this.refreshParticipants();
         break;
 
       case "participants_list":
-        this.participants = Array.isArray(msg.participants) ? msg.participants : [];
+        this.participants = msg.participants;
         // `left` is somebody who is gone for good and only still listed for
         // the record they left (a graded quiz); they are not coming back.
         this.reconnectingIds = new Set(
@@ -287,7 +260,7 @@ class QuizControl {
         this.roomState.state = "ended";
         this.roomState.leaderboard = msg.leaderboard;
         this.setDeadline(null);
-        this.statistics = msg.statistics || this.statistics;
+        this.statistics = msg.statistics;
         this.updateControlUI();
         this.renderLeaderboard(msg.leaderboard);
         this.renderExportPanel();
@@ -319,7 +292,7 @@ class QuizControl {
             <span class="participant-count">Participants: <span id="participants"></span><span id="participants-reconnecting" class="participant-count__reconnecting"></span></span>
           </div>
         </div>
-        <ul class="quiz-options" id="quiz-options" hidden></ul>
+        <ul class="callout callout--edge-primary quiz-options" id="quiz-options" hidden></ul>
 
         <div class="control__panel">
           <div class="panel status-panel">
@@ -331,7 +304,7 @@ class QuizControl {
               <span class="status-label">Question:</span>
               <span class="status-value" id="question"></span>
             </div>
-            <div class="status-item" id="answer-count-panel" style="display:none">
+            <div class="status-item" id="answer-count-panel" hidden>
               <span class="status-label">Answers:</span>
               <span class="status-value" id="answers">0 / 0</span>
             </div>
@@ -341,23 +314,23 @@ class QuizControl {
             <div id="lobby-actions">
               <button class="btn btn--success" id="btn-start">Start Game</button>
             </div>
-            <div id="question-actions" style="display:none">
+            <div id="question-actions" hidden>
               <button class="btn btn--danger" id="btn-end">End Question</button>
             </div>
-            <div id="results-actions" style="display:none">
+            <div id="results-actions" hidden>
               <button class="btn btn--primary" id="btn-next">Next Question</button>
               <button class="btn btn--danger" id="btn-end-game">End Game</button>
             </div>
           </div>
         </div>
 
-        <div class="card question-panel" id="question-panel" style="display:none">
+        <div class="card question-panel" id="question-panel" hidden>
           <h3>Current Question <span class="question__time" id="question-time"></span></h3>
           <div class="question__text" id="question-text"></div>
           <div class="question__options-container" id="question-options"></div>
         </div>
 
-        <div class="panel export-panel" id="export-panel" style="display:none">
+        <div class="panel export-panel" id="export-panel" hidden>
           <h3>Results summary</h3>
           <p class="export-hint" id="export-hint"></p>
           <div class="export-actions">
@@ -367,7 +340,7 @@ class QuizControl {
           <div id="export-status" class="export-status"></div>
         </div>
 
-        <div class="panel results-panel" id="results-panel" style="display:none">
+        <div class="panel results-panel" id="results-panel" hidden>
           <h3>Results</h3>
           <div id="results-content"></div>
         </div>
@@ -377,7 +350,7 @@ class QuizControl {
           <div id="leaderboard-content"></div>
         </div>
 
-        <div class="panel participants-panel" id="participants-panel" style="display:none">
+        <div class="panel participants-panel" id="participants-panel" hidden>
           <h3>Participants</h3>
           <p class="participants-hint">
             This quiz records every participant's name and answers, and a name can be used only once.
@@ -400,31 +373,10 @@ class QuizControl {
     this.renderCurrentQuestion();
 
     // Event listeners
-    const btnStart = pageElement("btn-start");
-    if (btnStart) {
-      btnStart.addEventListener("click", () => {
-        this.ws.send(JSON.stringify({ type: "start_game" }));
-      });
-    }
-
-    const btnEnd = pageElement("btn-end");
-    if (btnEnd) {
-      btnEnd.addEventListener("click", () => {
-        this.ws.send(JSON.stringify({ type: "end_question" }));
-      });
-    }
-
-    const btnNext = pageElement("btn-next");
-    if (btnNext) {
-      btnNext.addEventListener("click", () => {
-        this.ws.send(JSON.stringify({ type: "next_question" }));
-      });
-    }
-
-    const btnEndGame = pageElement("btn-end-game");
-    if (btnEndGame) {
-      btnEndGame.addEventListener("click", () => this.endGame());
-    }
+    pageElement("btn-start").addEventListener("click", () => send(this.ws, { type: "start_game" }));
+    pageElement("btn-end").addEventListener("click", () => send(this.ws, { type: "end_question" }));
+    pageElement("btn-next").addEventListener("click", () => send(this.ws, { type: "next_question" }));
+    pageElement("btn-end-game").addEventListener("click", () => this.endGame());
   }
 
   /**
@@ -449,7 +401,7 @@ class QuizControl {
       });
       if (!confirmed) return;
     }
-    this.ws.send(JSON.stringify({ type: "end_game" }));
+    send(this.ws, { type: "end_game" });
   }
 
   /**
@@ -460,7 +412,6 @@ class QuizControl {
    */
   renderOptions() {
     const list = pageElement("quiz-options");
-    if (!list) return;
     const { recordResults, leaderboard, showCorrectAnswers } = this.options;
     const lines = [];
     if (recordResults === "all") {
@@ -476,7 +427,7 @@ class QuizControl {
     if (showCorrectAnswers) {
       lines.push("Participants are shown the correct answer after each question.");
     }
-    replaceChildren(list, ...lines.map((line) => el("li", "quiz-options__item", line)));
+    list.replaceChildren(...lines.map((line) => el("li", "quiz-options__item", line)));
     list.hidden = lines.length === 0;
   }
 
@@ -491,20 +442,19 @@ class QuizControl {
   renderParticipants() {
     const panel = pageElement("participants-panel");
     const content = pageElement("participants-content");
-    if (!panel || !content) return;
     if (!this.graded) {
-      panel.style.display = "none";
+      panel.hidden = true;
       return;
     }
-    panel.style.display = "block";
+    panel.hidden = false;
 
     if (this.participants.length === 0) {
-      replaceChildren(content, el("p", "empty", "No participants yet"));
+      content.replaceChildren(el("p", "empty", "No participants yet"));
       return;
     }
 
     const ended = this.roomState.state === "ended";
-    const sorted = [...this.participants].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    const sorted = [...this.participants].sort((a, b) => a.name.localeCompare(b.name));
     const list = el("ul", "participants-list");
     for (const participant of sorted) {
       const state = participant.removed ? "removed"
@@ -514,16 +464,15 @@ class QuizControl {
       const item = el("li", `participants-list__item participants-list__item--${state}`);
       item.append(el("span", "participants-list__name", participant.name));
       item.append(el("span", "participants-list__state", state));
-      item.append(el("span", "participants-list__score", Number(participant.score) || 0));
+      item.append(el("span", "participants-list__score", participant.score));
       if (!participant.removed && !ended) {
-        const remove = el("button", "btn btn--secondary participants-list__remove", "Remove");
-        remove.type = "button";
+        const remove = button("btn btn--secondary btn--small participants-list__remove", "Remove");
         remove.addEventListener("click", () => this.removeParticipant(participant));
         item.append(remove);
       }
       list.append(item);
     }
-    replaceChildren(content, list);
+    content.replaceChildren(list);
   }
 
   async removeParticipant(participant) {
@@ -535,7 +484,7 @@ class QuizControl {
       cancelLabel: "Keep",
     });
     if (!confirmed) return;
-    this.ws.send(JSON.stringify({ type: "kick_participant", participantId: participant.id }));
+    send(this.ws, { type: "kick_participant", participantId: participant.id });
     // The server answers with participant_left only if somebody was still
     // there to leave; ask for the list either way.
     this.refreshParticipants();
@@ -544,43 +493,26 @@ class QuizControl {
   updateControlUI() {
     const state = this.roomState.state;
 
-    const lobbyActions = pageElement("lobby-actions");
-    const questionActions = pageElement("question-actions");
-    const resultsActions = pageElement("results-actions");
-    const stateEl = pageElement("state");
-    const questionEl = pageElement("question");
-    const answerCountPanel = pageElement("answer-count-panel");
+    // Whatever went wrong before, the quiz has moved on.
+    pageElement("control-error").hidden = true;
 
-    if (lobbyActions) lobbyActions.style.display = state === "lobby" ? "block" : "none";
-    if (questionActions)
-      questionActions.style.display = state === "question" ? "block" : "none";
-    if (resultsActions)
-      resultsActions.style.display = state === "results" ? "block" : "none";
-    if (stateEl) stateEl.textContent = state;
-    if (questionEl)
-      questionEl.textContent = `${this.roomState.currentQuestionIndex + 1} / ${this.roomState.totalQuestions}`;
-    if (answerCountPanel)
-      answerCountPanel.style.display = state === "question" ? "flex" : "none";
+    pageElement("lobby-actions").hidden = state !== "lobby";
+    pageElement("question-actions").hidden = state !== "question";
+    pageElement("results-actions").hidden = state !== "results";
+    pageElement("state").textContent = state;
+    pageElement("question").textContent =
+      `${this.roomState.currentQuestionIndex + 1} / ${this.roomState.totalQuestions}`;
+    pageElement("answer-count-panel").hidden = state !== "question";
 
     // The last results stay on screen during the next question, but they can
     // only be re-scored while they are the current ones.
     if (state !== "results") {
-      for (const button of document.querySelectorAll(".answer-group__toggle")) button.remove();
+      for (const toggle of document.querySelectorAll(".answer-group__toggle")) toggle.remove();
     }
 
-    // Disable "Next Question" button on the last question
-    const btnNext = pageElement("btn-next");
-    if (btnNext) {
-      const isLastQuestion =
-        this.roomState.currentQuestionIndex + 1 >= this.roomState.totalQuestions;
-      if (isLastQuestion) {
-        btnNext.classList.add("btn--disabled");
-        btnNext.disabled = true;
-      } else {
-        btnNext.classList.remove("btn--disabled");
-        btnNext.disabled = false;
-      }
-    }
+    // There is no next question after the last.
+    pageElement("btn-next").disabled =
+      this.roomState.currentQuestionIndex + 1 >= this.roomState.totalQuestions;
   }
 
   /**
@@ -589,33 +521,28 @@ class QuizControl {
    * come back with their score.
    */
   updateParticipantCount() {
-    const connected = pageElement("participants");
-    const reconnecting = pageElement("participants-reconnecting");
-    const away = this.roomState.reconnectingCount || 0;
-    if (connected) {
-      connected.textContent = away > 0
-        ? `${this.roomState.participantCount} connected`
-        : this.roomState.participantCount;
-    }
-    if (reconnecting) reconnecting.textContent = away > 0 ? ` \u00b7 ${away} reconnecting` : "";
+    const away = this.roomState.reconnectingCount;
+    pageElement("participants").textContent = away > 0
+      ? `${this.roomState.participantCount} connected`
+      : this.roomState.participantCount;
+    pageElement("participants-reconnecting").textContent =
+      away > 0 ? ` \u00b7 ${away} reconnecting` : "";
   }
 
   updateAnswerCount(count, total) {
-    const el = pageElement("answers");
-    if (el) el.textContent = `${count} / ${total}`;
+    pageElement("answers").textContent = `${count} / ${total}`;
   }
 
   /**
    * Start counting down the open question's time, or stop.
    *
-   * @param {unknown} remainingMs what the server says is left, null if there
-   *   is no limit or no open question
+   * @param {number|null} remainingMs what the server says is left, null if
+   *   there is no limit or no open question
    */
   setDeadline(remainingMs) {
     clearInterval(this.countdown);
     this.countdown = null;
-    const ms = Number(remainingMs);
-    this.questionDeadline = remainingMs !== null && Number.isFinite(ms) ? Date.now() + Math.max(0, ms) : null;
+    this.questionDeadline = remainingMs === null ? null : Date.now() + remainingMs;
     if (this.questionDeadline !== null) {
       this.countdown = setInterval(() => this.renderQuestionTime(), 250);
     }
@@ -625,18 +552,12 @@ class QuizControl {
   /**
    * Start counting down the time until the room closes.
    *
-   * @param {unknown} closesInMs what the server says is left
+   * @param {number} closesInMs what the server says is left
    */
   setRoomDeadline(closesInMs) {
     clearInterval(this.roomCountdown);
-    this.roomCountdown = null;
-    const ms = Number(closesInMs);
-    this.roomDeadline = closesInMs !== null && closesInMs !== undefined && Number.isFinite(ms)
-      ? Date.now() + Math.max(0, ms)
-      : null;
-    if (this.roomDeadline !== null) {
-      this.roomCountdown = setInterval(() => this.renderRoomLifetime(), 15_000);
-    }
+    this.roomDeadline = Date.now() + closesInMs;
+    this.roomCountdown = setInterval(() => this.renderRoomLifetime(), 15_000);
     this.renderRoomLifetime();
   }
 
@@ -647,11 +568,6 @@ class QuizControl {
    */
   renderRoomLifetime() {
     const lifetime = pageElement("room-lifetime");
-    if (!lifetime) return;
-    if (this.roomDeadline === null) {
-      lifetime.textContent = "";
-      return;
-    }
     const minutes = Math.floor(Math.max(0, this.roomDeadline - Date.now()) / 60_000);
     lifetime.textContent = `(Lifetime left: ${Math.floor(minutes / 60)} h ${minutes % 60} min)`;
     lifetime.title = "The room closes after this time at the latest, even during the quiz. " +
@@ -664,8 +580,8 @@ class QuizControl {
    * or when the presenter ends it.
    */
   renderQuestionTime() {
-    const time = pageElement("question-time");
-    const limit = Number(this.currentQuestion?.timeLimit);
+    // No question in the lobby; a question without a limit has no timeLimit.
+    const limit = this.currentQuestion?.timeLimit;
     let text = "";
     if (!(limit > 0)) {
       text = "(No time limit)";
@@ -679,19 +595,18 @@ class QuizControl {
         this.countdown = null;
       }
     }
-    if (time) time.textContent = text;
+    pageElement("question-time").textContent = text;
   }
 
   renderCurrentQuestion() {
     const panel = pageElement("question-panel");
     const content = pageElement("question-text");
     const optionsEl = pageElement("question-options");
-    if (!panel || !content || !optionsEl) return;
 
-    if (!this.currentQuestion || !this.currentQuestion.text) {
+    if (!this.currentQuestion) {
       content.replaceChildren();
       optionsEl.replaceChildren();
-      panel.style.display = "none";
+      panel.hidden = true;
       return;
     }
 
@@ -707,11 +622,11 @@ class QuizControl {
     optionsEl.replaceChildren();
     const q = this.currentQuestion;
 
-    if (q.type === "multiple-choice" && Array.isArray(q.options)) {
+    if (q.type === "multiple-choice") {
       // The presenter's copy of the question retains correctIndices, so the
       // correct options can be marked here -- this view is never sent to
       // participants.
-      const correct = new Set(q.correctIndices || []);
+      const correct = new Set(q.correctIndices);
       const list = el("ol", "question__options");
       q.options.forEach((option, index) => {
         const item = el("li", correct.has(index) ? "question__option question__option--correct" : "question__option");
@@ -723,7 +638,7 @@ class QuizControl {
         list.append(item);
       });
       optionsEl.append(list);
-    } else if (q.type === "ordering" && Array.isArray(q.options)) {
+    } else if (q.type === "ordering") {
       // The author lists the items in the correct order; participants see
       // them shuffled (see Room.getPublicQuestion()).
       optionsEl.append(el("div", "question__correct-answer", "Correct order:"));
@@ -736,22 +651,22 @@ class QuizControl {
         list.append(item);
       }
       optionsEl.append(list);
-    } else if (q.type === "estimation" && q.correctAnswer !== undefined) {
+    } else if (q.type === "estimation") {
       optionsEl.append(el("div", "question__correct-answer", `Correct answer: ${q.correctAnswer}`));
-      if (Array.isArray(q.bands)) {
+      if (q.bands) {
         // How the estimates are scored; without bands they are ranked.
         const bands = q.bands.map((band) => `within ${band.within} %: ${band.points}`).join(" · ");
         optionsEl.append(el("div", "question__correct-answer", `Points: ${bands}`));
       }
-    } else if (q.type === "short-answer" && Array.isArray(q.acceptedAnswers)) {
+    } else if (q.type === "short-answer") {
       // As written in the quiz, [optional parts] included: plain text, not
       // markup, so textContent like everything else.
       optionsEl.append(
-        el("div", "question__correct-answer", `Accepted: ${q.acceptedAnswers.map(String).join(" · ")}`),
+        el("div", "question__correct-answer", `Accepted: ${q.acceptedAnswers.join(" · ")}`),
       );
     }
 
-    panel.style.display = "block";
+    panel.hidden = false;
   }
 
   /**
@@ -790,14 +705,13 @@ class QuizControl {
   renderResults(msg) {
     const panel = pageElement("results-panel");
     const content = pageElement("results-content");
-    if (!panel || !content) return;
 
     const list = el("div", "answers-list");
     for (const a of msg.answers) {
       const item = el("div", "answer-item");
       item.append(el("span", "answer-name", a.name));
       item.append(el("span", "answer-value", this.formatAnswer(a.answer, this.currentQuestion)));
-      const points = Number(a.points) || 0;
+      const points = a.points;
       item.append(
         el(
           "span",
@@ -809,11 +723,11 @@ class QuizControl {
     }
 
     if (this.currentQuestion?.type === "short-answer") {
-      replaceChildren(content, this.renderAnswerGroups(msg), list);
+      content.replaceChildren(this.renderAnswerGroups(msg), list);
     } else {
-      replaceChildren(content, list);
+      content.replaceChildren(list);
     }
-    panel.style.display = "block";
+    panel.hidden = false;
 
     this.renderLeaderboard(msg.leaderboard);
   }
@@ -833,7 +747,7 @@ class QuizControl {
     const { groups } = groupAnswers(
       msg.answers.map((a) => ({
         answer: a.answer,
-        correct: Number(a.points) > 0,
+        correct: a.points > 0,
         acceptedByPresenter: a.acceptedByPresenter === true,
       })),
       { match: msg.match, ignoreSpacesAround: msg.ignoreSpacesAround },
@@ -860,29 +774,27 @@ class QuizControl {
    * normalized form. Removed once the quiz moves on; see updateControlUI().
    */
   acceptButton(questionIndex, answer, accepted) {
-    const button = el("button", "btn btn--secondary answer-group__toggle", accepted ? "Accept" : "Undo");
-    button.type = "button";
-    button.title = accepted
+    const toggle = button("btn btn--secondary btn--small answer-group__toggle", accepted ? "Accept" : "Undo");
+    toggle.title = accepted
       ? "Count this answer as correct for everybody who gave it"
       : "Count this answer as wrong again";
     // One per group, so the label says which; an attribute, never markup.
-    button.setAttribute("aria-label", accepted ? `Accept "${answer}"` : `Undo accepting "${answer}"`);
-    button.addEventListener("click", () => {
-      button.disabled = true;
-      this.ws.send(JSON.stringify({ type: "accept_answer", questionIndex, answer, accepted }));
+    toggle.setAttribute("aria-label", accepted ? `Accept "${answer}"` : `Undo accepting "${answer}"`);
+    toggle.addEventListener("click", () => {
+      toggle.disabled = true;
+      send(this.ws, { type: "accept_answer", questionIndex, answer, accepted });
     });
-    return button;
+    return toggle;
   }
 
-  renderLeaderboard(leaderboard) {
+  renderLeaderboard(leaderboard = this.roomState.leaderboard) {
     const content = pageElement("leaderboard-content");
-    if (!content) return;
 
     // Without those who have just been removed: the server leaves them off the
     // next leaderboard, and until then this one would still show them.
-    const list = (leaderboard || this.roomState.leaderboard || []).filter((entry) => !this.goneIds.has(entry.id));
+    const list = leaderboard.filter((entry) => !this.goneIds.has(entry.id));
     if (list.length === 0) {
-      replaceChildren(content, el("p", "empty", "No participants yet"));
+      content.replaceChildren(el("p", "empty", "No participants yet"));
       return;
     }
 
@@ -894,11 +806,11 @@ class QuizControl {
       const name = el("span", "leaderboard__name", entry.name);
       if (away) name.append(el("span", "leaderboard__away", "reconnecting"));
       item.append(name);
-      item.append(el("span", "leaderboard__score", Number(entry.score) || 0));
+      item.append(el("span", "leaderboard__score", entry.score));
       board.append(item);
     });
 
-    replaceChildren(content, board);
+    content.replaceChildren(board);
   }
 
   /**
@@ -911,34 +823,27 @@ class QuizControl {
   renderExportPanel() {
     const panel = pageElement("export-panel");
     const hint = pageElement("export-hint");
-    if (!panel || !this.statistics) return;
-
-    const answered = this.statistics.questions.length;
-    const named = this.statistics.recordsNamedResults && Array.isArray(this.statistics.namedResults)
-      ? this.statistics.namedResults.length
-      : null;
-    const individual = Array.isArray(this.statistics.individualResults)
-      ? this.statistics.individualResults
-      : null;
-    const dropped = Number(this.statistics.droppedIndividualResults) || 0;
+    // Each null unless the quiz records names: by consent, or all of them.
+    const { questions, totalQuestions, namedResults, individualResults, droppedIndividualResults: dropped } =
+      this.statistics;
     hint.textContent =
-      `${answered} of ${this.statistics.totalQuestions} question(s) played. ` +
+      `${questions.length} of ${totalQuestions} question(s) played. ` +
       "The summary shows how each question was answered, so you can see which " +
       "topics need revisiting. " +
-      (individual !== null
-        ? `It also lists every participant by name (${individual.length} row(s)), with every answer they gave ` +
+      (individualResults !== null
+        ? `It also lists every participant by name (${individualResults.length} row(s)), with every answer they gave ` +
           "and the points it scored, for grading. Download it now: the server stores nothing " +
           "permanently and discards these results shortly after this window is closed." +
           (dropped > 0
             ? ` Warning: the records of ${dropped} participant(s) who had left were dropped, ` +
               "because the room held more records than it keeps."
             : "")
-        : named === null
+        : namedResults === null
           ? "It contains no participant names."
-          : `It also lists the names and final scores of the ${named} participant(s) ` +
+          : `It also lists the names and final scores of the ${namedResults.length} participant(s) ` +
             "who agreed to this; everyone else is left out, and no individual answers are included.");
 
-    panel.style.display = "block";
+    panel.hidden = false;
 
     const status = pageElement("export-status");
     const btnCopy = pageElement("btn-copy");
@@ -946,33 +851,25 @@ class QuizControl {
 
     btnCopy.onclick = async () => {
       const csv = this.buildCsv();
-      try {
-        await navigator.clipboard.writeText(csv);
+      if (await copyText(csv)) {
         status.textContent = "Copied to clipboard.";
-      } catch {
-        // Clipboard access can be refused (permissions, insecure context).
-        // Fall back to a selectable textarea rather than losing the data.
-        status.textContent = "Clipboard unavailable - select and copy manually:";
-        const area = document.createElement("textarea");
-        area.className = "export-fallback";
-        area.value = csv;
-        area.rows = 12;
-        area.readOnly = true;
-        status.after(area);
-        area.select();
+        return;
       }
+      // A selectable textarea rather than losing the data.
+      status.textContent = "Clipboard unavailable - select and copy manually:";
+      const area = el("textarea", "export-fallback");
+      area.value = csv;
+      area.rows = 12;
+      area.readOnly = true;
+      status.after(area);
+      area.select();
     };
 
     btnDownload.onclick = () => {
-      const csv = this.buildCsv();
-      const blob = new Blob([`\ufeff${csv}`], { type: "text/csv;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `quiz-results-${this.statistics.roomId}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
-      status.textContent = `Downloaded quiz-results-${this.statistics.roomId}.csv`;
+      const fileName = `quiz-results-${this.statistics.roomId}.csv`;
+      // The byte order mark tells spreadsheets the file is UTF-8.
+      download(fileName, `\ufeff${this.buildCsv()}`, "text/csv;charset=utf-8");
+      status.textContent = `Downloaded ${fileName}`;
     };
   }
 
@@ -982,7 +879,7 @@ class QuizControl {
    */
   static toPlainText(html) {
     const holder = document.createElement("div");
-    holder.innerHTML = String(html == null ? "" : html);
+    holder.innerHTML = html;
     return holder.textContent.replace(/\s+/g, " ").trim();
   }
 
@@ -990,18 +887,13 @@ class QuizControl {
    * When the quiz was played, in the lecturer's own time zone: YYYY-MM-DD and
    * HH:MM, which a spreadsheet reads as a date and a time whatever its locale.
    */
-  static localDate(epochMs) {
+  static localDateAndTime(epochMs) {
     const d = new Date(epochMs);
-    if (!Number.isFinite(d.getTime())) return "";
     const two = (n) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
-  }
-
-  static localTime(epochMs) {
-    const d = new Date(epochMs);
-    if (!Number.isFinite(d.getTime())) return "";
-    const two = (n) => String(n).padStart(2, "0");
-    return `${two(d.getHours())}:${two(d.getMinutes())}`;
+    return [
+      `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`,
+      `${two(d.getHours())}:${two(d.getMinutes())}`,
+    ];
   }
 
   /** Quote a CSV field per RFC 4180. */
@@ -1036,15 +928,11 @@ class QuizControl {
    *   Room.getIndividualResults().
    */
   static recordedAnswer(type, answer) {
-    if (answer === undefined || answer === null) return "";
     if (type === "multiple-choice") {
-      if (!Array.isArray(answer)) return "";
       return answer.length === 0 ? "(nothing selected)" : answer.map((i) => i + 1).join(" | ");
     }
-    if (type === "ordering") {
-      return Array.isArray(answer) ? answer.map((i) => i + 1).join(" > ") : "";
-    }
-    if (type === "estimation") return typeof answer === "number" ? answer : "";
+    if (type === "ordering") return answer.map((i) => i + 1).join(" > ");
+    if (type === "estimation") return answer;
     return QuizControl.csvText(answer);
   }
 
@@ -1064,9 +952,10 @@ class QuizControl {
     rows.push(QuizControl.csvRow(["Quiz", stats.quizTitle]));
     rows.push(QuizControl.csvRow(["Room", stats.roomId]));
     // The name the session was started under -- typically the course.
-    rows.push(QuizControl.csvRow(["Session", QuizControl.csvText(stats.sessionName || "")]));
-    rows.push(QuizControl.csvRow(["Date", QuizControl.localDate(stats.playedAt)]));
-    rows.push(QuizControl.csvRow(["Time", QuizControl.localTime(stats.playedAt)]));
+    rows.push(QuizControl.csvRow(["Session", QuizControl.csvText(stats.sessionName)]));
+    const [date, time] = QuizControl.localDateAndTime(stats.playedAt);
+    rows.push(QuizControl.csvRow(["Date", date]));
+    rows.push(QuizControl.csvRow(["Time", time]));
     rows.push(QuizControl.csvRow(["Questions played", `${stats.questions.length} of ${stats.totalQuestions}`]));
     rows.push("");
 
@@ -1081,12 +970,10 @@ class QuizControl {
       const number = q.questionIndex + 1;
       const text = QuizControl.toPlainText(q.text);
       const share = (n) => (q.responseCount ? `${((n / q.responseCount) * 100).toFixed(1)}%` : "");
+      const percentCorrect = share(q.correctCount);
 
       if (q.type === "multiple-choice") {
-        const percentCorrect = q.responseCount
-          ? `${((q.correctCount / q.responseCount) * 100).toFixed(1)}%`
-          : "";
-        (q.options || []).forEach((option, i) => {
+        q.options.forEach((option, i) => {
           rows.push(
             QuizControl.csvRow([
               number,
@@ -1103,13 +990,10 @@ class QuizControl {
           );
         });
       } else if (q.type === "short-answer") {
-        const percentCorrect = q.responseCount
-          ? `${((q.correctCount / q.responseCount) * 100).toFixed(1)}%`
-          : "";
         rows.push(
           QuizControl.csvRow([
             number, "short-answer", text, q.responseCount,
-            `accepted: ${(q.acceptedAnswers || []).join(" | ")}`, "", "", "",
+            `accepted: ${q.acceptedAnswers.join(" | ")}`, "", "", "",
             q.correctCount, percentCorrect,
           ]),
         );
@@ -1118,7 +1002,7 @@ class QuizControl {
         // participant's "=HYPERLINK(...)" from being read as a formula. The
         // answers accepted in class are marked: they belong in the quiz's
         // acceptedAnswers next time.
-        (q.answers || []).forEach((answer, i) => {
+        q.answers.forEach((answer, i) => {
           rows.push(
             QuizControl.csvRow([
               "", "", "", "",
@@ -1138,13 +1022,10 @@ class QuizControl {
           );
         }
       } else if (q.type === "ordering") {
-        const percentCorrect = q.responseCount
-          ? `${((q.correctCount / q.responseCount) * 100).toFixed(1)}%`
-          : "";
         // One row per item, in the correct order, with how many answers put
         // it in its place ("Times chosen"): the item misplaced most is the
         // misconception.
-        (q.items || []).forEach((item, i) => {
+        q.items.forEach((item, i) => {
           rows.push(
             QuizControl.csvRow([
               number,
@@ -1178,7 +1059,7 @@ class QuizControl {
           ]),
         );
         // With bands of the author's own: how many estimates each one scored.
-        for (const band of Array.isArray(q.bands) ? q.bands : []) {
+        for (const band of q.bands ?? []) {
           rows.push(
             QuizControl.csvRow([
               "", "", "", "",
@@ -1194,7 +1075,7 @@ class QuizControl {
     // this list only once the game has ended. Names cannot start a formula --
     // the server accepts only letters, spaces, hyphens and apostrophes, and
     // the first character must be a letter (name-validator.js).
-    if (stats.recordsNamedResults && Array.isArray(stats.namedResults)) {
+    if (stats.namedResults !== null) {
       rows.push("");
       rows.push(QuizControl.csvRow(["Final results (participants who agreed to be named)"]));
       if (stats.namedResults.length === 0) {
@@ -1202,7 +1083,7 @@ class QuizControl {
       } else {
         rows.push(QuizControl.csvRow(["Name", "Final score"]));
         for (const entry of stats.namedResults) {
-          rows.push(QuizControl.csvRow([entry.name, Number(entry.score) || 0]));
+          rows.push(QuizControl.csvRow([entry.name, entry.score]));
         }
       }
     }
@@ -1210,10 +1091,10 @@ class QuizControl {
     // Only in a quiz that records all answers (recordResults: "all"), and only
     // once it has ended: everybody by name, with each answer and its points.
     // One row per participant, two columns per played question.
-    if (Array.isArray(stats.individualResults)) {
+    if (stats.individualResults !== null) {
       rows.push("");
       rows.push(QuizControl.csvRow(["Individual results (every participant, recorded for grading)"]));
-      const dropped = Number(stats.droppedIndividualResults) || 0;
+      const dropped = stats.droppedIndividualResults;
       if (dropped > 0) {
         rows.push(QuizControl.csvRow([
           `Warning: the records of ${dropped} participant(s) who had left were dropped.`,
@@ -1228,18 +1109,11 @@ class QuizControl {
         }
         rows.push(QuizControl.csvRow(header));
         for (const entry of stats.individualResults) {
-          const answers = new Map((entry.answers || []).map((a) => [a.questionIndex, a]));
-          const row = [
-            entry.name,
-            entry.removed ? "removed by lecturer" : "",
-            Number(entry.score) || 0,
-          ];
+          const answers = new Map(entry.answers.map((a) => [a.questionIndex, a]));
+          const row = [entry.name, entry.removed ? "removed by lecturer" : "", entry.score];
           for (const q of stats.questions) {
             const given = answers.get(q.questionIndex);
-            row.push(
-              given ? QuizControl.recordedAnswer(q.type, given.answer) : "",
-              given ? Number(given.points) || 0 : 0,
-            );
+            row.push(given ? QuizControl.recordedAnswer(q.type, given.answer) : "", given ? given.points : 0);
           }
           rows.push(QuizControl.csvRow(row));
         }
@@ -1249,19 +1123,17 @@ class QuizControl {
     return rows.join("\r\n");
   }
 
+  /**
+   * Say what went wrong, above the view: a refused connection before there is
+   * one, a refused action while it is up. The view stays; the next step of
+   * the quiz takes the message away (see updateControlUI()).
+   */
   showError(message) {
-    const content = pageElement("content");
-    replaceChildren(content, el("div", "error", message));
+    const banner = pageElement("control-error");
+    banner.textContent = message;
+    banner.hidden = false;
   }
 }
 
-// Initialize when DOM is ready
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", () => {
-    const control = new QuizControl();
-    control.init();
-  });
-} else {
-  const control = new QuizControl();
-  control.init();
-}
+// A module runs once the page has been parsed.
+new QuizControl().init();

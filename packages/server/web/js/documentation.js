@@ -24,14 +24,7 @@
  * get a Copy button too.
  */
 
-const $ = (id) => document.getElementById(id);
-
-const el = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
+import { $, el, copyText, download } from './dom.js';
 
 /* ------------------------------------------------------ table of contents */
 
@@ -49,7 +42,7 @@ function setUpTableOfContents() {
     toc.classList.toggle('toc--open', open);
     button.setAttribute('aria-expanded', String(open));
     backdrop.hidden = !open;
-    if (open) toc.querySelector('a')?.focus();
+    if (open) toc.querySelector('a').focus();
   };
 
   button.addEventListener('click', () => setOpen(!toc.classList.contains('toc--open')));
@@ -107,31 +100,15 @@ function colourJson(text) {
 /** Copies `text`; if the browser refuses, selects `pre` so the reader can. */
 async function copy(text, pre, button) {
   const label = button.textContent;
-  try {
-    await navigator.clipboard.writeText(text);
+  if (await copyText(text)) {
     button.textContent = 'Copied';
-  } catch {
-    const range = document.createRange();
-    range.selectNodeContents(pre);
-    const selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
+  } else {
+    window.getSelection().selectAllChildren(pre);
     button.textContent = 'Press Ctrl+C / ⌘C';
   }
   setTimeout(() => {
     button.textContent = label;
   }, 2000);
-}
-
-/** A generated file reaches the disk the only way a static page can: a click. */
-function download(fileName, text) {
-  const url = URL.createObjectURL(new Blob([text + '\n'], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  // Revoking immediately is safe: the click has already started the download.
-  URL.revokeObjectURL(url);
 }
 
 function smallButton(label) {
@@ -160,7 +137,7 @@ function renderSnippet(block) {
   if (block.dataset.file) {
     const downloadButton = smallButton('Download');
     downloadButton.type = 'button';
-    downloadButton.addEventListener('click', () => download(block.dataset.file, text));
+    downloadButton.addEventListener('click', () => download(block.dataset.file, text + '\n', 'application/json'));
     actions.appendChild(downloadButton);
   }
 

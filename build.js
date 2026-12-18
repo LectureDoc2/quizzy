@@ -11,7 +11,8 @@
  *   │   quizzy-system-prompt.md
  *   ├── client/         bundled ES modules (moving "latest" alias)
  *   ├── client/<ver>/   the same bundles, immutable and safe to pin
- *   ├── styles/         stylesheets of the join/control pages
+ *   ├── styles/         the pages' stylesheets, and quiz-tokens.css (written
+ *   │                   from the component's design tokens, see writeTokens())
  *   ├── demo-quizzes/   the quizzes of demo.html, copied from quizzes/demo/
  *   └── katex/          vendored KaTeX distribution
  *
@@ -38,6 +39,7 @@ import * as esbuild from "esbuild";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { quizTokensStylesheet } from "./packages/ld-quiz/src/quiz-styles.js";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const DIST = join(ROOT, "dist");
@@ -127,6 +129,16 @@ async function copyStaticFiles() {
     for (const [from, to] of COPIES) {
         await cp(join(ROOT, from), join(DIST, to), { recursive: true });
     }
+    await writeTokens();
+}
+
+/**
+ * The design tokens (--quiz-*) for the pages, as /styles/quiz-tokens.css,
+ * which quiz-ui.css imports. Written from the component's own definition, so
+ * the pages and the component share one set of colours and sizes.
+ */
+async function writeTokens() {
+    await writeFile(join(DIST, "app/styles/quiz-tokens.css"), quizTokensStylesheet, "utf8");
 }
 
 /**

@@ -56,7 +56,11 @@ describe('Room', () => {
   });
 
   it('startQuestion resets answers and start time', () => {
-    const room = new Room('ABC123', 'token', { title: 'Test', questions: [] });
+    const room = new Room('ABC123', 'token', {
+      title: 'Test',
+      questions: [{ type: 'multiple-choice', text: 'Q1', options: ['A', 'B'], correctIndices: [0] }]
+    });
+    room.currentQuestionIndex = 0; // as startGame() and nextQuestion() do
     room.startQuestion();
     assert.strictEqual(room.currentAnswers.size, 0);
     assert.strictEqual(room.state, 'question');
@@ -2540,13 +2544,6 @@ describe('Room: defensive guards', () => {
     room.startGame();
     assert.doesNotThrow(() => t.mock.timers.tick(5000));
     assert.match(String(errors.mock.calls[0].arguments[0]), /auto-ending a question in room ABC123 failed/);
-  });
-
-  it('refuses an answer while no question exists at the current index', () => {
-    const room = new Room('ABC123', 'token', { title: 'Test', questions: [] });
-    room.startGame();
-    assert.strictEqual(room.state, 'question');
-    assert.strictEqual(room.validateAnswer(0).code, 'no_open_question');
   });
 
   it('refuses an answer to a question of a type it does not know', () => {

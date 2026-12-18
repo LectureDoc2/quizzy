@@ -1,8 +1,8 @@
 /*
  * The demo page. Its layout, the table of contents and the cards are the
- * documentation page's (documentation.css, loaded first); this file adds what
- * only the demos need: the tags under each title, the overview table, and the
- * frame around each quiz.
+ * documentation page's (site.css and documentation.css, loaded first); this
+ * file adds what only the demos need: the tags under each title, the overview
+ * table, and the frame around each quiz.
  */
 @layer page {
   /* A short heading card that introduces the demos; nothing to scroll past. */
@@ -25,7 +25,7 @@
     padding: 0.15rem 0.6rem;
     border: 1px solid var(--quiz-border-strong);
     border-radius: 999px;
-    background: #fff;
+    background: var(--quiz-surface);
     font-size: 0.8125rem;
     color: var(--quiz-text);
   }

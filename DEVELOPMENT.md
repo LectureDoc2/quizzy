@@ -41,8 +41,10 @@ pnpm build            # writes dist/
 | `pnpm clean` | Removes `dist/` |
 
 Watch mode rebuilds bundled JavaScript. Restart it after editing copied
-files, including HTML, styles, the AI prompt and demo quizzes. It clears
-`dist/` and writes only the moving component URL. Use `pnpm build` for
+files, including HTML, styles, the AI prompt and demo quizzes, and after
+changing the design tokens in `packages/ld-quiz/src/quiz-styles.js`, which the
+build writes to `/styles/quiz-tokens.css` for the pages. It clears `dist/` and
+writes only the moving component URL. Use `pnpm build` for
 a [versioned bundle](ARCHITECTURE.md#which-files-belong-to-which-part).
 
 ---

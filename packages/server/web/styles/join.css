@@ -192,8 +192,10 @@
   .btn.submit--urgent:not(:disabled) {
     background: var(--quiz-danger);
 
-    &:hover {
-      background: var(--quiz-danger-dark);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--quiz-danger-dark);
+      }
     }
   }
 
@@ -229,8 +231,10 @@
     background: var(--quiz-resubmit);
     color: var(--quiz-resubmit-text);
 
-    &:hover {
-      background: var(--quiz-resubmit-hover);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--quiz-resubmit-hover);
+      }
     }
   }
 
@@ -363,6 +367,30 @@
 
   .ordering-hint {
     margin: var(--quiz-space-md) 0 var(--quiz-space-xs);
+  }
+
+  /* An estimate: the sign button, then the field. */
+  .estimate {
+    display: flex;
+    gap: var(--quiz-space-xs);
+    margin-bottom: var(--quiz-space-sm);
+
+    .input {
+      flex: 1;
+      min-width: 0;
+      margin-bottom: 0;
+    }
+  }
+
+  .estimate__sign {
+    flex: none;
+    min-width: 3rem;
+    font-size: 1.25rem;
+  }
+
+  /* A typed answer: as far below the question as the options of a choice. */
+  .question > form {
+    margin-top: var(--quiz-space-md);
   }
 
   /* Positioned, so that the items' offsetTop -- which the drag code reads --

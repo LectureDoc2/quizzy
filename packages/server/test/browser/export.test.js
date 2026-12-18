@@ -145,7 +145,55 @@ describe('Results export (browser, full stack)', () => {
       lines.some((l) => l.includes('min 64 / median 120')),
       'estimation spread missing'
     );
+    // Ranked, so 10 % stands in for "close": 128 and 120, not 64.
+    assert.match(lines.find((l) => l.includes('correct: 128')), /,2 within 10%,66\.7%$/);
 
+    await page.close();
+  });
+
+  it('counts the estimates by the author\'s bands, and then not also within 10 %', async () => {
+    const quiz = {
+      title: 'Bands',
+      secret: 'high-entropy',
+      questions: [{
+        type: 'estimation',
+        text: 'How many bits in an IPv6 address?',
+        correctAnswer: 128,
+        bands: [{ within: 5, points: 100 }, { within: 50, points: 50 }]
+      }]
+    };
+    const token = tokenFor('bands', quiz);
+    const presenter = await socket();
+    presenter.sendJson({ type: 'create_room', presenterToken: token, quiz });
+    const room = await presenter.take('room_created');
+    const students = [];
+    for (const name of ['Alice Adams', 'Bob Brown', 'Carol Clark']) {
+      const ws = await socket();
+      ws.sendJson({ type: 'join_room', roomId: room.roomId, name });
+      await ws.take('joined');
+      students.push(ws);
+    }
+    const page = await openPage(browser);
+    page.on('pageerror', (e) => assert.fail(`control page error: ${e.message}`));
+    await page.goto(`${statics.origin}/control.html?token=${token}&room=${room.roomId}`);
+    await page.waitForSelector('.control__container');
+
+    presenter.sendJson({ type: 'start_game' });
+    await presenter.take('game_started');
+    students[0].sendJson({ type: 'submit_answer', answer: 128 });
+    students[1].sendJson({ type: 'submit_answer', answer: 120 });
+    students[2].sendJson({ type: 'submit_answer', answer: 64 });
+    await presenter.take('question_results');
+    presenter.sendJson({ type: 'next_question' });
+    await presenter.take('game_ended');
+    await page.waitForFunction(() => document.getElementById('export-panel').hidden === false);
+
+    const lines = (await copyCsv(page)).split('\r\n');
+    const summary = lines.find((l) => l.includes('correct: 128'));
+    assert.ok(!summary.includes('within 10%'), `a third measure of "close": ${summary}`);
+    assert.match(summary, /,correct: 128,,,,,$/);
+    assert.ok(lines.some((l) => l.endsWith(',within 5 %: 100 points,,1,33.3%,,')), 'the first band');
+    assert.ok(lines.some((l) => l.endsWith(',within 50 %: 50 points,,2,66.7%,,')), 'the second band');
     await page.close();
   });
 

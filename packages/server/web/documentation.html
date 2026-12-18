@@ -387,7 +387,9 @@ My name, for the author note: [Prof. Jane Doe]</pre>
 
         <h3 id="estimation">Estimation</h3>
         <p>
-          Students enter a number. In a live quiz, the three closest estimates
+          Students enter a number, with a point or a comma for decimals: both
+          count as the decimal point. A ± button in front of the field makes
+          it negative, as phone number pads have no minus key. In a live quiz, the three closest estimates
           score 100, 50 and 25 points. Ties share a place. If two tie for
           first, both get 100 and the next gets 25. On the practice page, an estimate within
           10 % of the correct value scores 100 points (within 25 %: 50, within
@@ -408,7 +410,9 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           the points no longer depend on the other students. Each band says how
           far off an estimate may be, as a percentage of the correct answer,
           and how many points it then scores; the first band that fits counts.
-          Bands apply on the practice page too. A quiz with
+          Bands apply on the practice page too. The results file then counts
+          the estimates in each band; without bands, it counts those within
+          10 % of the correct answer. A quiz with
           <code>"recordResults": "all"</code> needs bands on every estimation
           question.
         </p>

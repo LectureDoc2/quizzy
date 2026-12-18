@@ -467,6 +467,8 @@ class QuizControl {
       item.append(el("span", "participants-list__score", participant.score));
       if (!participant.removed && !ended) {
         const remove = button("btn btn--secondary btn--small participants-list__remove", "Remove");
+        // One of many "Remove" buttons: say whom, for a screen reader.
+        remove.setAttribute("aria-label", `Remove ${participant.name}`);
         remove.addEventListener("click", () => this.removeParticipant(participant));
         item.append(remove);
       }
@@ -831,7 +833,10 @@ class QuizControl {
     // next leaderboard, and until then this one would still show them.
     const list = leaderboard.filter((entry) => !this.goneIds.has(entry.id));
     if (list.length === 0) {
-      content.replaceChildren(el("p", "empty", "No participants yet"));
+      // The leaderboard fills once a question has been scored; until then,
+      // those who joined are counted at the top.
+      const text = this.roomState.participantCount > 0 ? "No scores yet" : "No participants yet";
+      content.replaceChildren(el("p", "empty", text));
       return;
     }
 
@@ -1094,13 +1099,15 @@ class QuizControl {
           );
         });
       } else if (q.type === "estimation") {
-        const withinShare = q.withinTenPercent === null ? "" : share(q.withinTenPercent);
+        // A rough "how many knew it", unless the author said what close is:
+        // then the bands below count that, and 10 % would be a third measure.
+        const within = q.bands || q.withinTenPercent === null ? null : q.withinTenPercent;
         rows.push(
           QuizControl.csvRow([
             number, "estimation", text, q.responseCount,
             `correct: ${q.correctAnswer}`, "", "", "",
-            q.withinTenPercent === null ? "" : `${q.withinTenPercent} within 10%`,
-            withinShare,
+            within === null ? "" : `${within} within 10%`,
+            within === null ? "" : share(within),
           ]),
         );
         rows.push(

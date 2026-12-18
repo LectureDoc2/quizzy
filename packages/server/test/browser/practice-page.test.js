@@ -170,7 +170,7 @@ describe('Practice (browser, full stack)', () => {
     await page.click('#practice-next-btn');
     await page.waitForSelector('#answer');
     await page.fill('#answer', '150');
-    await page.click('#answer-form button');
+    await page.click('#answer-form #submit-btn');
     await page.waitForSelector('#practice-countdown');
     const estimate = await page.evaluate(() => ({
       verdict: document.querySelector('.feedback__verdict').textContent.trim(),
@@ -293,7 +293,7 @@ describe('Practice (browser, full stack)', () => {
       await page.click('#practice-next-btn');
       await page.waitForSelector('#answer');
       await page.fill('#answer', '150');
-      await page.click('#answer-form button');
+      await page.click('#answer-form #submit-btn');
       await page.waitForSelector('#practice-countdown');
       assert.strictEqual(
         await page.evaluate(() => document.querySelector('.feedback__verdict').textContent.trim()),

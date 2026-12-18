@@ -232,7 +232,8 @@ describe('Control view rendering (browser)', () => {
           type: 'short-answer',
           text: 'Same name? <span class="answer-group__toggle">Overloading or overriding</span>',
           acceptedAnswers: ['Overloading']
-        }
+        },
+        timeRemainingMs: null
       });
       window.__push({
         type: 'question_results',
@@ -247,7 +248,16 @@ describe('Control view rendering (browser)', () => {
     }));
     assert.deepStrictEqual(await toggles(), { own: 1, markup: 'Overloading or overriding' });
 
-    await page.evaluate(() => window.__push({ type: 'game_ended', leaderboard: [] }));
+    // As the server sends it for a quiz that records nothing.
+    await page.evaluate(() => window.__push({
+      type: 'game_ended',
+      leaderboard: [],
+      statistics: {
+        roomId: 'ROOM01', quizTitle: 'Quiz', sessionName: 'Lecture', playedAt: Date.now(), totalQuestions: 2,
+        questions: [], recordResults: 'none', recordsNamedResults: false, namedResults: null,
+        individualResults: null, droppedIndividualResults: 0
+      }
+    }));
     assert.deepStrictEqual(await toggles(), { own: 0, markup: 'Overloading or overriding' },
       'the question stays on screen as the lecturer wrote it');
     await page.close();

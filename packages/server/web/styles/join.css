@@ -192,8 +192,10 @@
   .btn.submit--urgent:not(:disabled) {
     background: var(--quiz-danger);
 
-    &:hover {
-      background: var(--quiz-danger-dark);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--quiz-danger-dark);
+      }
     }
   }
 
@@ -229,8 +231,10 @@
     background: var(--quiz-resubmit);
     color: var(--quiz-resubmit-text);
 
-    &:hover {
-      background: var(--quiz-resubmit-hover);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--quiz-resubmit-hover);
+      }
     }
   }
 
@@ -363,6 +367,11 @@
 
   .ordering-hint {
     margin: var(--quiz-space-md) 0 var(--quiz-space-xs);
+  }
+
+  /* A typed answer: as far below the question as the options of a choice. */
+  .question > form {
+    margin-top: var(--quiz-space-md);
   }
 
   /* Positioned, so that the items' offsetTop -- which the drag code reads --

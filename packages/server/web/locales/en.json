@@ -64,6 +64,9 @@
   "question.resubmitted": "Resubmitted ✓",
   "question.resubmitNote": "You can still change your answer while others are answering. The round may end at any moment.",
   "question.estimatePlaceholder": "Your estimate",
+  "question.estimateReadAs": "Counts as {value}",
+  "question.estimateInvalid": "Not a number: type digits, with a point or a comma for decimals.",
+  "question.estimateTooLarge": "Too large a number.",
   "question.termPlaceholder": "Your answer",
   "question.expectedLength": "Expected length: {min}–{max} characters",
   "question.expectedLengthExact": {

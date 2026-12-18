@@ -31,6 +31,12 @@
         margin-top: 0;
         color: var(--quiz-text);
     }
+
+    /* A quick second tap is a second tap, not a zoom (iOS Safari). */
+    button,
+    .option {
+        touch-action: manipulation;
+    }
 }
 
 @layer components {
@@ -59,8 +65,10 @@
         background: var(--quiz-primary);
         color: var(--quiz-surface);
 
-        &:hover:not(:disabled) {
-            background: var(--quiz-primary-dark);
+        @media (hover: hover) {
+            &:hover:not(:disabled) {
+                background: var(--quiz-primary-dark);
+            }
         }
     }
 
@@ -69,8 +77,10 @@
         color: var(--quiz-text);
         border: 1px solid var(--quiz-border);
 
-        &:hover:not(:disabled) {
-            background: var(--quiz-border);
+        @media (hover: hover) {
+            &:hover:not(:disabled) {
+                background: var(--quiz-border);
+            }
         }
     }
 
@@ -78,8 +88,10 @@
         background: var(--quiz-success);
         color: var(--quiz-surface);
 
-        &:hover:not(:disabled) {
-            background: var(--quiz-success-dark);
+        @media (hover: hover) {
+            &:hover:not(:disabled) {
+                background: var(--quiz-success-dark);
+            }
         }
     }
 
@@ -87,8 +99,10 @@
         background: var(--quiz-danger);
         color: var(--quiz-surface);
 
-        &:hover:not(:disabled) {
-            background: var(--quiz-danger-dark);
+        @media (hover: hover) {
+            &:hover:not(:disabled) {
+                background: var(--quiz-danger-dark);
+            }
         }
     }
 
@@ -204,8 +218,12 @@
         transition: all 0.15s;
         user-select: none;
 
-        &:hover {
-            background: var(--quiz-border);
+        /* Only where there is one: after a tap it would stick, and on the
+           next question mark the option under that spot as if chosen. */
+        @media (hover: hover) {
+            &:hover {
+                background: var(--quiz-border);
+            }
         }
     }
     .option--selected {

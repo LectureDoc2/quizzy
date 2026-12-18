@@ -310,6 +310,17 @@ describe('Control view rendering (browser)', () => {
     await page.close();
   });
 
+  it('says the leaderboard waits for scores once somebody has joined', async () => {
+    const { page } = await openControlPage({ state: 'lobby', currentQuestionIndex: -1, participantCount: 0 });
+    const empty = () => page.textContent('#leaderboard-content');
+    assert.strictEqual(await empty(), 'No participants yet');
+    await page.evaluate(() => window.__push({
+      type: 'participant_joined', participantId: 'p1', name: 'Alice', count: 1, reconnecting: 0
+    }));
+    assert.strictEqual(await empty(), 'No scores yet');
+    await page.close();
+  });
+
   it('counts the answers of a new question from zero', async () => {
     const { page } = await openControlPage({ state: 'question', participantCount: 3, answerCount: 2 });
     const answers = () => page.evaluate(() => document.getElementById('answers').textContent);
@@ -760,6 +771,10 @@ describe('Control view rendering (browser)', () => {
       ]);
       assert.deepStrictEqual(await page.evaluate(() => window.__hits), []);
       assert.deepStrictEqual(dialogs, []);
+      // Each "Remove" says whom it removes, for a screen reader.
+      assert.deepStrictEqual(
+        await page.$$eval('.participants-list__remove', (buttons) => buttons.map((b) => b.getAttribute('aria-label'))),
+        [`Remove ${PAYLOAD}`, 'Remove Alice Adams', 'Remove Bob Brown', 'Remove Carol Clark']);
       // Somebody who left for good is not "reconnecting".
       assert.strictEqual(
         await page.evaluate(() => document.getElementById('participants-reconnecting').textContent),

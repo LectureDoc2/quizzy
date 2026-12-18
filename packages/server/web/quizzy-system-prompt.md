@@ -183,7 +183,8 @@ and rejects the old `recordNamedResults`. Other unknown properties such as
 ```
 
 - `correctAnswer`: a number, written with a decimal point (`7.07`, never
-  `7,07`).
+  `7,07`). Students may type a point or a comma; both count as the decimal
+  point.
 - Without `bands`: live, the three closest estimates score 100, 50 and 25
   points. Ties share a place and skip the following places. Two tied for
   first both earn 100, and the next earns 25. In self-study, an
@@ -191,7 +192,8 @@ and rejects the old `recordNamedResults`. Other unknown properties such as
   within 50 %: 25).
 - `bands`: optional; **required** with `"recordResults": "all"`. How far off an
   estimate may be, as a percentage of `correctAnswer`, for how many points; the
-  first band an estimate fits in counts, in every kind of quiz:
+  first band an estimate fits in counts, in every kind of quiz. The results
+  file counts the estimates per band (without bands: those within 10 %):
 
   ```json
   {

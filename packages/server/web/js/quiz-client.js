@@ -45,6 +45,20 @@ const FINAL_STATES = new Set(['ended', 'kicked', 'superseded', 'fatal']);
 const PRACTICE_LIST_URL = 'practice.html';
 
 /**
+ * An estimate as typed: digits with at most one decimal mark, a point or a
+ * comma whatever the page's language, as students write either; spaces
+ * (digit groups) are ignored, and 1e30 is allowed. Null for anything else,
+ * "1.000,5" included: a mark taken for the other would be off a
+ * thousandfold. Beyond the largest number there is, plus or minus Infinity,
+ * which is never sent.
+ */
+function parseEstimate(text) {
+  const compact = text.replace(/\s/g, '');
+  if (!/^[+-]?(\d+([.,]\d*)?|[.,]\d+)(e[+-]?\d+)?$/i.test(compact)) return null;
+  return Number(compact.replace(',', '.'));
+}
+
+/**
  * "Expected length: 9–18 characters", from the range the server derived from
  * the accepted answers; empty when there is none.
  */
@@ -428,7 +442,8 @@ class QuizClient {
       <div id="room-state" class="room-state"></div>
       <form id="join-form">
         ${graded ? `<p class="callout callout--edge-danger graded-notice" id="graded-notice" role="note">${html('graded.joinNotice')}</p>` : ''}
-        <input type="text" id="name" class="input" placeholder="${html(graded ? 'join.namePlaceholderGraded' : 'join.namePlaceholder')}" required>
+        <input type="text" id="name" class="input" placeholder="${html(graded ? 'join.namePlaceholderGraded' : 'join.namePlaceholder')}"
+          autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" required>
         ${offerConsent ? `
         <label class="consent-option" for="consent">
           <input type="checkbox" id="consent" class="consent-option__box">
@@ -471,6 +486,12 @@ class QuizClient {
     stateEl.append(detail);
 
     pageElement('join-btn').textContent = t(inProgress ? 'join.buttonInProgress' : 'join.button');
+
+    // An error is about the name as it was sent: once it is being changed,
+    // the error no longer holds.
+    pageElement('name').addEventListener('input', () => {
+      pageElement('name-error').hidden = true;
+    });
 
     pageElement('join-form').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -843,8 +864,13 @@ class QuizClient {
         <button class="btn btn--primary btn--full question__submit" id="submit-btn">${submitLabel}</button>
       `;
     } else if (question.type === 'estimation') {
+      // Text with a number pad rather than type="number": that field drops a
+      // decimal comma the browser's language does not use, so "19,5" was
+      // sent as 195. See parseEstimate().
       inputHtml = answerForm(`
-          <input type="number" id="answer" class="input" placeholder="${html('question.estimatePlaceholder')}" step="any" required>`);
+          <input type="text" id="answer" class="input" placeholder="${html('question.estimatePlaceholder')}"
+            inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" required>
+          <p class="answer-length" id="answer-reading" aria-live="polite"></p>`);
     } else if (question.type === 'short-answer') {
       // A term, typed as the lecture spells it: autocorrect would "fix" it.
       // No maxlength attribute -- that counts the raw input, spaces included;
@@ -994,14 +1020,40 @@ class QuizClient {
       };
     } else if (question.type === 'estimation') {
       const input = pageElement('answer');
+      const reading = pageElement('answer-reading');
+      ariaReference(input, 'aria-describedby', [reading]);
+      // Every digit as typed, with the decimal mark of the page's language;
+      // as a power of ten where formatNumber() writes one.
+      const digits = new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 20, useGrouping: 'min2' });
+      const shown = (value) => {
+        const size = Math.abs(value);
+        return size >= 1e15 || (size > 0 && size < 1e-6) ? i18n.formatNumber(value) : digits.format(value);
+      };
+      // Says how a number with a point or comma counts -- "1,000" is 1, not
+      // a thousand -- or that what was typed is no number.
+      const readable = () => {
+        const value = parseEstimate(input.value);
+        const problem = input.value.trim() === '' ? null
+          : value === null ? 'question.estimateInvalid'
+            : !Number.isFinite(value) ? 'question.estimateTooLarge' : null;
+        reading.textContent = problem ? t(problem)
+          : /[.,]/.test(input.value) ? t('question.estimateReadAs', { value: shown(value) }) : '';
+        reading.classList.toggle('answer-length--exceeded', problem !== null);
+        return problem === null;
+      };
+      blocked = () => !readable();
       readAnswer = () => {
-        const answer = parseFloat(input.value);
-        return Number.isFinite(answer) ? answer : null;
+        const value = parseEstimate(input.value);
+        return Number.isFinite(value) ? value : null;
       };
       setAnswer = (answer) => {
         input.value = String(answer);
+        readable();
       };
-      input.addEventListener('input', refresh);
+      input.addEventListener('input', () => {
+        readable();
+        refresh();
+      });
     } else if (question.type === 'ordering') {
       const status = pageElement('ordering-status');
       const list = pageElement('ordering');

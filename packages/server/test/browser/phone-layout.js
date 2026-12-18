@@ -402,6 +402,12 @@ export function definePhoneLayoutTests(engine) {
           presenter.sendJson({ type: 'next_question' });
           await page.waitForSelector('#answer-form');
           await check('estimation, long');
+          await page.fill('#answer', '19,5');
+          await page.waitForFunction(() => document.getElementById('answer-reading').textContent !== '');
+          await check('estimation, counts as');
+          await page.fill('#answer', '1.000,5');
+          await page.waitForSelector('#answer-reading.answer-length--exceeded');
+          await check('estimation, not a number');
           // The most negative double: shown as a power of ten, not 309 digits.
           await page.fill('#answer', '-1.7976931348623157e308');
           await page.click('#answer-form button');

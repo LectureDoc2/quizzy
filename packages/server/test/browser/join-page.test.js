@@ -589,18 +589,73 @@ describe('Join page (browser, full stack)', () => {
 
     const submit = '#answer-form button';
     const room = quizServer.roomManager.getRoom(roomId);
-    for (const typed of ['1e309', '-1e309', '1e99999', '']) {
+    for (const typed of ['1e309', '-1e309', '1e99999']) {
       await page.fill('#answer', typed);
-      await page.click(submit);
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      assert.strictEqual(room.currentAnswers.size, 0, `${typed || 'nothing'} is not sent`);
-      assert.strictEqual(await page.$eval(submit, (b) => b.textContent.trim()), 'Submit', `${typed || 'nothing'}: still to be submitted`);
+      assert.strictEqual(await page.textContent('#answer-reading'), 'Too large a number.');
+      assert.ok(await page.$eval(submit, (b) => b.disabled), `${typed} cannot be submitted`);
+      // Enter sends the form even so; the page must still hold it back.
+      await page.press('#answer', 'Enter');
     }
+    await page.fill('#answer', '');
+    await page.press('#answer', 'Enter');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.strictEqual(room.currentAnswers.size, 0, 'nothing was sent');
+    assert.strictEqual(await page.$eval(submit, (b) => b.textContent.trim()), 'Submit', 'still to be submitted');
     await page.fill('#answer', '1.7976931348623157e308');
     await page.click(submit);
     await page.waitForSelector('.feedback__estimate');
     const detail = await page.$eval('.feedback__estimate', (el) => el.textContent.trim());
     assert.strictEqual(detail, 'Your answer: 1.797693135\u00A0×\u00A010³⁰⁸');
+  });
+
+  it('takes a decimal comma or point in an estimate, and says how a number with one counts', async () => {
+    const page = await openJoinPage(roomId, { locale: 'de-DE' });
+    await page.waitForSelector('#join-form');
+    await page.fill('#name', 'Komma Student');
+    await page.click('#join-btn');
+    await page.waitForSelector('.waiting');
+    presenter.sendJson({ type: 'start_game' });
+    await page.waitForSelector('.option');
+    presenter.sendJson({ type: 'end_question' });
+    await page.waitForSelector('.feedback');
+    presenter.sendJson({ type: 'next_question' });
+    await page.waitForSelector('#answer');
+
+    // A text field with a number pad: type="number" drops a comma the
+    // browser's language does not use, which made "19,5" into 195.
+    const field = await page.$eval('#answer', (input) => ({
+      type: input.type, inputmode: input.inputMode, autocorrect: input.getAttribute('autocorrect')
+    }));
+    assert.deepStrictEqual(field, { type: 'text', inputmode: 'decimal', autocorrect: 'off' });
+
+    const reading = async (typed) => {
+      await page.fill('#answer', typed);
+      return page.evaluate(() => ({
+        text: document.getElementById('answer-reading').textContent,
+        warning: document.getElementById('answer-reading').classList.contains('answer-length--exceeded'),
+        disabled: document.getElementById('submit-btn').disabled
+      }));
+    };
+    assert.deepStrictEqual(await reading('128'), { text: '', warning: false, disabled: false },
+      'a whole number needs no explanation');
+    assert.deepStrictEqual(await reading('1.000'), { text: 'Zählt als 1', warning: false, disabled: false },
+      'a point is a decimal mark, even in German');
+    assert.deepStrictEqual(await reading(' 1 234,5 '), { text: 'Zählt als 1234,5', warning: false, disabled: false });
+    for (const typed of ['1.000,5', '12a', '1,2,3', '−5', ',']) {
+      assert.deepStrictEqual(await reading(typed), {
+        text: 'Keine Zahl: Geben Sie Ziffern ein, für Dezimalstellen mit Punkt oder Komma.',
+        warning: true,
+        disabled: true
+      }, `${typed} is no number`);
+    }
+    assert.strictEqual((await accessibleText(page, 'input#answer')).description,
+      'Keine Zahl: Geben Sie Ziffern ein, für Dezimalstellen mit Punkt oder Komma.');
+
+    // The only student: the answer closes the question.
+    await reading('127,5');
+    await page.press('#answer', 'Enter');
+    await page.waitForSelector('.feedback__estimate');
+    assert.strictEqual((await page.textContent('.feedback__estimate')).trim(), 'Ihre Antwort: 127,5');
   });
 
   it('shows a hostile room code, practice id or language as text and nothing else', async () => {
@@ -763,6 +818,44 @@ describe('Join page (browser, full stack)', () => {
     );
     const stillThere = await page.evaluate(() => !!document.getElementById('join-form'));
     assert.ok(stillThere, 'the form should survive a rejected name');
+
+    // The error was about the name sent; changing it takes the error away.
+    await page.type('#name', 'x');
+    assert.strictEqual(await page.$eval('#name-error', (el) => el.hidden), true);
+  });
+
+  it('gives a touch screen no sticky hover and no double-tap zoom', async () => {
+    const page = await openJoinPage();
+    await page.waitForSelector('#join-form');
+    // After a tap, :hover stays on the element under the finger: on the next
+    // question an option there would look chosen.
+    const unguarded = await page.evaluate(() => {
+      const found = [];
+      const walk = (rules, guarded) => {
+        for (const rule of rules) {
+          const isMedia = rule instanceof CSSMediaRule;
+          const inside = guarded || (isMedia && /\(hover:\s*hover\)/.test(rule.conditionText));
+          if (rule instanceof CSSStyleRule && rule.selectorText.includes(':hover') && !inside) found.push(rule.selectorText);
+          if (rule.cssRules) walk(rule.cssRules, inside);
+        }
+      };
+      for (const sheet of document.styleSheets) walk(sheet.cssRules, false);
+      return found;
+    });
+    assert.deepStrictEqual(unguarded, [], 'a :hover rule outside @media (hover: hover)');
+    assert.strictEqual(await page.$eval('#join-btn', (b) => getComputedStyle(b).touchAction), 'manipulation');
+  });
+
+  it('leaves a name as the student types it: no autocorrect, no spellcheck', async () => {
+    const page = await openJoinPage();
+    await page.waitForSelector('#join-form');
+    const field = await page.$eval('#name', (input) => ({
+      autocomplete: input.getAttribute('autocomplete'),
+      autocapitalize: input.getAttribute('autocapitalize'),
+      autocorrect: input.getAttribute('autocorrect'),
+      spellcheck: input.spellcheck
+    }));
+    assert.deepStrictEqual(field, { autocomplete: 'off', autocapitalize: 'words', autocorrect: 'off', spellcheck: false });
   });
 
   describe('in the student\'s language', () => {

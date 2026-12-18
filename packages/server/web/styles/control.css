@@ -176,6 +176,29 @@
         overflow-wrap: anywhere; /* a short answer is free text */
     }
 
+    /* See QuizControl.optionMarks(). */
+    .answer-option {
+        font-weight: 600;
+        white-space: nowrap;
+
+        & + .answer-option {
+            margin-left: var(--quiz-space-sm);
+        }
+    }
+
+    .answer-option--right {
+        color: var(--quiz-success-dark);
+    }
+
+    .answer-option--wrong,
+    .answer-option--missed {
+        color: var(--quiz-danger-dark);
+    }
+
+    .answer-option--wrong {
+        text-decoration: line-through;
+    }
+
     .answer-points {
         flex: none;
         margin-left: auto;

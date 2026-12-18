@@ -379,6 +379,57 @@ describe('Control view rendering (browser)', () => {
     await page.close();
   });
 
+  it('marks each multiple-choice answer\'s options as right, wrong or missed', async () => {
+    const { page } = await openControlPage();
+    const question = (correctIndices) => ({
+      type: 'multiple-choice', text: 'Which?', options: ['A', '<svg role="img" aria-label="B"></svg>', 'C'], correctIndices
+    });
+    const marks = () => page.evaluate(() => [...document.querySelectorAll('.answer-value')].map((value) => ({
+      text: value.textContent,
+      marks: [...value.querySelectorAll('.answer-option')].map((m) => {
+        const style = getComputedStyle(m);
+        return `${m.className.replace('answer-option answer-option--', '')}:${style.textDecorationLine}:${m.title}`;
+      })
+    })));
+    await page.evaluate((q) => {
+      window.__push({ type: 'game_started', questionIndex: 0, question: q, timeRemainingMs: null });
+      window.__push({
+        type: 'question_results',
+        questionIndex: 0,
+        answers: [
+          { participantId: 'p1', name: 'Alice', answer: [0, 2], points: 100 },
+          { participantId: 'p2', name: 'Bob', answer: [1, 2], points: 0 },
+          { participantId: 'p3', name: 'Carol', answer: [], points: 0 }
+        ],
+        leaderboard: []
+      });
+    }, question([0, 2]));
+    assert.deepStrictEqual(await marks(), [
+      {
+        text: 'Opt 1 (chosen, correct)Opt 3 (chosen, correct)',
+        marks: ['right:none:chosen, correct', 'right:none:chosen, correct']
+      },
+      {
+        text: 'Opt 1 (missed)Opt 2 (chosen, wrong)Opt 3 (chosen, correct)',
+        marks: ['missed:none:missed', 'wrong:line-through:chosen, wrong', 'right:none:chosen, correct']
+      },
+      { text: 'Opt 1 (missed)Opt 3 (missed)', marks: ['missed:none:missed', 'missed:none:missed'] }
+    ]);
+
+    // Nothing to choose, and nothing chosen: the right answer.
+    await page.evaluate((q) => {
+      window.__push({ type: 'question_started', questionIndex: 1, question: q, timeRemainingMs: null });
+      window.__push({
+        type: 'question_results',
+        questionIndex: 1,
+        answers: [{ participantId: 'p1', name: 'Alice', answer: [], points: 100 }],
+        leaderboard: []
+      });
+    }, question([]));
+    assert.deepStrictEqual(await marks(), [{ text: 'none', marks: [] }]);
+    await page.close();
+  });
+
   it('shows an ordering question\'s correct order, and each answer as its items', async () => {
     const { page, dialogs } = await openControlPage();
     await page.evaluate((payload) => {

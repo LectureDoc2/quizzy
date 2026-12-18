@@ -269,6 +269,51 @@ describe('Results export (browser, full stack)', () => {
     await page.close();
   });
 
+  it('writes a formula as its TeX source and a picture as its description', async () => {
+    const tree = "<svg viewBox='0 0 40 20' width='40' height='20' role='img' aria-label='Root 8 with child 3'>"
+      + "<text x='10' y='10'>8</text><text x='30' y='10'>3</text></svg>";
+    const quiz = {
+      title: 'Plain Text',
+      secret: 'high-entropy',
+      questions: [{
+        type: 'multiple-choice',
+        text: `Which runs in $O(n \\log n)$?<br>${tree}`,
+        options: ['$O(n^2)$', "<svg viewBox='0 0 10 10' width='10' height='10'><text>X</text></svg>", 'Merge sort'],
+        correctIndices: [2]
+      }]
+    };
+    const token = tokenFor('michael-plain', quiz);
+    const presenter = await socket();
+    presenter.sendJson({ type: 'create_room', presenterToken: token, quiz });
+    const room = await presenter.take('room_created');
+    const student = await socket();
+    student.sendJson({ type: 'join_room', roomId: room.roomId, name: 'Alice Adams' });
+    await student.take('joined');
+
+    const page = await openPage(browser);
+    page.on('pageerror', (e) => assert.fail(`control page error: ${e.message}`));
+    await page.goto(`${statics.origin}/control.html?token=${token}&room=${room.roomId}`);
+    await page.waitForSelector('.control__container');
+
+    presenter.sendJson({ type: 'start_game' });
+    await presenter.take('game_started');
+    student.sendJson({ type: 'submit_answer', answer: [2] });
+    await presenter.take('question_results');
+    presenter.sendJson({ type: 'next_question' }); // ends the quiz
+    await presenter.take('game_ended');
+    await page.waitForFunction(() => document.getElementById('export-panel').hidden === false);
+
+    const lines = (await copyCsv(page)).split('\r\n');
+    assert.ok(
+      lines.includes('1,multiple-choice,Which runs in $O(n \\log n)$? [picture: Root 8 with child 3],1,1. $O(n^2)$,no,0,0.0%,1,100.0%'),
+      lines.find((l) => l.startsWith('1,multiple-choice,Which'))
+    );
+    assert.ok(lines.includes('1,multiple-choice,,,2. [picture],no,0,0.0%,,'), 'a picture without a description');
+    assert.ok(lines.includes('1,multiple-choice,,,3. Merge sort,yes,1,100.0%,,'));
+
+    await page.close();
+  });
+
   it('adds name and final score of those who agreed, and of nobody else', async () => {
     const quiz = { ...QUIZ, recordResults: 'named' };
     const token = tokenFor('named', quiz);

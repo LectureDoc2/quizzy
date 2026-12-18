@@ -877,10 +877,23 @@ class QuizControl {
   /**
    * Reduce lecturer-authored HTML to readable plain text for the CSV.
    * Uses a detached element, so nothing is parsed into the live document.
+   *
+   * The text of a rendered formula is its MathML, its TeX source and its
+   * layout all at once ("O(nlog⁡n)O(n \log n)O(nlogn)"), so a formula becomes
+   * its TeX source alone. The text of a picture is the labels drawn in it
+   * ("13681014" for a tree), so a picture becomes its description.
    */
   static toPlainText(html) {
     const holder = document.createElement("div");
     holder.innerHTML = html;
+    for (const formula of holder.querySelectorAll(".katex")) {
+      const tex = formula.querySelector('annotation[encoding="application/x-tex"]');
+      formula.replaceWith(`$${tex.textContent}$`);
+    }
+    for (const picture of holder.querySelectorAll("svg, img")) {
+      const label = picture.getAttribute("aria-label") || picture.getAttribute("alt");
+      picture.replaceWith(label ? ` [picture: ${label}] ` : " [picture] ");
+    }
     return holder.textContent.replace(/\s+/g, " ").trim();
   }
 

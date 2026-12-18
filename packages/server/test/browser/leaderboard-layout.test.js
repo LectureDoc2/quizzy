@@ -57,8 +57,13 @@ describe('Leaderboard layout (browser)', () => {
         totalQuestions: 1,
         currentQuestionIndex: 0,
         question: null,
+        timeRemainingMs: null,
+        answerCount: 0,
+        closesInMs: 60 * 60_000,
         participantCount: 3,
-        leaderboard
+        reconnectingCount: 0,
+        leaderboard,
+        options: { recordResults: 'none', leaderboard: 'complete', showCorrectAnswers: false }
       }), LEADERBOARD
     );
     await page.waitForSelector('.leaderboard__item');

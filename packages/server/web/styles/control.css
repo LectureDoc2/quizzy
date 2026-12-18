@@ -19,6 +19,11 @@
         }
     }
 
+    /* Above #content, outside it, so that it outlives the view. */
+    .control-error {
+        margin-bottom: var(--quiz-space-md);
+    }
+
     .control__header {
         border-bottom: 1px solid var(--quiz-border);
         padding-bottom: var(--quiz-space-md);

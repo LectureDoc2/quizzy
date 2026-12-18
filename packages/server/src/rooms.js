@@ -744,10 +744,8 @@ class Room {
     this.clearQuestionTimer();
 
     const question = this.getCurrentQuestion();
-    this.currentOrder = question?.type === 'ordering' && Array.isArray(question.options)
-      ? shuffledOrder(question.options.length)
-      : null;
-    if (question && question.timeLimit > 0 && typeof this.onAutoEnd === 'function') {
+    this.currentOrder = question.type === 'ordering' ? shuffledOrder(question.options.length) : null;
+    if (question.timeLimit > 0 && this.onAutoEnd) {
       this.questionTimer = setTimeout(() => {
         /* This callback runs on the event loop with no caller to catch it, so
            anything thrown here reaches the process and Node exits -- taking
@@ -792,9 +790,6 @@ class Room {
     }
 
     const question = this.getCurrentQuestion();
-    if (!question) {
-      return { valid: false, code: 'no_open_question', error: 'No question is currently accepting answers' };
-    }
 
     if (question.type === 'estimation') {
       // Note: typeof NaN === 'number', hence the explicit isFinite check.
@@ -809,7 +804,7 @@ class Room {
       if (!Array.isArray(answer)) {
         return { valid: false, code: 'invalid_answer', error: 'Answer must be an array of option indices' };
       }
-      const optionCount = Array.isArray(question.options) ? question.options.length : 0;
+      const optionCount = question.options.length;
       // An empty selection is legitimate ("I don't know"); it simply scores 0.
       if (answer.length > optionCount) {
         return { valid: false, code: 'invalid_answer', error: 'Answer selects more options than the question has' };
@@ -1125,7 +1120,7 @@ class Room {
     };
 
     if (question.type === 'multiple-choice') {
-      const options = Array.isArray(question.options) ? question.options : [];
+      const { options } = question;
       const correct = [...(question.correctIndices || [])].sort((a, b) => a - b);
       stat.options = options.map((option, index) => ({
         index,
@@ -1167,7 +1162,7 @@ class Room {
     } else if (question.type === 'ordering') {
       // In the correct order, with how many answers put each item in its
       // place: the item that is misplaced most is the misconception.
-      const options = Array.isArray(question.options) ? question.options : [];
+      const { options } = question;
       stat.items = options.map((option, index) => ({
         index,
         text: option,
@@ -1311,9 +1306,7 @@ class Room {
   autoEndQuestion() {
     if (this.state !== 'question') return;
     const results = this.endQuestion();
-    if (typeof this.onAutoEnd === 'function') {
-      this.onAutoEnd(results);
-    }
+    this.onAutoEnd?.(results);
   }
 
   scoreQuestion(question) {
@@ -1451,7 +1444,7 @@ class Room {
       question: {
         type: question.type,
         text: question.text,
-        options: Array.isArray(question.options) ? question.options : undefined
+        options: question.options
       },
       answered: submitted !== undefined,
       answer: this.getShownAnswer(participantId)
@@ -1675,7 +1668,7 @@ class Room {
    */
   optionOrderFor(participantId) {
     const question = this.getCurrentQuestion();
-    if (question?.type !== 'multiple-choice' || !Array.isArray(question.options)) return null;
+    if (question?.type !== 'multiple-choice') return null;
     if (question.randomOrder !== true || participantId === undefined) {
       return question.options.map((_, index) => index);
     }

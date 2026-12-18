@@ -507,16 +507,6 @@ function createQuizServer(options = {}) {
   });
 
   /**
-   * Send without letting the send become the failure.
-   *
-   * `ws.send` throws if the socket has closed between the check and the call,
-   * which is a race no amount of guarding upstream can remove. Several call
-   * sites are themselves inside `catch` blocks reporting an earlier problem;
-   * there, a throw would escape the handler entirely and reach the process.
-   * Nothing useful can be done about a message that cannot be delivered to a
-   * socket that is gone, so it is dropped.
-   */
-  /**
    * Say, in the log, which limit just refused someone.
    *
    * Without this a full lecture hall hitting `maxSocketsPerIp` looks exactly
@@ -540,17 +530,14 @@ function createQuizServer(options = {}) {
     );
   }
 
+  /**
+   * Send `message` to `ws`, or drop it if the socket is closing or closed:
+   * there is nobody left to tell. A send on an open socket does not throw
+   * (ws 8 throws only while a socket is still connecting, which a server's
+   * socket never is), and a send that fails later is the close handler's.
+   */
   function safeSend(ws, message) {
-    if (ws.readyState !== ws.OPEN) return false;
-    try {
-      ws.send(JSON.stringify(message));
-      // coverage: ws 8 reports a failed send to its callback; nothing a test can arrange makes it throw on an open socket
-      /* node:coverage ignore next 4 */
-    } catch (err) {
-      console.warn('dropping a message to a socket that went away:', err.message);
-      return false;
-    }
-    return true;
+    if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message));
   }
 
   /** Give back a room slot reserved by openRoomOnce() that no room took. */
@@ -1091,7 +1078,8 @@ function createQuizServer(options = {}) {
          *
          * A click that no longer applies -- from a results view that another
          * window has moved past -- is ignored rather than answered with an
-         * error, which the control view would show in place of the room.
+         * error: the move it missed is already on its way to every control
+         * window, and there is nothing for the presenter to do.
          */
         case 'accept_answer': {
           const room = getRoomForPresenter(ws);

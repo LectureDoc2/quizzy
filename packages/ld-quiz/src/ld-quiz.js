@@ -249,13 +249,7 @@ class QuizHost extends HTMLElement {
   }
 
   disconnectedCallback() {
-    try {
-      if (this.ws) {
-        this.ws.close();
-      }
-    } catch (e) {
-      console.error("closing websocket connection failed", e);
-    }
+    this.ws?.close();
   }
 
   renderLogin() {
@@ -402,7 +396,7 @@ class QuizHost extends HTMLElement {
       <button class="quiz-btn quiz-btn-primary" id="btn-start">Start Quiz</button>
       <div id="name-error" class="quiz-error" hidden></div>
     `;
-    this.bindPresenterNameField();
+    this.prefillPresenterName(this.shadowRoot.getElementById("presenter-name"));
     this.shadowRoot.getElementById("btn-start").addEventListener("click", () => this.startWithPresenterName());
   }
 
@@ -433,10 +427,6 @@ class QuizHost extends HTMLElement {
       </div>`;
   }
 
-  bindPresenterNameField() {
-    this.prefillPresenterName(this.shadowRoot.getElementById("presenter-name"));
-  }
-
   /**
    * Fill in the presenter name, preferring the `presenter-name` attribute over
    * whatever this browser last remembered.
@@ -453,7 +443,6 @@ class QuizHost extends HTMLElement {
    * person at this lectern happened to type.
    */
   prefillPresenterName(input) {
-    if (!input) return;
     const name = this.presenterNameHint || QuizHost.loadPresenterName();
     if (name) input.value = name;
   }
@@ -466,7 +455,7 @@ class QuizHost extends HTMLElement {
   async startWithPresenterName() {
     const input = this.shadowRoot.getElementById("presenter-name");
     const errorEl = this.shadowRoot.getElementById("name-error");
-    const name = QuizHost.normalizePresenterName(input ? input.value : "");
+    const name = QuizHost.normalizePresenterName(input.value);
     if (QuizHost.showNameError(errorEl, name)) return;
 
     this.presenterName = name;
@@ -537,7 +526,7 @@ class QuizHost extends HTMLElement {
         protocolVersion: PROTOCOL_VERSION,
         presenterToken: this.presenterToken,
         // Only for the results export; see displayPresenterName().
-        presenterName: this.sessionName || this.presenterName || undefined,
+        presenterName: this.sessionName,
         quiz: this.quiz,
       });
       const payloadSize = new TextEncoder().encode(payload).length;
@@ -585,7 +574,7 @@ class QuizHost extends HTMLElement {
         if (msg.code === PROTOCOL_MISMATCH) {
           this.currentState = "ended";
         }
-        this.showError(msg.message || "An error occurred");
+        this.showError(msg.message);
         break;
 
       case "room_created":
@@ -600,7 +589,7 @@ class QuizHost extends HTMLElement {
         // options that probably do not do what the author means. Say so
         // loudly: silently dropping part of a question would be worse than
         // the markup.
-        if (Array.isArray(msg.warnings) && msg.warnings.length > 0) {
+        if (msg.warnings.length > 0) {
           console.warn(
             `Quizzy has ${msg.warnings.length} warning(s) about this quiz:\n  ` +
               msg.warnings.join("\n  "),
@@ -680,7 +669,6 @@ class QuizHost extends HTMLElement {
   async copyRoomCode(roomCodeEl) {
     const statusEl = this.shadowRoot.getElementById("copy-status");
     const say = (text, failed = false) => {
-      if (!statusEl) return;
       statusEl.textContent = text;
       statusEl.classList.toggle("quiz-copy-failed", failed);
       clearTimeout(this.copyStatusTimer);
@@ -695,13 +683,13 @@ class QuizHost extends HTMLElement {
       say("Copied");
     } catch (e) {
       console.warn("copying the room code to the clipboard failed", e);
-      const selection = window.getSelection();
-      selection?.selectAllChildren(roomCodeEl);
+      window.getSelection().selectAllChildren(roomCodeEl);
       say("Press Ctrl+C or ⌘C to copy", true);
     }
   }
 
   updateParticipantCount(count) {
+    // Gone if an error has taken the lobby's place since.
     const countElement = this.shadowRoot.getElementById("count");
     if (countElement) countElement.textContent = count;
   }
@@ -711,12 +699,7 @@ class QuizHost extends HTMLElement {
       token: this.presenterToken,
       room: this.roomId,
     });
-    console.log(`opening control window`, controlUrl);
-    const popup = window.open(
-      controlUrl,
-      "quiz-control",
-      "width=900,height=700,scrollbars=yes",
-    );
+    window.open(controlUrl, "quiz-control", "width=900,height=700,scrollbars=yes");
   }
 
   showError(message) {

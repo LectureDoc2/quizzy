@@ -244,16 +244,18 @@ and every kind of markup from `quiz-cases.js`, and a drawing far wider than a
 phone, live and in practice mode. Long words must wrap, only a drawing or a
 code block may scroll sideways, and nothing may scroll vertically.
 
-The fuzz tests run 200 cases per property, with a fresh seed each run. On a
-failure fast-check prints the seed and the smallest input that still fails;
-`test/fuzz-settings.js` reads both settings. To search longer, or to replay a
-failure:
+Routine runs use seed `261218` and 200 cases per property. Intensive runs
+pick a fresh seed per test file and add one generated quiz per phone size,
+played in both engines and modes. The fixed browser cases still run.
+Use the seed printed by the failing file to replay it. For Node properties,
+fast-check also prints the reduced input and the path to it.
 
 ```bash
 cd packages/server
 FUZZ_RUNS=20000 node --test test/fuzz.test.js
 FUZZ_SEED=1189991873 node --test test/fuzz.test.js
-pnpm test:fuzz    # 1,000 cases per property, and the browser test on all six phones
+pnpm test:fuzz    # 1,000 cases per property, browser tests on all six phones
+FUZZ_SEED=1234 pnpm test:fuzz
 ```
 
 A failing browser test saves a screenshot in `test-results/quiz-fuzz/`. Keep a

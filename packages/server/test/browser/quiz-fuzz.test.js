@@ -2,10 +2,12 @@
  * Hard quiz content on phones: every word and kind of markup from
  * quiz-cases.js, in every question type, played live and in practice mode,
  * plus a drawing far wider than a phone. QUIZ_INTENSIVE=1 (pnpm test:fuzz)
- * plays them on all six phone sizes instead of one.
+ * adds a generated quiz per phone and plays all cases on six sizes.
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fc from 'fast-check';
+import { intensive, seed } from '../fuzz-settings.js';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createQuizServer } from '../../src/server.js';
@@ -14,14 +16,16 @@ import { prepareQuiz } from '../../src/quiz-pipeline.js';
 import { connectSocket, launchBrowser, openPage, PHONES, startStaticServer, tokenFor } from './harness.js';
 import { loopbackHost, originFor } from '../loopback.js';
 import { phoneProblems } from './phone-layout.js';
-import { phoneQuiz, svg } from '../quiz-cases.js';
+import { generatedPhoneQuiz, phoneQuiz, svg } from '../quiz-cases.js';
 
 const SCREENSHOTS = new URL('../../test-results/quiz-fuzz/', import.meta.url);
 const oversized = {
   title: 'Wide drawing', secret: 'quiz-fuzz-test',
   questions: [{ type: 'multiple-choice', text: svg(960), options: ['A', 'B'], correctIndices: [0] }]
 };
-const phones = process.env.QUIZ_INTENSIVE === '1' ? Object.keys(PHONES) : ['Android phone'];
+const phones = intensive ? Object.keys(PHONES) : ['Android phone'];
+// Replay the same quiz for a given viewport in both modes and engines.
+const samples = intensive ? fc.sample(generatedPhoneQuiz, { seed, numRuns: phones.length }) : [];
 
 async function checkLayout(page, screen, quiz, errors) {
   assert.deepEqual(await phoneProblems(page, screen), []);
@@ -74,14 +78,15 @@ for (const engine of ['chromium', 'webkit']) {
       await server?.close();
     });
 
-    for (const phone of phones) {
+    for (const [index, phone] of phones.entries()) {
       for (const mode of ['live', 'practice']) {
         play(phoneQuiz, phone, mode, 'variations');
         play(oversized, phone, mode, 'oversized');
+        if (intensive) play(samples[index], phone, mode, `generated-${seed}`);
       }
     }
     // A wide drawing once widened Chromium's layout and hid Show final score from the tap.
-    if (phones.length === 1 && engine === 'chromium') play(oversized, 'phone in landscape', 'practice', 'oversized');
+    if (!intensive && engine === 'chromium') play(oversized, 'phone in landscape', 'practice', 'oversized');
 
     function play(quiz, phone, mode, name) {
       it(`${name}, ${phone}, ${mode}`, async t => {

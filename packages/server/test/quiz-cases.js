@@ -1,5 +1,5 @@
 /**
- * Quizzes for quiz-fuzz.test.js, made up by fast-check, and the fixed quiz the
+ * Quizzes for quiz-fuzz.test.js, made up by fast-check, and the quizzes the
  * browser version plays on phones.
  */
 import { readFileSync, readdirSync } from 'node:fs';
@@ -29,8 +29,8 @@ const options = maxLength => fc.array(option, { minLength: 2, maxLength })
   .map(values => values.map((value, i) => i + value));
 
 const question = fc.oneof(
-  fc.record({ type: fc.constant('multiple-choice'), text, options: options(26), correctIndices: fc.constant([1]) }),
-  fc.record({ type: fc.constant('ordering'), text, options: options(10) }),
+  fc.record({ type: fc.constant('multiple-choice'), text, options: options(QUIZ_LIMITS.maxOptions), correctIndices: fc.constant([1]) }),
+  fc.record({ type: fc.constant('ordering'), text, options: options(QUIZ_LIMITS.maxOrderingItems) }),
   fc.record({ type: fc.constant('short-answer'), text, acceptedAnswers: fc.tuple(words) }),
   fc.record({ type: fc.constant('estimation'), text, correctAnswer: fc.oneof(fc.integer(), fc.constantFrom(0, Number.MAX_VALUE)) })
 );
@@ -89,3 +89,18 @@ export const phoneQuiz = {
     { ...choice, text: choice.text + ' ' + MARKUP.join(' ') }
   ]
 };
+
+// Keep browser samples short enough to play on every phone. The Node
+// generators above also exercise the full field lengths and malformed markup.
+const line = fc.array(fc.oneof(words, rich), { minLength: 1, maxLength: 4 })
+  .map(parts => parts.join(' '));
+export const generatedPhoneQuiz = fc.tuple(line, line, line, line, words, fc.integer({ min: 1, max: 999 }))
+  .map(([prompt, first, second, third, answer, number]) => ({
+    title: 'Generated quiz', secret: 'quiz-fuzz-test',
+    questions: [
+      { type: 'multiple-choice', text: prompt, options: ['A ' + first, 'B ' + second], correctIndices: [0] },
+      { type: 'ordering', text: first, options: ['1 ' + second, '2 ' + third, '3 ' + prompt] },
+      { type: 'short-answer', text: second, acceptedAnswers: [answer] },
+      { type: 'estimation', text: third, correctAnswer: number }
+    ]
+  }));

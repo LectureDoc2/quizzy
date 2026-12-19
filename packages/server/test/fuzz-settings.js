@@ -1,16 +1,15 @@
 /**
- * The settings every property-based test shares. Import it before the first
- * fc.assert().
- *
- *   FUZZ_RUNS=20000   cases per property; 200 by default
- *   FUZZ_SEED=1234    replay a failure; a fresh seed every run by default
- *
- * fast-check prints the seed, the path and the smallest input that still
- * fails. Run again with FUZZ_SEED and the same FUZZ_RUNS to see it again.
+ * Shared by the Node properties and the phone quiz sampler. Each intensive
+ * test file prints its own seed. Pass FUZZ_SEED to replay that file.
  */
+import { randomInt } from 'node:crypto';
 import fc from 'fast-check';
 
-fc.configureGlobal({
-  numRuns: Number(process.env.FUZZ_RUNS) || 200,
-  ...(process.env.FUZZ_SEED ? { seed: Number(process.env.FUZZ_SEED) } : {})
-});
+export const intensive = process.env.QUIZ_INTENSIVE === '1';
+export const seed = Number(process.env.FUZZ_SEED ?? (intensive ? randomInt(2 ** 31) : 261218));
+const numRuns = Number(process.env.FUZZ_RUNS ?? (intensive ? 1000 : 200));
+if (!Number.isSafeInteger(seed) || !Number.isSafeInteger(numRuns) || numRuns < 1) {
+  throw new Error('Expected integer FUZZ_SEED and positive integer FUZZ_RUNS');
+}
+if (intensive) console.log(`Replay with FUZZ_SEED=${seed} FUZZ_RUNS=${numRuns} pnpm test:fuzz`);
+fc.configureGlobal({ numRuns, seed });

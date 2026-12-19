@@ -1,35 +1,41 @@
+/**
+ * Hard quiz content on phones: every word and kind of markup from
+ * quiz-cases.js, in every question type, played live and in practice mode,
+ * plus a drawing far wider than a phone. QUIZ_INTENSIVE=1 (pnpm test:fuzz)
+ * plays them on all six phone sizes instead of one.
+ */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createQuizServer } from '../../src/server.js';
 import { buildPracticeCatalog } from '../../src/practice-catalog.js';
 import { prepareQuiz } from '../../src/quiz-pipeline.js';
 import { connectSocket, launchBrowser, openPage, PHONES, startStaticServer, tokenFor } from './harness.js';
 import { loopbackHost, originFor } from '../loopback.js';
 import { phoneProblems } from './phone-layout.js';
-import { evidence, intensive, phoneQuiz, seed, svg } from '../quiz-cases.js';
+import { phoneQuiz, svg } from '../quiz-cases.js';
 
-const [sample] = fc.sample(phoneQuiz, { seed, numRuns: 1 });
-// Reduced from seed 1093578575. Run independently so a failure here cannot
-// prevent the remaining types or the wide SVG case from being played.
-const regression = {
-  title: 'Long answer', secret: 'quiz-fuzz-test',
-  questions: [{ type: 'multiple-choice', text: 'Pick', options: ['x'.repeat(96), 'Other'], correctIndices: [0] }]
-};
+const SCREENSHOTS = new URL('../../test-results/quiz-fuzz/', import.meta.url);
 const oversized = {
   title: 'Wide drawing', secret: 'quiz-fuzz-test',
   questions: [{ type: 'multiple-choice', text: svg(960), options: ['A', 'B'], correctIndices: [0] }]
 };
-const phones = intensive ? Object.keys(PHONES) : ['Android phone'];
+const phones = process.env.QUIZ_INTENSIVE === '1' ? Object.keys(PHONES) : ['Android phone'];
 
 async function checkLayout(page, screen, quiz, errors) {
   assert.deepEqual(await phoneProblems(page, screen), []);
   assert.deepEqual(errors, []);
-  if (quiz === regression) {
-    // Wrapping must not turn a long word into a sideways scrolling answer.
-    const option = page.locator('.option [data-quiz-markup], .option[data-quiz-markup]').first();
-    assert.ok(await option.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
-  }
+  // Long words wrap: only a drawing or a code block may scroll sideways. And
+  // no slot scrolls vertically, which KaTeX's struts would otherwise cause.
+  assert.deepEqual(await page.locator('[data-quiz-markup]').evaluateAll(slots => slots.flatMap(el => {
+    const text = el.textContent.slice(0, 40);
+    return [
+      ...(el.scrollWidth > el.clientWidth + 1 && !el.querySelector('svg, pre') ? [`scrolls sideways: ${text}`] : []),
+      ...(el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)
+        ? [`scrolls vertically: ${text}`] : [])
+    ];
+  })), []);
   if (quiz === oversized) {
     const drawing = page.locator('.question__text');
     assert.ok(await drawing.evaluate(el => {
@@ -54,7 +60,7 @@ async function answer(page, question) {
 }
 
 for (const engine of ['chromium', 'webkit']) {
-  describe(`Generated quiz in ${engine}, seed ${seed}`, () => {
+  describe(`Hard quiz content in ${engine}`, () => {
     let server, port, statics, browser;
     before(async () => {
       server = createQuizServer({ heartbeatIntervalMs: 60000 });
@@ -70,13 +76,12 @@ for (const engine of ['chromium', 'webkit']) {
 
     for (const phone of phones) {
       for (const mode of ['live', 'practice']) {
-        play(sample, phone, mode, 'sample');
+        play(phoneQuiz, phone, mode, 'variations');
         play(oversized, phone, mode, 'oversized');
-        play(regression, phone, mode, 'long-answer');
       }
     }
-    // Keep the landscape tap failure from the intensive run reproducible.
-    if (!intensive && engine === 'chromium') play(oversized, 'phone in landscape', 'practice', 'oversized');
+    // A wide drawing once widened Chromium's layout and hid Show final score from the tap.
+    if (phones.length === 1 && engine === 'chromium') play(oversized, 'phone in landscape', 'practice', 'oversized');
 
     function play(quiz, phone, mode, name) {
       it(`${name}, ${phone}, ${mode}`, async t => {
@@ -121,9 +126,10 @@ for (const engine of ['chromium', 'webkit']) {
           await page.waitForSelector('.results h2');
           assert.deepEqual(errors, []);
         } catch (error) {
-          const base = evidence([name, engine, phone, mode, seed, index].join('-').replaceAll(' ', '-'), quiz);
-          t.diagnostic(`Question ${index}, ${base}.json. Replay with FUZZ_SEED=${seed} pnpm test:fuzz`);
-          await page.screenshot({ path: base + '.png', fullPage: true }).catch(e => t.diagnostic(e.message));
+          mkdirSync(SCREENSHOTS, { recursive: true });
+          const file = fileURLToPath(new URL([name, engine, phone, mode, index].join('-').replaceAll(' ', '-') + '.png', SCREENSHOTS));
+          t.diagnostic(`Question ${index}, screenshot ${file}`);
+          await page.screenshot({ path: file, fullPage: true }).catch(e => t.diagnostic(e.message));
           throw error;
         } finally {
           if (presenter) presenter.terminate();

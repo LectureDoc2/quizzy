@@ -64,10 +64,12 @@
   }
 
   /* Keep the page at the phone's width, including on the results screen.
-     Wrap long words and let fixed-width content such as SVG scroll locally. */
+     Wrap long words and let fixed-width content such as SVG scroll locally.
+     Sideways only: KaTeX places invisible struts a few pixels above and
+     below a fraction, which would otherwise make the slot scroll vertically. */
   [data-quiz-markup] {
     overflow-wrap: anywhere;
-    overflow-x: auto;
+    overflow: auto hidden;
   }
 
   .results {

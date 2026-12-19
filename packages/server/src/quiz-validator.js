@@ -241,6 +241,10 @@ function checkQuiz(quiz) {
       }
     }
 
+    if (question.options !== undefined && question.type !== 'multiple-choice' && question.type !== 'ordering') {
+      fail(`${at}: options only apply to multiple-choice and ordering questions.`);
+    }
+
     if (question.type === 'multiple-choice') {
       if (!Array.isArray(question.options)) {
         fail(`${at}: options must be an array.`);

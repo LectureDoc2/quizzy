@@ -20,11 +20,7 @@ import {
   answerLengths, measuredLength, matchesAcceptedAnswer, groupAnswers, normalizeAnswer, MATCH_MODES
 } from '../src/short-answer.js';
 import { nonFiniteNumbers } from './extreme-values.js';
-
-fc.configureGlobal({
-  numRuns: Number(process.env.FUZZ_RUNS) || 200,
-  ...(process.env.FUZZ_SEED ? { seed: Number(process.env.FUZZ_SEED) } : {})
-});
+import './fuzz-settings.js';
 
 const ws = () => ({ readyState: 1, send() {} });
 

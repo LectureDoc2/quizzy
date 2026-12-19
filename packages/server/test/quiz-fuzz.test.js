@@ -1,9 +1,16 @@
+/**
+ * Property-based tests of the quiz pipeline: quizzes fast-check makes up or
+ * edits from the demos, validated and rendered. A valid quiz keeps its answers
+ * and gets strings back; an invalid one gets sentences. FUZZ_RUNS and
+ * FUZZ_SEED work as in fuzz.test.js (see fuzz-settings.js).
+ */
 import { after, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { Worker } from 'node:worker_threads';
 import fc from 'fast-check';
-import { evidence, generated, invalid, mutated, runs, seed } from './quiz-cases.js';
+import './fuzz-settings.js';
+import { generated, invalid, mutated, unknown } from './quiz-cases.js';
 
 let worker;
 after(() => worker?.terminate());
@@ -51,16 +58,9 @@ for (const [name, cases, expected] of [
   ['generated', generated, true],
   ['demo', mutated, true],
   ['invalid', invalid, false],
-  ['unknown', fc.jsonValue(), undefined]
+  ['unknown', unknown, undefined]
 ]) {
-  it(`${name} quizzes, seed ${seed}, ${runs} cases`, async t => {
-    const result = await fc.check(fc.asyncProperty(cases, async quiz => {
-      check(quiz, await render(quiz), expected);
-    }), { seed, numRuns: runs });
-    if (result.failed) {
-      const file = evidence(name + '-' + seed, result.counterexample[0]);
-      t.diagnostic(`${file}.json, path ${result.counterexamplePath}. Replay: FUZZ_SEED=${seed} FUZZ_RUNS=${runs} pnpm test:fuzz`);
-      throw result.errorInstance;
-    }
+  it(`${name} quizzes`, async () => {
+    await fc.assert(fc.asyncProperty(cases, async quiz => check(quiz, await render(quiz), expected)));
   });
 }

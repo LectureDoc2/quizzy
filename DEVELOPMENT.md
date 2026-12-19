@@ -233,44 +233,33 @@ resume tokens, practice quiz ids, consent) is tried two ways, as part of
   exact arithmetic with `BigInt`, the ranking against the distances, short
   answers and names against what the page lets through.
 
-A new field a student controls gets a section in both files. The fuzz tests run
-200 cases per property. To search longer, or to replay a failure from the seed
-it printed:
+A new field a student controls gets a section in both files.
+
+Quiz files are fuzzed the same way. `test/quiz-fuzz.test.js` validates and
+renders quizzes that `test/quiz-cases.js` makes up or edits from the demos,
+in a worker that is stopped after ten seconds. A valid quiz must keep its
+answers, an invalid one must get error messages.
+`test/browser/quiz-fuzz.test.js` plays one fixed quiz with every hard word
+and every kind of markup from `quiz-cases.js`, and a drawing far wider than a
+phone, live and in practice mode. Long words must wrap, only a drawing or a
+code block may scroll sideways, and nothing may scroll vertically.
+
+Routine runs use seed `261218` and 200 cases per property. Intensive runs
+pick a fresh seed per test file and add one generated quiz per phone size,
+played in both engines and modes. The fixed browser cases still run.
+Use the seed printed by the failing file to replay it. For Node properties,
+fast-check also prints the reduced input and the path to it.
 
 ```bash
 cd packages/server
 FUZZ_RUNS=20000 node --test test/fuzz.test.js
 FUZZ_SEED=1189991873 node --test test/fuzz.test.js
+pnpm test:fuzz    # 1,000 cases per property, browser tests on all six phones
+FUZZ_SEED=1234 pnpm test:fuzz
 ```
 
-### Fuzzing quiz files
-
-Run these commands from the repository root with Node 26 and both Playwright browsers installed.
-
-```bash
-pnpm test                         # includes 40 inputs per quiz property
-pnpm test:browser                 # includes the 360 px sample and fixed regressions
-pnpm test:fuzz                    # 1,000 per property and all six phone sizes
-FUZZ_SEED=337252393 pnpm test:fuzz
-FUZZ_SEED=404509024 FUZZ_RUNS=1000 pnpm --filter ld-quiz-server exec node --test test/quiz-fuzz.test.js
-```
-
-The quiz tests use seed `261218` by default. Intensive runs pick fresh seeds
-independently for Node and the browser suite. Use the seed printed by the
-failing suite to replay it. `FUZZ_RUNS` changes the number of cases per Node
-property. It does not change the browser sample size.
-
-`test/quiz-cases.js` generates quizzes and varies in-memory copies of the demo
-files. The Node tests check generated quizzes, edited demos, invalid structures
-and arbitrary JSON separately. They run the shared quiz pipeline in a worker
-with a ten-second timeout. The browser tests play a generated quiz in live and
-practice mode and check the questions and feedback with the phone layout audit.
-
-Failures exit nonzero. Look under `packages/server/test-results/quiz-fuzz/`
-for the reduced Node input or the whole browser quiz and a screenshot. Replay
-the failure and keep a small, confirmed example as a routine test. Only the
-expected overflow of the dedicated oversized drawing counts as a documented
-limitation. See the [initial findings](packages/server/test/quiz-findings/README.md).
+A failing browser test saves a screenshot in `test-results/quiz-fuzz/`. Keep a
+small example of every failure as a routine test.
 
 ### Coverage
 

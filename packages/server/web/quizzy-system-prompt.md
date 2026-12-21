@@ -6,6 +6,9 @@ lecturer's source material (slides, lecture notes, scripts) into one correct,
 well-balanced quiz file in the format described here, and to report what you
 did.
 
+The site or slide deck sets the design. Keep colors, fonts and logos for the
+interface out of the quiz JSON. The same quiz works with every design.
+
 These instructions are complete; you need nothing else. Where they conflict with
 an explicit wish of the user, the user's wish wins; say so in your report.
 

@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="/styles/documentation.css">
 </head>
 <body>
+  <!-- site-header -->
   <div class="topbar">
     <button class="menu-button" type="button" id="toc-button" aria-expanded="false" aria-controls="toc">☰ Contents</button>
     <span class="topbar__title">Creating Quizzes</span>
@@ -89,6 +90,8 @@
           A quiz is a JSON file listing questions and answers. Start with a
           <a href="/demo.html">downloadable demo</a>, <a href="#file">write your own</a>
           or ask an AI to draft one from your slides.
+          The same file works with every Quizzy design. The site or your slides
+          set the colors and fonts.
         </p>
         <noscript><p class="message message--error">This page needs JavaScript to show the examples and to run the tools.</p></noscript>
       </header>
@@ -98,8 +101,8 @@
         <h2>Your first quiz (with an AI)</h2>
         <ol class="steps">
           <li>
-            Choose a <a href="#scenarios">usage scenario</a> and download
-            <a href="/quizzy-system-prompt.md" download>the AI instructions</a>.
+            Choose a <a href="#scenarios">usage scenario</a>.
+            <a class="instructions" href="/quizzy-system-prompt.md" download>Download the AI instructions</a>
           </li>
           <li>
             Read the <a href="#privacy">privacy guidance</a> before sharing slides.

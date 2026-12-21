@@ -94,6 +94,7 @@ for how source files become the site in `dist/`.
 |---|---|
 | [`/documentation.html`](packages/server/web/documentation.html) | For quiz authors, in plain language: creating a quiz with an AI, the question types, math, code and pictures, checking and encrypting, privacy. Served by every Quizzy server, together with [`/quizzy-system-prompt.md`](packages/server/web/quizzy-system-prompt.md), the instructions lecturers hand to an AI |
 | [`/demo.html`](packages/server/web/demo.html) | A complete quiz for each way of running a live quiz, to try as presenter and as student, and to download |
+| [THEMING.md](THEMING.md) | Selecting, adapting and testing the site design, with DHBW as the example |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Running and testing Quizzy on your own machine |
 | [DEPLOY.md](DEPLOY.md) | Installing a production server, and the reference of all Caddy and backend settings |
 | [UPDATE.md](UPDATE.md) | Keeping a production server up to date |
@@ -158,6 +159,9 @@ Reopen the same unfinished quiz with the same name to resume it. See
 scheduling a session.
 
 ## Quiz JSON Format
+
+The same quiz runs under every design. Set the interface colors, fonts and
+branding in the [site theme](THEMING.md) or slide deck, outside the quiz JSON.
 
 ```json
 {

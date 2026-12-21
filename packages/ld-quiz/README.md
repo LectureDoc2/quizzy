@@ -67,6 +67,35 @@ don't matter. Use different names to run separate sessions.
 The attribute overrides the name saved in `localStorage`. You can edit it
 before starting. The results CSV includes the session name.
 
+## Styling
+
+Set `--quiz-*` CSS properties on the deck or a surrounding element to style
+all quizzes within it. A value set directly on `ld-quiz` wins over inherited
+values. Unset properties use the built-in defaults. Older releases masked
+ancestor values, so check existing deck styles when upgrading.
+
+```css
+.slides {
+  --quiz-font: Arial, sans-serif;
+  --quiz-primary: #35444c;
+  --quiz-primary-dark: #202b31;
+  --quiz-secondary-bg: #35444c;
+  --quiz-secondary-text: white;
+  --quiz-secondary-hover: #202b31;
+}
+ld-quiz::part(file-button) { font-weight: bold; }
+```
+
+The three secondary properties control the background, label and hover
+background of secondary controls. See `quizTokens` below for the shared
+colors, spacing, radii, shadow and focus ring.
+
+Use `::part(container)` for the outer box, `::part(upload)` and
+`::part(upload-title)` for the upload view and its heading, and
+`::part(file-label)` and `::part(file-button)` for the file label and its
+visible button. The file input is keyboard focusable. Keep the label's
+focus outline visible.
+
 ## Exports
 
 | Specifier | Contents |

@@ -31,11 +31,11 @@ import { fileURLToPath } from 'node:url';
 import { createQuizServer } from '../../src/server.js';
 import { buildPracticeCatalog } from '../../src/practice-catalog.js';
 import { prepareQuiz } from '../../src/quiz-pipeline.js';
-import { startStaticServer, launchBrowser, openPage, tokenFor, connectSocket, PHONES } from './harness.js';
+import { gallerySuffix, startStaticServer, launchBrowser, openPage, tokenFor, connectSocket, PHONES } from './harness.js';
 import { loopbackHost, originFor } from '../loopback.js';
 
 /** Where the screenshots go; test-results/ is not checked in. */
-export const SCREENSHOTS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'test-results', 'phone-layout');
+export const SCREENSHOTS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'test-results', 'phone-layout' + gallerySuffix);
 
 const RULES = {
   /** Safari's 58pt strip, and a margin; the same as submit-reach.test.js. */
@@ -452,6 +452,11 @@ export function definePhoneLayoutTests(engine) {
         try {
           await page.goto(`${statics.origin}/practice.html`);
           await page.waitForSelector('details.practice-category');
+          if (await page.locator('.masthead summary').isVisible()) {
+            await page.click('.masthead summary');
+            await check('site menu');
+            await page.click('.masthead summary');
+          }
           await page.click('details.practice-category summary');
           await page.waitForSelector('a[href*="practice=pool"]');
           await check('quiz list, one category open');

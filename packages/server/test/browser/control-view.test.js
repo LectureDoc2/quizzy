@@ -9,7 +9,7 @@
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert';
-import { startStaticServer, launchBrowser, openPage } from './harness.js';
+import { themeColor, startStaticServer, launchBrowser, openPage } from './harness.js';
 import { pageIds, collidingMarkup, strayPictures, accessibleText } from './colliding-ids.js';
 
 const PAYLOAD = '<img src=x onerror="__hit(\'fired\')">';
@@ -130,6 +130,22 @@ describe('Control view rendering (browser)', () => {
     assert.deepStrictEqual(report.answers, [PAYLOAD, '42', '?', '?', '(invalid answer)']);
     assert.ok(report.resultsHtml.includes('&lt;img'), 'the short answer is escaped text');
 
+    await page.close();
+  });
+
+  it('distinguishes ending the question or game from advancing', async () => {
+    const { page } = await openControlPage();
+    const danger = await themeColor(page, '--quiz-danger');
+    const colors = selector => page.$eval(selector, button => {
+      const style = getComputedStyle(button);
+      return [style.backgroundColor, style.borderTopColor];
+    });
+    const next = await colors('#btn-next');
+    for (const selector of ['#btn-end', '#btn-end-game']) {
+      const end = await colors(selector);
+      assert.ok(end.includes(danger), selector + ' needs a danger cue');
+      assert.notDeepStrictEqual(end, next);
+    }
     await page.close();
   });
 

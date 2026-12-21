@@ -2,6 +2,7 @@
 # It serves static files directly and proxies API/WebSocket traffic.
 #
 # Environment variables (all optional):
+#   QUIZZY_THEME    Installed design (default or dhbw). See THEMING.md.
 #   CADDY_HOST      Site address, e.g. localhost, 192.168.178.161, quiz.example.com
 #   BACKEND_HOST    Host of the Node backend (default: localhost)
 #   BACKEND_PORT    Port of the Node backend (default: 3000)
@@ -122,6 +123,21 @@
 		# is this server's own application.
 		handle_path /component/* {
 			root * dist/component
+			file_server
+		}
+		# Match only safe directory names. An unknown theme has no pages.
+		# The component, scripts, shared styles and quizzes stay in their own roots.
+		map {env.QUIZZY_THEME} {page_root} {
+			~^(default|)$ app
+			~^([a-z][a-z0-9-]*)$ themes/${1}
+			default unavailable
+		}
+		@html path / /*.html
+		header @html Cache-Control "no-store"
+		header /theme/* Cache-Control "no-cache"
+		@pages path / /*.html /theme/*
+		handle @pages {
+			root * dist/{page_root}
 			file_server
 		}
 		root * dist/app

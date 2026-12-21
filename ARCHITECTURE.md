@@ -16,6 +16,12 @@ regardless of where the script loads from. See the [embedding guide](packages/ld
 Caddy serves static files and proxies the [HTTP API and WebSocket](README.md#server-api)
 to Node.
 
+The build generates the [installed designs](THEMING.md) from the same pages.
+Caddy selects the HTML and local `/theme/` assets using `QUIZZY_THEME`.
+The original pages live in `dist/app` and the example in `dist/themes/dhbw`.
+Both use the same scripts, component and API. No theme setting travels over
+the quiz protocol or requires a configuration request from the browser.
+
 ---
 
 ## The simple case: one server, nothing else
@@ -82,10 +88,9 @@ window, the protocol — is identical.
 The browser code has to be bundled before anything can serve it: it imports the
 crypto library by its bare specifier (`@lecturedoc2/libcrypto`), which browsers
 cannot resolve on their own. `build.js` uses esbuild to bundle each browser entry
-point, inlining the library, and assembles `dist/` so that its layout matches the
-public URLs one-to-one.
+point, inlining the library, and assembles the static files in `dist/`.
 
-`dist/` has two halves, because two different people deploy them.
+The component and the site can be deployed separately.
 
 ```mermaid
 flowchart TB
@@ -104,6 +109,8 @@ flowchart TB
 
     comp -->|"esbuild"| cdir
     web -->|"esbuild + copy"| adir
+    web --> tdir["themes/&lt;name&gt;/ · HTML + assets"]
+    tdir --> caddy4
     comp ==>|"npm publish"| npmpkg
     cdir --> caddy3["Caddy · /component/*"]
     adir --> caddy4["Caddy · /*"]
@@ -115,13 +122,14 @@ flowchart TB
 
 A deck can load the bundle from `dist/component/` or bundle the npm package
 itself. In both cases the Quizzy server still supplies the pages and styles
-in `dist/app/`.
+in `dist/app/` and the selected theme directory.
 
 | URL | Source | Served from | Cache |
 |---|---|---|---|
 | `/component/<version>/ld-quiz.js` | `packages/ld-quiz/src/ld-quiz.js`, bundled | `dist/component/` | immutable, one year — pin this |
 | `/component/ld-quiz.js` | the same bundle | `dist/component/` | `no-cache`; tracks the deployment |
-| `/`, `/join.html`, `/practice.html`, `/control.html`, `/demo.html`, `/documentation.html`, `/tools.html` (a redirect) | `packages/server/web/*.html`, copied | `dist/app/` | default |
+| `/`, `/join.html`, `/practice.html`, `/control.html`, `/demo.html`, `/documentation.html`, `/tools.html` (a redirect) | `packages/server/web/*.html` | `dist/app/` or `dist/themes/<name>/` | no-store |
+| `/theme/*` | selected CSS and images | `dist/themes/<name>/theme/` | no-cache |
 | `/quizzy-system-prompt.md` | `packages/server/web/`, copied | `dist/app/` | default |
 | `/demo-quizzes/*` | `quizzes/demo/`, copied | `dist/app/` | default |
 | `/js/*` | `packages/server/web/js/`, bundled | `dist/app/` | default |

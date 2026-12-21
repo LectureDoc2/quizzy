@@ -6,6 +6,7 @@
  * and whether the CSP actually blocks what it claims to. Both depend on a real
  * HTML parser and a real policy engine.
  */
+import { assets, loadTheme, renderPage } from '../../../../themes/build.js';
 import { chromium, webkit } from 'playwright';
 import { createServer, request } from 'http';
 import { readFileSync } from 'fs';
@@ -16,6 +17,23 @@ import { createHash } from 'crypto';
 import { loopbackHost, hostForUrl, originFor } from '../loopback.js';
 import { PROTOCOL_VERSION } from '../../../ld-quiz/src/protocol.js';
 import { quizTokensStylesheet } from '../../../ld-quiz/src/quiz-styles.js';
+
+// Validate the installed name before using it in any screenshot cleanup path.
+export const themeName = process.env.QUIZZY_THEME || 'default';
+export const theme = loadTheme(themeName);
+export const gallerySuffix = theme ? '-' + themeName : '';
+
+// Compare CSS colors after resolving inherited tokens and normalizing syntax.
+export function themeColor(page, property) {
+  return page.evaluate(name => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(' + name + ')';
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  }, property);
+}
 
 /** Handshake messages carry a version; see packages/ld-quiz/src/protocol.js. */
 const HANDSHAKE_TYPES = new Set([
@@ -89,6 +107,11 @@ export async function startStaticServer(backendPort = null) {
       res.writeHead(200, { 'Content-Type': 'text/css' }).end(quizTokensStylesheet);
       return;
     }
+    if (theme && path.startsWith('/theme/') && assets.includes(path.slice(7))) {
+      res.writeHead(200, { 'Content-Type': CONTENT_TYPES[extname(path)] });
+      res.end(readFileSync(new URL(path.slice(7), theme.dir)));
+      return;
+    }
     let root = WEB_ROOT;
     if (path.startsWith('/component/')) {
       // The component is bundled into dist/component/ in production; the tests
@@ -110,7 +133,7 @@ export async function startStaticServer(backendPort = null) {
     try {
       const body = readFileSync(join(root, path));
       res.writeHead(200, { 'Content-Type': CONTENT_TYPES[extname(path)] || 'text/plain' });
-      res.end(body);
+      res.end(path.endsWith('.html') ? renderPage(body.toString(), path.slice(1), theme) : body);
     } catch {
       res.writeHead(404).end('not found');
     }

@@ -199,8 +199,9 @@ run fails if an exception has no reason, or is no longer needed.
 
 Every screen is also saved as a screenshot. Open
 `packages/server/test-results/phone-layout/index.html` to see them all side by
-side, by engine and phone. CI keeps them as the `phone-layout-screenshots`
-artifact of each run, for 14 days.
+side, by engine and phone. Each custom design has its own directory, for
+example `phone-layout-dhbw/`. CI keeps both galleries in the
+`phone-layout-screenshots` artifact of each run for seven days.
 
 ### Demo page
 
@@ -210,7 +211,7 @@ that AGENTS.md lists, and the page's overview table against the quiz files.
 encrypted ones with the page's password, and plays each demo quiz on a 360 px
 phone in Chromium. It fails if anything is wider than the screen or a code
 block needs scrolling, and saves every question as a screenshot in
-`packages/server/test-results/demo-quizzes/`.
+`packages/server/test-results/demo-quizzes/` or `demo-quizzes-<theme>/`.
 
 Neither suite needs Caddy or a running backend; the tests start their own servers.
 CI (`.github/workflows/ci.yml`) runs both suites and the build on every push to

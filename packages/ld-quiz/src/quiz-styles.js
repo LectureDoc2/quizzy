@@ -21,7 +21,7 @@
  * ## The tokens
  *
  * `quizTokens` -- colours, fonts, radii, spacing -- is the only definition of
- * the `--quiz-*` custom properties. The component sets them on `:host`; for the
+ * the `--quiz-*` custom properties. The component uses them as fallbacks. For the
  * server's pages, build.js writes them as /styles/quiz-tokens.css, which
  * quiz-ui.css imports (the browser tests serve the same file). So the pages
  * and the component cannot drift apart.
@@ -95,10 +95,17 @@ export const quizTokens = css`
  */
 export const quizTokensStylesheet = `:root {${quizTokens}}\n`;
 
-export const quizStyles = css`
+// Resolve inherited properties first, including those from an external deck.
+// Keep defaults private so a :host declaration never masks an ancestor.
+const withFallbacks = styles => styles.replace(
+    /var\(--quiz-([\w-]+)\)/g, 'var(--quiz-$1, var(--_quiz-$1))'
+);
+const defaults = quizTokens.replace(/--quiz-([\w-]+):/g, '--_quiz-$1:');
+
+export const quizStyles = withFallbacks(css`
 :host {
     display: block;
-    ${quizTokens}
+    ${defaults}
     font-family: var(--quiz-font);
     color: var(--quiz-text);
 }
@@ -166,12 +173,12 @@ export const quizStyles = css`
     }
 
     &.quiz-btn-secondary {
-        background: var(--quiz-surface-alt);
-        color: var(--quiz-text);
+        background: var(--quiz-secondary-bg, var(--quiz-surface-alt));
+        color: var(--quiz-secondary-text, var(--quiz-text));
         border: 1px solid var(--quiz-border);
 
         &:hover {
-            background: var(--quiz-border);
+            background: var(--quiz-secondary-hover, var(--quiz-border));
         }
     }
 }
@@ -224,8 +231,8 @@ export const quizStyles = css`
     font-family: var(--quiz-font-mono);
     font-weight: 600;
     letter-spacing: 0.05em;
-    color: var(--quiz-text);
-    background: var(--quiz-surface-alt);
+    color: var(--quiz-secondary-text, var(--quiz-text));
+    background: var(--quiz-secondary-bg, var(--quiz-surface-alt));
     border: 1px dashed var(--quiz-border-strong);
     border-radius: var(--quiz-radius-sm);
     padding: 0.1em 0.4em;
@@ -302,7 +309,15 @@ export const quizStyles = css`
 }
 
 .quiz-file-input {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+}
+
+.quiz-file-label:focus-within {
+    outline: 2px solid var(--quiz-primary);
+    outline-offset: 3px;
 }
 
 .quiz-file-name {
@@ -321,6 +336,6 @@ export const quizStyles = css`
         padding: var(--quiz-space-md);
     }
 }
-`;
+`);
 
 export default quizStyles;

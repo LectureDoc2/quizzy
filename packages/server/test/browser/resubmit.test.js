@@ -11,12 +11,8 @@
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert';
 import { createQuizServer } from '../../src/server.js';
-import { startStaticServer, launchBrowser, openPage, tokenFor, connectSocket } from './harness.js';
+import { themeName, themeColor, startStaticServer, launchBrowser, openPage, tokenFor, connectSocket } from './harness.js';
 import { loopbackHost, originFor } from '../loopback.js';
-
-/** --quiz-resubmit and --quiz-danger in styles/quiz-ui.css. */
-const ORANGE = 'rgb(249, 115, 22)';
-const DANGER = 'rgb(220, 38, 38)';
 
 const QUESTIONS = {
   'multiple-choice': { type: 'multiple-choice', text: 'Pick UDP', options: ['TCP', 'UDP', 'QUIC'], correctIndices: [1], timeLimit: 60 },
@@ -100,6 +96,8 @@ describe('Resubmitting a changed answer (browser, full stack)', () => {
     resubmit: el.classList.contains('submit--resubmit'),
     urgent: el.classList.contains('submit--urgent'),
     time: el.querySelector('.submit__time') !== null,
+    shadow: getComputedStyle(el).boxShadow,
+    border: getComputedStyle(el).borderTopWidth === '0px' ? null : getComputedStyle(el).borderTopColor,
     background: getComputedStyle(el).backgroundColor
   }));
 
@@ -113,7 +111,18 @@ describe('Resubmitting a changed answer (browser, full stack)', () => {
     await page.click('#submit-btn');
     await labelled(page, 'Submitted ✓');
 
+    await page.waitForFunction(() => document.getAnimations().length === 0);
     const now = await button(page);
+    const disabled = await page.$eval('#submit-btn', el => {
+      const probe = el.cloneNode(false);
+      probe.removeAttribute('id');
+      probe.classList.remove('submit--done');
+      el.after(probe);
+      const color = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return color;
+    });
+    assert.notStrictEqual(now.background, disabled, 'a confirmed submission looks disabled');
     assert.deepStrictEqual(
       { disabled: now.disabled, resubmit: now.resubmit, urgent: now.urgent, time: now.time },
       { disabled: true, resubmit: false, urgent: false, time: false }
@@ -127,20 +136,27 @@ describe('Resubmitting a changed answer (browser, full stack)', () => {
 
   it('turns orange for a changed answer, and the resubmitted one is what counts', async () => {
     const { page, bob, room, aliceId } = await onQuestion(QUESTIONS['multiple-choice']);
+    const width = () => page.$eval('#submit-btn', (el) => el.getBoundingClientRect().width);
+    const widths = {};
     await page.click('.option[data-index="0"]');
+    widths.Submit = await width();
     await page.click('#submit-btn');
     await labelled(page, 'Submitted ✓');
+    widths['Submitted ✓'] = await width();
 
     await page.click('.option[data-index="0"]');
     await page.click('.option[data-index="1"]');
     // Buttons fade their background (.btn's transition); read it once settled.
     await page.waitForFunction(() => document.getAnimations().length === 0, null, { timeout: 3000 });
     const changed = await button(page);
-    assert.deepStrictEqual(
-      { text: changed.text, disabled: changed.disabled, resubmit: changed.resubmit, background: changed.background },
-      { text: 'Resubmit', disabled: false, resubmit: true, background: ORANGE }
-    );
-    assert.notStrictEqual(changed.background, DANGER);
+    widths.Resubmit = await width();
+    assert.strictEqual(changed.text, 'Resubmit');
+    assert.ok(changed.resubmit && !changed.disabled);
+    const accent = await themeColor(page, '--quiz-resubmit');
+    assert.ok(changed.background === accent || changed.border === accent || changed.shadow.includes(accent),
+      'the changed answer needs the resubmit color');
+    assert.notStrictEqual(accent, await themeColor(page, '--quiz-danger'));
+    assert.notStrictEqual(changed.background, await themeColor(page, '--quiz-danger'));
 
     // Back to what was sent: nothing to resubmit.
     await page.click('.option[data-index="1"]');
@@ -152,6 +168,15 @@ describe('Resubmitting a changed answer (browser, full stack)', () => {
     await page.click('#submit-btn');
     await labelled(page, 'Resubmitted ✓');
     assert.deepStrictEqual(room.getShownAnswer(aliceId), [1]);
+    widths['Resubmitted ✓'] = await width();
+
+    // Once sent, the button keeps one width whatever it says. The default
+    // design makes it narrower than Submit, to make room for the note above
+    // it; DHBW keeps Submit's full width.
+    const { Submit, ...answered } = widths;
+    const expected = themeName === 'dhbw' ? Submit : answered['Submitted ✓'];
+    assert.deepStrictEqual(answered, Object.fromEntries(Object.keys(answered).map((k) => [k, expected])),
+      `widths after sending, Submit being ${Submit}px`);
 
     bob.sendJson({ type: 'submit_answer', answer: [0] });
     await page.waitForSelector('.results');

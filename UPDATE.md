@@ -134,6 +134,7 @@ restart is what makes the backend see the new values.
 ```bash
 sudoedit /etc/caddy/quizzy.env
 sudo systemctl restart caddy
+curl -fsSI https://<HOST>/ >/dev/null  # an unknown QUIZZY_THEME returns 404
 ```
 
 Restart rather than reload here: values such as `{env.TSIG_SECRET}` are read from

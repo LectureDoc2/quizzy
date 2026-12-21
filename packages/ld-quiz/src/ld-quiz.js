@@ -195,6 +195,7 @@ class QuizHost extends HTMLElement {
 
     const container = document.createElement("div");
     container.className = "quiz-container";
+    container.part.add("container");
     this.contentEl = document.createElement("div");
     this.contentEl.id = "content";
     container.appendChild(this.contentEl);
@@ -467,12 +468,12 @@ class QuizHost extends HTMLElement {
   renderFileUpload() {
     this.currentState = "upload";
     this.contentEl.innerHTML = `
-      <div class="quiz-upload">
-        <h2 class="quiz-title">Upload Quiz</h2>
+      <div class="quiz-upload" part="upload">
+        <h2 class="quiz-title" part="upload-title">Upload Quiz</h2>
         <p class="quiz-info">Select a JSON quiz file to upload</p>
-        <label class="quiz-file-label">
+        <label class="quiz-file-label" part="file-label">
           <input type="file" class="quiz-file-input" id="quiz-file" accept=".json">
-          <span class="quiz-btn quiz-btn-secondary">Choose File</span>
+          <span class="quiz-btn quiz-btn-secondary" part="file-button">Choose File</span>
         </label>
         <div id="quiz-file-name" class="quiz-file-name"></div>
         <div id="quiz-preview" class="quiz-preview-container" hidden></div>

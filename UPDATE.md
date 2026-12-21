@@ -40,8 +40,9 @@ and apply each relevant step.
 - **Repository notes only** — no further action. The AI prompt in
   `packages/server/web/` is part of the site and needs a build.
 
-For a full application update, use the commands below. Also follow §2 if
-the Caddy configuration changed.
+For a full application update, use the commands below. Then follow §2
+whenever the pull changed `Caddyfile` or `caddy/`; `git diff --stat` above
+shows it.
 
 ```bash
 cd /srv/quizzy
@@ -69,7 +70,9 @@ curl -s https://<HOST>/api/config                   # serverVersion, protocolVer
 ## 2. When the Caddyfile or a TLS snippet changed
 
 Caddy runs on the copies in `/etc/caddy`, not on the checkout, so a pull never
-changes its configuration by itself. Compare the two:
+changes its configuration by itself. A feature that needs the new Caddyfile,
+such as [`QUIZZY_THEME`](THEMING.md), does nothing until the copy is updated.
+After every pull, compare the two:
 
 ```bash
 sudo diff /srv/quizzy/Caddyfile /etc/caddy/Caddyfile
@@ -78,20 +81,50 @@ sudo diff -r /srv/quizzy/caddy /etc/caddy/caddy
 
 No output means there is nothing to do. Otherwise:
 
-1. Copy both again with the two `cp` lines in [DEPLOY.md §10a](DEPLOY.md#10a-install-the-caddyfile-and-its-snippets).
+1. Copy both again:
+
+   ```bash
+   sudo cp /srv/quizzy/Caddyfile /etc/caddy/Caddyfile
+   sudo cp -r /srv/quizzy/caddy /etc/caddy/
+   ```
+
+   Both lines are required: the Caddyfile imports its TLS snippet from
+   `/etc/caddy/caddy/` ([DEPLOY.md §10a](DEPLOY.md#10a-install-the-caddyfile-and-its-snippets)).
 2. If you changed `email` in the installed Caddyfile (DEPLOY.md §10b), make that
    change again.
 3. Validate with the `caddy validate` line for your profile from [DEPLOY.md §12](DEPLOY.md#12-start-and-verify).
-4. Reload:
+4. Apply it. If you edited only the Caddyfile or the snippets, reload:
 
    ```bash
    sudo systemctl reload caddy
    ```
 
-A reload leaves the backend and its rooms alone. A configuration Caddy rejects is
-not applied — the running one stays in place, and `sudo journalctl -u caddy -n 20`
-says why. Caddy does close the WebSocket connections it proxies, though, so
-participants reconnect automatically. Refresh the control window if it reports a lost connection.
+   If you also edited `/etc/caddy/quizzy.env`, for example to set a variable the
+   new Caddyfile reads, restart instead:
+
+   ```bash
+   sudo systemctl restart caddy
+   ```
+
+5. Check that the site answers:
+
+   ```bash
+   curl -fsSI https://<HOST>/ >/dev/null   # silent on success; an unknown QUIZZY_THEME returns 404
+   ```
+
+### Reload or restart?
+
+| What changed | Command | Why |
+|---|---|---|
+| Only the Caddyfile or a TLS snippet | `sudo systemctl reload caddy` | Caddy rereads the files and switches over without stopping. A configuration it rejects is not applied: the running one stays, and `sudo journalctl -u caddy -n 20` says why |
+| `/etc/caddy/quizzy.env`, alone or together with the Caddyfile | `sudo systemctl restart caddy` | A reload keeps the environment the running Caddy started with. Values it reads while serving, `QUIZZY_THEME`, `TSIG_KEY_NAME` and `TSIG_SECRET`, would keep their old values without any error |
+| The Caddy binary ([§5](#5-system-packages-nodejs-and-caddy)) or its unit file | `sudo systemctl restart caddy` | Only a new process runs the new binary or unit settings. After editing the unit with `tee`, run `sudo systemctl daemon-reload` first |
+
+When in doubt, restart. Neither command touches the backend, so rooms and
+scores survive both. Both close the WebSocket connections Caddy proxies:
+participants reconnect automatically, and the control window may need a refresh
+if it reports a lost connection. A restart also refuses requests for the second
+or two Caddy needs to start.
 
 ---
 
@@ -137,9 +170,10 @@ sudo systemctl restart caddy
 curl -fsSI https://<HOST>/ >/dev/null  # an unknown QUIZZY_THEME returns 404
 ```
 
-Restart rather than reload here: values such as `{env.TSIG_SECRET}` are read from
-the environment of the running Caddy process, which only a restart replaces.
-Running lectures survive it; connected clients reconnect.
+Restart rather than reload here: values such as `QUIZZY_THEME` and
+`TSIG_SECRET` are read from the environment of the running Caddy process, which
+only a restart replaces ([reload or restart?](#reload-or-restart)). Running
+lectures survive it; connected clients reconnect.
 
 ---
 

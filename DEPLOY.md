@@ -375,6 +375,7 @@ Leave the rest as-is. It contains two kinds of relative path, resolved different
 ```bash
 sudo tee /etc/caddy/quizzy.env >/dev/null <<'EOF'
 CADDY_HOST=quizzy.michael-eichberg-at-dhbw-de.users.dhbw.site
+QUIZZY_THEME=default
 BACKEND_HOST=localhost
 BACKEND_PORT=3000
 CADDY_ADMIN=unix//run/caddy/admin.sock

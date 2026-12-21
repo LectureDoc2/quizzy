@@ -11,10 +11,10 @@ component, a Node backend, and the pages served alongside it. Start with
 Quiz authors, mostly lecturers and often not technical, learn everything from
 two files:
 
-- [`packages/server/web/documentation.html`](packages/server/web/documentation.html),
+- [`apps/web/src/documentation.html`](apps/web/src/documentation.html),
   the documentation page, served at `/documentation.html`. It also hosts the
   authoring tools.
-- [`packages/server/web/quizzy-system-prompt.md`](packages/server/web/quizzy-system-prompt.md),
+- [`apps/web/src/quizzy-system-prompt.md`](apps/web/src/quizzy-system-prompt.md),
   the instructions lecturers give an AI that writes quizzes for them, served at
   `/quizzy-system-prompt.md`.
 
@@ -31,7 +31,7 @@ change.** This covers:
 - settings that affect privacy (what is recorded, what participants see);
 - how a quiz is embedded or encrypted.
 
-Then run `pnpm test`. `packages/server/test/documentation.test.js` runs every
+Then run `pnpm test`. `apps/web/test/documentation.test.js` runs every
 example in both files through the validator and the render pipeline, and checks
 the page's links and the element ids the tools need.
 
@@ -52,10 +52,10 @@ Rules for the documentation page:
 
 ## Keep the demo page current
 
-[`packages/server/web/demo.html`](packages/server/web/demo.html), served at
+[`apps/web/src/demo.html`](apps/web/src/demo.html), served at
 `/demo.html`, shows what Quizzy can do with complete quizzes that visitors run
 as presenter and as student. The quizzes are the files in
-[`quizzes/demo/`](quizzes/demo/), served at `/demo-quizzes/`; `js/demo.js`
+[`apps/web/demo-quizzes/`](apps/web/demo-quizzes/), served at `/demo-quizzes/`; `js/demo.js`
 loads each into its section.
 
 **Whenever a change adds or changes a major feature (a question type or a
@@ -79,8 +79,8 @@ Keep to these rules:
 
   ```bash
   QUIZ_PASSWORD=test123 node tools/encrypt-quiz.js \
-    quizzes/demo/internet-bonus-quiz.en.json \
-    quizzes/demo/internet-bonus-quiz.en.encrypted.txt
+    apps/web/demo-quizzes/internet-bonus-quiz.en.json \
+    apps/web/demo-quizzes/internet-bonus-quiz.en.encrypted.txt
   ```
 
 - **Math, code and pictures (SVG) each appear in a question and in answer
@@ -99,16 +99,16 @@ Keep to these rules:
   same room, so every visitor types their own.
 
 Then run `pnpm test` and `pnpm test:browser`.
-`packages/server/test/demo-page.test.js` checks these rules, and the overview
-table against the quiz files. `packages/server/test/browser/demo-page.test.js`
+`apps/web/test/demo-page.test.js` checks these rules, and the overview
+table against the quiz files. `apps/web/test/browser/demo-page.test.js`
 opens every demo in the page and plays each quiz on a phone; look at the
 screenshots of the questions you changed, in
-`packages/server/test-results/demo-quizzes/`.
+`apps/web/test-results/demo-quizzes/`.
 
 ## Keep statement coverage at 100 %
 
 `pnpm test` measures coverage and fails unless every line of
-`packages/server/src`, `packages/quiz-core/src`, `packages/ld-quiz/src/protocol.js`,
+`apps/server/src`, `packages/quiz-core/src`, `packages/ld-quiz/src/protocol.js`,
 `tools/validate-quiz.js` and `tools/encrypt-quiz.js` is run by some test. The
 pages and the rest of the component are not part of this check. At the end, it
 prints each line no test reached as `file:lines`, and a file no test loads at
@@ -117,8 +117,8 @@ all as "never loaded".
 - **Every new line gets a test.** Most failure paths can be reached by
   configuring `createQuizServer()` (limits, intervals, an injected
   `roomManager` or `prepareQuiz`), by mocking with `t.mock`, or by running a
-  file as a child process (`test/server-process.test.js`,
-  `test/cli-tools.test.js`).
+  file as a child process (`apps/server/test/server-process.test.js`,
+  `apps/server/test/cli-tools.test.js`).
 - **Exceptions are for crude failure cases only**: a race no test can time, a
   broken installation, a catch that only a bug elsewhere reaches. Mark one with
   Node's directive. The line directly above it gives the reason:
@@ -143,9 +143,9 @@ Students use `join.html` and `practice.html` on their phones.
 and WebKit (see DEVELOPMENT.md, "Phone layout").
 
 - **A new screen or state on a student page gets a step** in the walkthroughs
-  in `packages/server/test/browser/phone-layout.js`.
+  in `apps/web/test/browser/phone-layout.js`.
 - **After changing a student page's markup or CSS, look at the screenshots** of
-  the screens you changed, in `packages/server/test-results/phone-layout/`:
+  the screens you changed, in `apps/web/test-results/phone-layout/`:
   for awkward line breaks, poor contrast, or anything else no rule catches.
 - **Fix a failing rule rather than adding an exception.** Add one only for a
   departure that is intended, with its reason, and only after asking.

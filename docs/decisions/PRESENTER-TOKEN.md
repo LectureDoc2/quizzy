@@ -173,11 +173,11 @@ Datenschutzerklärung (legal basis Art. 6(1)(b) or (f)).
 
 | file | change |
 |---|---|
-| `packages/server/src/server.js` | `POST /api/control-session`; cookie parsing; authenticate the WS **upgrade** from the cookie; `Origin` check on upgrade; `control_connect` no longer carries a token |
-| `packages/server/web/js/quiz-control.js` | Receive the token by `postMessage`, POST it, drop `?token=` handling |
+| `apps/server/src/server.js` | `POST /api/control-session`; cookie parsing; authenticate the WS **upgrade** from the cookie; `Origin` check on upgrade; `control_connect` no longer carries a token |
+| `apps/web/src/js/quiz-control.js` | Receive the token by `postMessage`, POST it, drop `?token=` handling |
 | `packages/ld-quiz/src/ld-quiz.js` | `openControlWindow()` opens without the token, then `postMessage`s it |
-| `packages/server/test/server.test.js` | Cookie issuance; upgrade authentication; rejected `Origin`; no token accepted in `control_connect` |
-| `packages/server/test/browser/*` | The token never appears in `location.search`; reload keeps the session |
+| `apps/server/test/server.test.js` | Cookie issuance; upgrade authentication; rejected `Origin`; no token accepted in `control_connect` |
+| `apps/web/test/browser/*` | The token never appears in `location.search`; reload keeps the session |
 
 Existing tests that assert `control.html?token=…` will need updating — they encode
 the current scheme.

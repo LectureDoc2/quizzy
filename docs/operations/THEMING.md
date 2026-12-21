@@ -22,9 +22,9 @@ A server hosting only `dist/app` serves the default.
 
 ## Make another design
 
-1. Copy `themes/dhbw` to a new directory such as `themes/campus`.
+1. Copy `apps/web/themes/dhbw` to a new directory such as `apps/web/themes/campus`.
    Use a lowercase letter followed by lowercase letters, digits or hyphens.
-2. Add `"campus"` to the array in [themes/installed.json](../../themes/installed.json).
+2. Add `"campus"` to the array in [apps/web/themes/installed.json](../../apps/web/themes/installed.json).
    Leave the built-in name `default` out of this list.
 3. Set both plain text fields in `theme.json`. The logo's alternative text
    comes from `organization`. The footer contains only `contact`. These values
@@ -46,7 +46,7 @@ HTML template is needed. The guide and configuration stay outside the web roots.
 
 ## Style the shared interface
 
-Start with the properties at the top of [theme.css](../../themes/dhbw/theme.css).
+Start with the properties at the top of [theme.css](../../apps/web/themes/dhbw/theme.css).
 The [shared defaults](../../packages/ld-quiz/src/quiz-styles.js) cover the component
 and the application. Omit an override to keep its default.
 
@@ -82,10 +82,10 @@ assets local, with no scripts, external references, trackers, imported fonts,
 inline page styles or changes to security policies. Do not hide privacy notices
 or consent controls. No theme should send data, add storage or change quiz JSON.
 
-After `pnpm build`, run `node --test themes/check-build.js` to verify the
+After `pnpm build`, run `pnpm --filter @quizzy/web check-build` to verify the
 published files for every installed theme. Run `pnpm test`, `pnpm test:browser` and `QUIZZY_THEME=dhbw pnpm test:browser`.
 Run the browser suite again with your own theme name. Check the phone galleries
-in `packages/server/test-results/`, the upload preview, demo and authoring
+in `apps/web/test-results/`, the upload preview, demo and authoring
 pages, presenter controls and an external deck. Verify Caddy serves the expected
 design at `/`, that its security headers are unchanged and that private files
 such as `/THEMING.md` and `/theme/theme.json` return 404.

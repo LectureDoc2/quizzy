@@ -34,12 +34,12 @@ For a limited change, pull once in `/srv/quizzy` with `sudo git pull`
 and apply each relevant step.
 
 - **Practice catalog or files it lists** — [reload the catalog](#3-changing-the-practice-quizzes).
-- **Demo files** in `quizzes/demo/` — run `sudo pnpm build`. Caddy serves
+- **Demo files** in `apps/web/demo-quizzes/` — run `sudo pnpm build`. Caddy serves
   copies from `dist/app/demo-quizzes/`. If the catalog also lists a changed
   demo, reload it too.
 - **Caddyfile or TLS snippets** — [update the installed copies](#2-when-the-caddyfile-or-a-tls-snippet-changed).
 - **Repository notes only** — no further action. The AI prompt in
-  `packages/server/web/` is part of the site and needs a build.
+  `apps/web/src/` is part of the site and needs a build.
 
 For a full application update, use the commands below. Then follow §2
 whenever the pull changed `deploy/caddy/`; `git diff --stat` above shows it.
@@ -331,9 +331,11 @@ goes away with the Caddy release that raises that version.
 ## 6. Once: the reorganized repository
 
 In December 2026 the repository was reorganized. A server installed before then
-needs these steps once, after `sudo git pull`. `git diff --stat` shows the move:
-`Caddyfile` became `deploy/caddy/Caddyfile`, and the TLS snippets in `caddy/`
-moved to `deploy/caddy/tls/`.
+needs these steps once, right after `sudo git pull`: until step 5 is done, a
+restart of the backend fails, because its start line names a file that moved.
+`git diff --stat` shows the moves: `Caddyfile` became `deploy/caddy/Caddyfile`,
+the TLS snippets in `caddy/` moved to `deploy/caddy/tls/`, and the backend to
+`apps/server/`.
 
 1. Install the Caddyfile and the snippets from their new place, and remove the
    old snippets directory:
@@ -349,17 +351,27 @@ moved to `deploy/caddy/tls/`.
    `caddy/tls-dns01.txt` to `tls/tls-dns01.txt` there.
 3. Make your `email` change again, if you had one (DEPLOY.md §10b).
 4. Validate and reload as in [§2](#2-when-the-caddyfile-or-a-tls-snippet-changed).
-5. The quiz logic shared by the server, the pages and the tools moved to
-   `packages/quiz-core/`, and the render worker has to read it. Write
+5. The backend moved from `packages/server/` to `apps/server/`, and the quiz
+   logic it shares with the pages and the tools to `packages/quiz-core/`. In
+   `/etc/systemd/system/quizzy-backend.service`, change the start line to
+
+   ```ini
+   ExecStart=/usr/bin/node apps/server/src/server.js
+   ```
+
+   If you installed the render worker service, write
    `/etc/systemd/system/quizzy-render@.service` again from
-   [DEPLOY.md §11c](DEPLOY.md#11c-render-worker-service-recommended) (it
-   names the new directory twice), then:
+   [DEPLOY.md §11c](DEPLOY.md#11c-render-worker-service-recommended): it names
+   both new directories. Then, when no lecture is running:
 
    ```bash
    sudo systemctl daemon-reload
    cd /srv/quizzy && sudo pnpm install --frozen-lockfile && sudo pnpm build
    sudo systemctl restart quizzy-backend
    ```
+
+   `pnpm build` still writes `dist/` at the repository root, so the Caddy
+   roots do not change.
 
 ---
 

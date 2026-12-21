@@ -188,43 +188,21 @@ importers:
       '@lecturedoc2/libcrypto':
         specifier: ^1.1.0
         version: 1.1.0
-      '@lecturedoc2/quizzy':
-        specifier: workspace:*
-        version: link:packages/ld-quiz
       '@quizzy/core':
         specifier: workspace:*
         version: link:packages/quiz-core
-    devDependencies:
-      esbuild:
-        specifier: ^0.28.2
-        version: 0.28.2
 
-  packages/ld-quiz:
-    dependencies:
-      '@lecturedoc2/libcrypto':
-        specifier: ^1.1.0
-        version: 1.1.0
-      qrcode-generator:
-        specifier: ^2.0.4
-        version: 2.0.4
-
-  packages/quiz-core:
-    dependencies:
-      '@lecturedoc2/libcrypto':
-        specifier: ^1.1.0
-        version: 1.1.0
-
-  packages/server:
+  apps/server:
     dependencies:
       '@lecturedoc2/libcrypto':
         specifier: ^1.1.0
         version: 1.1.0
       '@lecturedoc2/quizzy':
         specifier: workspace:*
-        version: link:../ld-quiz
+        version: link:../../packages/ld-quiz
       '@quizzy/core':
         specifier: workspace:*
-        version: link:../quiz-core
+        version: link:../../packages/quiz-core
       express:
         specifier: ^5.3.0
         version: 5.3.0
@@ -241,9 +219,55 @@ importers:
       fast-check:
         specifier: ^5.0.1
         version: 5.0.1
+
+  apps/web:
+    dependencies:
+      '@lecturedoc2/libcrypto':
+        specifier: ^1.1.0
+        version: 1.1.0
+      '@lecturedoc2/quizzy':
+        specifier: workspace:*
+        version: link:../../packages/ld-quiz
+      '@quizzy/core':
+        specifier: workspace:*
+        version: link:../../packages/quiz-core
+    devDependencies:
+      '@quizzy/server':
+        specifier: workspace:*
+        version: link:../server
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      fast-check:
+        specifier: ^5.0.1
+        version: 5.0.1
+      highlight.js:
+        specifier: ^11.13.0
+        version: 11.13.0
+      katex:
+        specifier: ^0.19.1
+        version: 0.19.1
       playwright:
         specifier: ^1.66.1
         version: 1.66.1
+      ws:
+        specifier: ^8.23.3
+        version: 8.23.3
+
+  packages/ld-quiz:
+    dependencies:
+      '@lecturedoc2/libcrypto':
+        specifier: ^1.1.0
+        version: 1.1.0
+      qrcode-generator:
+        specifier: ^2.0.4
+        version: 2.0.4
+
+  packages/quiz-core:
+    dependencies:
+      '@lecturedoc2/libcrypto':
+        specifier: ^1.1.0
+        version: 1.1.0
 
 packages:
 

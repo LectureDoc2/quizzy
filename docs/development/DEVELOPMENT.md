@@ -41,7 +41,7 @@ pnpm build            # writes dist/
 | `pnpm clean` | Removes `dist/` |
 
 Watch mode rebuilds bundled JavaScript. Restart it after editing copied
-files, including HTML, styles, the [theme](../operations/THEMING.md) files in `themes/`, the
+files, including HTML, styles, the [theme](../operations/THEMING.md) files in `apps/web/themes/`, the
 AI prompt and demo quizzes, and after changing the design tokens in
 `packages/ld-quiz/src/quiz-styles.js`, which the build writes to
 `/styles/quiz-tokens.css` for the pages. It clears `dist/` and writes only the
@@ -62,7 +62,7 @@ pnpm start
 
 `pnpm dev` does `pnpm build` first and then the same. To restart the backend
 automatically whenever its sources change, use
-`pnpm --filter ld-quiz-server dev` (Node's `--watch`).
+`pnpm --filter @quizzy/server dev` (Node's `--watch`).
 
 Terminal 2, Caddy, from the repository root:
 
@@ -81,7 +81,7 @@ QUIZZY_THEME=dhbw CADDY_HOST=http://localhost:8080 HTTP_PORT=8080 caddy run --co
 ```
 
 Restart Caddy to switch designs; unset or `default` serves the original one.
-Rebuild after editing a file in `themes/`, since Caddy serves the copies in
+Rebuild after editing a file in `apps/web/themes/`, since Caddy serves the copies in
 `dist/themes/<name>/`. A name that is not installed and built gives a 404 for
 every page.
 
@@ -132,7 +132,7 @@ machine trusts.
 ## 5. Try it out
 
 - At `/demo.html`, start a quiz and join from a phone or another tab.
-  The encrypted demos use `test123`. Edit the files in [quizzes/demo](../../quizzes/demo/).
+  The encrypted demos use `test123`. Edit the files in [apps/web/demo-quizzes](../../apps/web/demo-quizzes/).
 - At `/practice.html`, choose a [practice quiz](../../README.md#practice-mode).
   After editing the catalog, send the Node process `kill -HUP <pid>` to reload it.
 - At `/documentation.html`, try the [authoring tools](../../README.md#3-validate-and-encrypt-the-quiz).
@@ -144,11 +144,13 @@ to the Caddy address from §3 or §4.
 
 ## 6. Tests
 
-The server package uses Node's built-in test runner:
+Every package uses Node's built-in test runner. The tests are next to what they
+test: `apps/server/test/`, `packages/quiz-core/test/`, and `apps/web/test/` for
+the pages, with the browser tests in `apps/web/test/browser/`.
 
 ```bash
 pnpm test                                   # unit and integration tests, coverage gate
-pnpm --filter ld-quiz-server test:watch     # watch tests without the coverage gate
+pnpm --filter @quizzy/server test:watch     # watch tests without the coverage gate
 pnpm test:browser                           # Playwright tests of the pages
 pnpm test:all                               # both suites
 ```
@@ -167,7 +169,7 @@ checkout does **not** have, because Playwright's postinstall is blocked (see
 explicitly, and again after Playwright is updated:
 
 ```bash
-pnpm --filter ld-quiz-server exec playwright install chromium webkit
+pnpm --filter @quizzy/web exec playwright install chromium webkit
 ```
 
 Or point the tests at browsers that are already on the machine:
@@ -176,7 +178,7 @@ Or point the tests at browsers that are already on the machine:
 PLAYWRIGHT_CHROMIUM_PATH=/path/to/chrome PLAYWRIGHT_WEBKIT_PATH=/path/to/webkit pnpm test:browser
 ```
 
-`test/browser/sanitizer-parse.test.js` checks the quiz sanitizer against a real
+`apps/web/test/browser/sanitizer-parse.test.js` checks the quiz sanitizer against a real
 HTML parser: it sanitizes markup known to be read one way by the sanitizer's
 regular expressions and another way by a browser, inserts the result into a
 page in Chromium and WebKit, and fails if an event handler, a `javascript:` link
@@ -190,15 +192,15 @@ only into slots. They find their own elements with `pageElement()`,
 `pageQuery()` and `pageClosest()`, never with `document.getElementById()` or a
 plain `querySelector()` or `closest()` that could reach into quiz markup. They
 set `aria-describedby` and `aria-labelledby` with `ariaReference()` (see
-`web/js/quiz-markup.js`). Tests in `join-page.test.js`,
+`apps/web/src/js/quiz-markup.js`). Tests in `join-page.test.js`,
 `practice-page.test.js` and `control-view.test.js` play a quiz whose markup
 carries every id that the page's HTML and script use, read from the sources
-(`test/browser/colliding-ids.js`). `ordering.test.js` and `control-view.test.js`
+(`apps/web/test/browser/colliding-ids.js`). `ordering.test.js` and `control-view.test.js`
 do the same for the classes and data attributes the pages look for.
 
 ### Phone layout
 
-`test/browser/phone-layout.js` walks through every screen a student sees, a
+`apps/web/test/browser/phone-layout.js` walks through every screen a student sees, a
 live quiz on `join.html` and a practice game from `practice.html`, on six phone
 sizes, in Chromium and in WebKit. On each screen it checks that:
 
@@ -214,20 +216,20 @@ An intended departure goes into `EXCEPTIONS` in that file, with its reason. The
 run fails if an exception has no reason, or is no longer needed.
 
 Every screen is also saved as a screenshot. Open
-`packages/server/test-results/phone-layout/index.html` to see them all side by
+`apps/web/test-results/phone-layout/index.html` to see them all side by
 side, by engine and phone. Each custom design has its own directory, for
 example `phone-layout-dhbw/`. CI keeps both galleries in the
 `phone-layout-screenshots` artifact of each run for seven days.
 
 ### Demo page
 
-`test/demo-page.test.js` (in `pnpm test`) checks the rules for the demo page
+`apps/web/test/demo-page.test.js` (in `pnpm test`) checks the rules for the demo page
 that AGENTS.md lists, and the page's overview table against the quiz files.
-`test/browser/demo-page.test.js` loads every demo into the page, opens the
+`apps/web/test/browser/demo-page.test.js` loads every demo into the page, opens the
 encrypted ones with the page's password, and plays each demo quiz on a 360 px
 phone in Chromium. It fails if anything is wider than the screen or a code
 block needs scrolling, and saves every question as a screenshot in
-`packages/server/test-results/demo-quizzes/` or `demo-quizzes-<theme>/`.
+`apps/web/test-results/demo-quizzes/` or `demo-quizzes-<theme>/`.
 
 Neither suite needs Caddy or a running backend; the tests start their own servers.
 CI (`.github/workflows/ci.yml`) runs both suites and the build on every push to
@@ -236,27 +238,27 @@ CI (`.github/workflows/ci.yml`) runs both suites and the build on every push to
 ### Themes
 
 `QUIZZY_THEME` selects the design for the browser tests, as it does for Caddy.
-The tests read the theme straight from `themes/<name>/`, so they need no build.
-A name missing from `themes/installed.json` stops the run at once.
+The tests read the theme straight from `apps/web/themes/<name>/`, so they need no build.
+A name missing from `apps/web/themes/installed.json` stops the run at once.
 
 ```bash
 QUIZZY_THEME=dhbw pnpm test:browser
 ```
 
 This runs the whole browser suite in that design, including
-`test/browser/themes.test.js`: the homepage, the upload preview and the
+`apps/web/test/browser/themes.test.js`: the homepage, the upload preview and the
 documentation page from 320 to 1280 px, with no request to another host. The
 screenshots go to `phone-layout-<name>/` and `demo-quizzes-<name>/` next to the
 default ones; look at the screens your theme changes. CI runs the suite for the
 default design and for DHBW.
 
-`pnpm test` includes `test/themes.test.js`, which checks every installed theme:
+`pnpm test` includes `apps/web/test/themes.test.js`, which checks every installed theme:
 the generated pages keep their scripts, security policies and privacy notices,
 and the theme's CSS and pictures contain no scripts and load nothing but its
 own two pictures. After `pnpm build`, check what Caddy will serve:
 
 ```bash
-node --test themes/check-build.js
+pnpm --filter @quizzy/web check-build
 ```
 
 It compares `dist/themes/<name>/` with the sources: the same generated pages
@@ -269,24 +271,24 @@ Everything a student can send (answers of every type, names, room codes,
 resume tokens, practice quiz ids, consent) is tried two ways, as part of
 `pnpm test`:
 
-- `test/extreme-values.test.js` with fixed lists of values at the edges, kept in
-  `test/extreme-values.js`: NaN, ±0, ±Infinity, the largest and smallest
+- `apps/server/test/extreme-values.test.js` with fixed lists of values at the edges, kept in
+  `apps/server/test/extreme-values.js`: NaN, ±0, ±Infinity, the largest and smallest
   doubles, empty and huge strings, lone surrogates, decomposed accents, bidi
-  overrides, and JSON of the wrong type. `test/robustness.test.js` sends the
+  overrides, and JSON of the wrong type. `apps/server/test/robustness.test.js` sends the
   same values over a real socket, as raw frames, since only a raw frame can
   carry `1e999` (which arrives as Infinity).
-- `test/fuzz.test.js` with values that [fast-check](https://fast-check.dev)
+- `apps/server/test/fuzz.test.js` with values that [fast-check](https://fast-check.dev)
   makes up, checked against what must hold for any of them: estimates against
   exact arithmetic with `BigInt`, the ranking against the distances, short
   answers and names against what the page lets through.
 
 A new field a student controls gets a section in both files.
 
-Quiz files are fuzzed the same way. `test/quiz-fuzz.test.js` validates and
-renders quizzes that `test/quiz-cases.js` makes up or edits from the demos,
+Quiz files are fuzzed the same way. `apps/server/test/quiz-fuzz.test.js` validates and
+renders quizzes that `apps/server/test/quiz-cases.js` makes up or edits from the demos,
 in a worker that is stopped after ten seconds. A valid quiz must keep its
 answers, an invalid one must get error messages.
-`test/browser/quiz-fuzz.test.js` plays one fixed quiz with every hard word
+`apps/web/test/browser/quiz-fuzz.test.js` plays one fixed quiz with every hard word
 and every kind of markup from `quiz-cases.js`, and a drawing far wider than a
 phone, live and in practice mode. Long words must wrap, only a drawing or a
 code block may scroll sideways, and nothing may scroll vertically.
@@ -298,21 +300,20 @@ Use the seed printed by the failing file to replay it. For Node properties,
 fast-check also prints the reduced input and the path to it.
 
 ```bash
-cd packages/server
-FUZZ_RUNS=20000 node --test test/fuzz.test.js
-FUZZ_SEED=1189991873 node --test test/fuzz.test.js
+FUZZ_RUNS=20000 node --test apps/server/test/fuzz.test.js
+FUZZ_SEED=1189991873 node --test apps/server/test/fuzz.test.js
 pnpm test:fuzz    # 1,000 cases per property, browser tests on all six phones
 FUZZ_SEED=1234 pnpm test:fuzz
 ```
 
-A failing browser test saves a screenshot in `test-results/quiz-fuzz/`. Keep a
+A failing browser test saves a screenshot in `apps/web/test-results/quiz-fuzz/`. Keep a
 small example of every failure as a routine test.
 
 ### Coverage
 
 `pnpm test` runs the unit and integration tests of every package with Node's
 built-in coverage (`scripts/coverage.js`). It fails unless every line of the server
-(`packages/server/src`), of the shared quiz code (`packages/quiz-core/src`), of
+(`apps/server/src`), of the shared quiz code (`packages/quiz-core/src`), of
 `packages/ld-quiz/src/protocol.js` and of the two
 command-line tools in `tools/` was run. The summary at the end lists the lines
 no test reached, and every line that is marked as an exception, with its reason
@@ -320,7 +321,7 @@ no test reached, and every line that is marked as an exception, with its reason
 count towards it.
 
 ```bash
-node scripts/coverage.js packages/server/test/rooms.test.js
+node scripts/coverage.js apps/server/test/rooms.test.js
 ```
 
 runs only the given test files. It lists what they leave uncovered without
@@ -348,7 +349,7 @@ See [language selection](ARCHITECTURE.md#language) for `join.html` and
 browser's, append `?lang=de` or `?lang=en`, e.g. `/practice.html?lang=de`.
 
 **Where the texts are.** One resource file per language in
-`packages/server/web/locales/` (`en.json`, `de.json`), registered in
+`apps/web/src/locales/` (`en.json`, `de.json`), registered in
 `locales/index.js`. English is the reference and the fallback for any missing
 key. The files are flat objects from a dotted key to a text:
 
@@ -374,11 +375,11 @@ English text into the HTML as well: the resource file is the only copy.
 
 **Adding a language.** Copy `en.json` to `<tag>.json` (a BCP 47 tag such as `fr`
 or `pt-BR`), translate every value, and add the file to `LOCALES` in
-`locales/index.js`. `pnpm test` (`test/i18n.test.js`) then checks every
+`locales/index.js`. `pnpm test` (`apps/web/test/i18n.test.js`) then checks every
 registered language: the same keys as English, the same placeholders in each
 text, every plural form the language needs, every key the pages use, and a
 translation for every error code the server sends.
 
-The browser tests run in English (`openPage()` in `test/browser/harness.js` sets
+The browser tests run in English (`openPage()` in `apps/web/test/browser/harness.js` sets
 `locale: 'en-US'`), whatever the language of the machine running them; a test
 that is about another language passes its own `locale`.

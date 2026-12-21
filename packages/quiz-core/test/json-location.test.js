@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import { parseJson, locateJsonError, locateJsonPath, formatJsonError, JsonSyntaxError } from '../src/json-location.js';
 
 const QUIZZES = fileURLToPath(new URL('../../../quizzes/', import.meta.url));
+const DEMO_QUIZZES = fileURLToPath(new URL('../../../apps/web/demo-quizzes/', import.meta.url));
 
 /** The JsonSyntaxError that parseJson throws for `text`. */
 function errorOf(text) {
@@ -133,15 +134,15 @@ describe('formatJsonError', () => {
 });
 
 describe('locateJsonError agrees with JSON.parse', () => {
-  const quizFiles = readdirSync(QUIZZES, { recursive: true })
+  const quizFiles = [QUIZZES, DEMO_QUIZZES].flatMap((directory) => readdirSync(directory, { recursive: true })
     .filter((file) => file.endsWith('.json'))
-    .map((file) => join(QUIZZES, file));
+    .map((file) => join(directory, file)));
 
   const parses = (text) => {
     try { JSON.parse(text); return true; } catch { return false; }
   };
 
-  it('on every quiz shipped in quizzes/', () => {
+  it('on every quiz shipped in quizzes/ and apps/web/demo-quizzes/', () => {
     assert.ok(quizFiles.length > 5, `only ${quizFiles.length} quiz files found`);
     for (const file of quizFiles) {
       const text = readFileSync(file, 'utf8');
@@ -151,7 +152,7 @@ describe('locateJsonError agrees with JSON.parse', () => {
 
   it('on every single-character edit of a real quiz', () => {
     // Code, escapes, nested arrays: the demo quiz with the most syntax in it.
-    const text = readFileSync(join(QUIZZES, 'demo/programming-quiz.en.json'), 'utf8');
+    const text = readFileSync(join(DEMO_QUIZZES, 'programming-quiz.en.json'), 'utf8');
     assert.ok(parses(text));
     const inserts = [',', '"', '}', ']', '{', '\\', ':', 'x', '\n', '\u00A0'];
     let broken = 0;

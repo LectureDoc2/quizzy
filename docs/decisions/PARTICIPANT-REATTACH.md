@@ -266,14 +266,14 @@ would be the largest available change for the smallest remaining case.
 
 | file | change |
 |---|---|
-| `packages/server/src/rooms.js` | resume token in private maps; `detached` map; `detachParticipant` / `reattachParticipant` / `purgeParticipant` / `sweepDetached`; cap; `getParticipantById` and `getLeaderboard` include detached; `getReconnectingCount`, `getParticipantList`; `RoomManager.sweep` sweeps detached participants of live rooms |
-| `packages/server/src/server.js` | `rejoin_room` (handshake); `resumeToken` in `joined`; `rejoined` / `rejoin_failed`; shared `sendRoomState` with `alreadyAnswered`; disconnect detaches; supersede with close code 4000 and immediate quota release; kick purges; `submit_answer` requires a registered socket; `reconnecting` counts to the presenter |
-| `packages/server/web/js/quiz-client.js` | backoff-with-jitter reconnect; reconnecting banner over a dimmed, inert screen; `sessionStorage` resume; missed-question and lost-answer notices; final states (ended, kicked, superseded, protocol mismatch) never reconnect |
-| `packages/server/web/join.html`, `styles/join.css` | banner and notice elements; the storage sentence under the form |
-| `packages/server/web/js/quiz-control.js`, `styles/control.css` | "N connected · M reconnecting"; reconnecting participants marked on the leaderboard |
-| `packages/server/test/rooms.test.js` | Token secrecy, detach/reattach, scoring after a drop, TTL, sweep, cap, hall-wide drop, purge |
-| `packages/server/test/server.test.js` | The protocol over real sockets, including the failure budget, superseding with quota accounting, kick, ended room |
-| `packages/server/test/browser/reconnect.test.js` | End-to-end tests in Chromium through the `/ws` proxy: reconnect mid-question keeping the selection, answered-then-dropped, missed-question notice, reload button, expiry fallback, duplicated tab, kick, nothing stored before Join, presenter view |
+| `apps/server/src/rooms.js` | resume token in private maps; `detached` map; `detachParticipant` / `reattachParticipant` / `purgeParticipant` / `sweepDetached`; cap; `getParticipantById` and `getLeaderboard` include detached; `getReconnectingCount`, `getParticipantList`; `RoomManager.sweep` sweeps detached participants of live rooms |
+| `apps/server/src/server.js` | `rejoin_room` (handshake); `resumeToken` in `joined`; `rejoined` / `rejoin_failed`; shared `sendRoomState` with `alreadyAnswered`; disconnect detaches; supersede with close code 4000 and immediate quota release; kick purges; `submit_answer` requires a registered socket; `reconnecting` counts to the presenter |
+| `apps/web/src/js/quiz-client.js` | backoff-with-jitter reconnect; reconnecting banner over a dimmed, inert screen; `sessionStorage` resume; missed-question and lost-answer notices; final states (ended, kicked, superseded, protocol mismatch) never reconnect |
+| `apps/web/src/join.html`, `styles/join.css` | banner and notice elements; the storage sentence under the form |
+| `apps/web/src/js/quiz-control.js`, `styles/control.css` | "N connected · M reconnecting"; reconnecting participants marked on the leaderboard |
+| `apps/server/test/rooms.test.js` | Token secrecy, detach/reattach, scoring after a drop, TTL, sweep, cap, hall-wide drop, purge |
+| `apps/server/test/server.test.js` | The protocol over real sockets, including the failure budget, superseding with quota accounting, kick, ended room |
+| `apps/web/test/browser/reconnect.test.js` | End-to-end tests in Chromium through the `/ws` proxy: reconnect mid-question keeping the selection, answered-then-dropped, missed-question notice, reload button, expiry fallback, duplicated tab, kick, nothing stored before Join, presenter view |
 | `protocol.test.js`, `robustness.test.js`, `browser/harness.js` | `rejoin_room` is version-checked and survives hostile input |
 | `README.md`, `DEPLOY.md`, `ARCHITECTURE.md` | protocol messages, `DETACHED_RETENTION_MINUTES`, one paragraph on resumable participants |
 

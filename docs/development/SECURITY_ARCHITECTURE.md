@@ -244,7 +244,7 @@ start.
   connections are limited to the same origin. Images can also use data URLs.
   The pages set a no-referrer policy.
   Inline style attributes support KaTeX and SVG. Caddy adds
-  `frame-ancestors 'none'` and `nosniff`. See the [browser tests](../../packages/server/test/browser/csp.test.js).
+  `frame-ancestors 'none'` and `nosniff`. See the [browser tests](../../apps/web/test/browser/csp.test.js).
 - **Quiz markup** reaches `innerHTML` on both the join and control pages.
   The sanitizer uses a blocklist, so the policy also blocks inline event
   handlers. The control view inserts participant names and answers as text.
@@ -367,8 +367,8 @@ the browser tests use Playwright.
   packages that parse quiz input are only ever loaded inside a worker.
 
 KaTeX's stylesheet and fonts and highlight.js's stylesheet are **vendored** in
-`packages/server/web/`. Updating either package means refreshing those copies too;
-`test/vendored-assets.test.js` fails until they match the installed packages.
+`apps/web/vendor/`, apart from Quizzy's own files in `apps/web/src/`. Updating either package means refreshing those copies too;
+`apps/web/test/vendored-assets.test.js` fails until they match the installed packages.
 
 ---
 
@@ -438,4 +438,4 @@ feedback is only sent once the question has closed.
 | Participant resume tokens | [PARTICIPANT-REATTACH.md](../decisions/PARTICIPANT-REATTACH.md) |
 | Deployment, systemd units, limits | [DEPLOY.md](../operations/DEPLOY.md) §3, §10–§13 |
 | Security updates of Ubuntu, Node.js and Caddy; advisories to follow | [UPDATE.md](../operations/UPDATE.md) §5a, §5b |
-| Render sandbox implementation | `packages/server/src/render-sandbox.js`, `render-worker.js` |
+| Render sandbox implementation | `apps/server/src/render-sandbox.js`, `render-worker.js` |

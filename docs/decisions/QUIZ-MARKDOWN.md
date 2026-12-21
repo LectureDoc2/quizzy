@@ -516,7 +516,7 @@ Some of the compiler's own messages:
 - **`validate-quiz.js` and `encrypt-quiz.js`** accept a `.quiz.md` directly and
   compile it in memory, so encrypting needs no intermediate JSON file.
 - The compiler is **one module without Node imports**,
-  `packages/server/src/quiz-markdown.js`, like `short-answer.js` and
+  `apps/server/src/quiz-markdown.js`, like `short-answer.js` and
   `quiz-validator.js`, so that the tools on `/documentation.html` can bundle it
   too.
 - **Dependency:** `markdown-it`, for the Markdown inside question text and
@@ -570,9 +570,9 @@ HTML entities. Check scoring and settings separately. Identical HTML alone
 cannot show whether the conversion preserved them.
 
 **Migration gaps.** The current draft cannot round-trip every quiz in the
-repository. For example, [the programming demo](../../quizzes/demo/programming-quiz.en.json)
+repository. For example, [the programming demo](../../apps/web/demo-quizzes/programming-quiz.en.json)
 uses both shuffled options and a question with no correct option. The
-[exam](../../quizzes/demo/algorithms-exam-quiz.en.json) requires estimation bands.
+[exam](../../apps/web/demo-quizzes/algorithms-exam-quiz.en.json) requires estimation bands.
 The mapping in §9 omits `randomOrder`, `bands`, `author`, `description`,
 `hint` and `comment`. Section 8.1 also rules out `correctIndices: []`.
 

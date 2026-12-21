@@ -84,17 +84,36 @@ UTF-8 CSV with comma separators; LibreOffice and Excel open them directly.
 
 ## Project Structure
 
-The pnpm workspace contains [the component](packages/ld-quiz/),
-[the quiz logic it shares](packages/quiz-core/) with the pages and the tools,
-and [the server and pages](packages/server/). See the [build and URL map](docs/development/ARCHITECTURE.md#which-files-belong-to-which-part)
+A pnpm workspace. What is deployed lives in `apps/`, what is shared or published
+in `packages/`:
+
+```
+apps/
+  server/        @quizzy/server: the API server (HTTP API and WebSocket)
+  web/           @quizzy/web: the site Caddy serves — pages, scripts and
+                 styles (src/), vendored KaTeX and highlight.js files
+                 (vendor/), themes, demo quizzes, and build.js, which
+                 assembles everything in dist/
+packages/
+  ld-quiz/       @lecturedoc2/quizzy: the <ld-quiz> component, published on npm
+  quiz-core/     @quizzy/core: the quiz logic shared by the server, the pages
+                 and the tools (validation, advice, encryption, short answers)
+tools/           the command-line tools for quiz authors (validate, encrypt)
+quizzes/         the practice catalog and its quizzes
+deploy/caddy/    the Caddyfile and its TLS snippets
+docs/            operations, development, and design notes and decisions
+scripts/         repository scripts (the coverage gate of `pnpm test`)
+```
+
+See the [build and URL map](docs/development/ARCHITECTURE.md#which-files-belong-to-which-part)
 for how source files become the site in `dist/`.
 
 ## Documentation
 
 | Document | What it covers |
 |---|---|
-| [`/documentation.html`](packages/server/web/documentation.html) | For quiz authors, in plain language: creating a quiz with an AI, the question types, math, code and pictures, checking and encrypting, privacy. Served by every Quizzy server, together with [`/quizzy-system-prompt.md`](packages/server/web/quizzy-system-prompt.md), the instructions lecturers hand to an AI |
-| [`/demo.html`](packages/server/web/demo.html) | A complete quiz for each way of running a live quiz, to try as presenter and as student, and to download |
+| [`/documentation.html`](apps/web/src/documentation.html) | For quiz authors, in plain language: creating a quiz with an AI, the question types, math, code and pictures, checking and encrypting, privacy. Served by every Quizzy server, together with [`/quizzy-system-prompt.md`](apps/web/src/quizzy-system-prompt.md), the instructions lecturers hand to an AI |
+| [`/demo.html`](apps/web/src/demo.html) | A complete quiz for each way of running a live quiz, to try as presenter and as student, and to download |
 | [THEMING.md](docs/operations/THEMING.md) | Selecting, adapting and testing the site design, with DHBW as the example |
 | [DEVELOPMENT.md](docs/development/DEVELOPMENT.md) | Running and testing Quizzy on your own machine |
 | [DEPLOY.md](docs/operations/DEPLOY.md) | Installing a production server, and the reference of all Caddy and backend settings |
@@ -156,7 +175,7 @@ component asks of the host page.
 4. Run questions from the control window. Download the CSV when the quiz ends.
 
 Reopen the same unfinished quiz with the same name to resume it. See
-[room lifetimes](packages/server/web/documentation.html#running) before
+[room lifetimes](apps/web/src/documentation.html#running) before
 scheduling a session.
 
 ## Quiz JSON Format
@@ -381,7 +400,7 @@ Three rules are worth knowing before a lecture rather than during one:
 Code is escaped before anything else looks at it, so a sample containing
 `<script>`, an `onclick=` attribute or a `$` is shown as written — the markup
 safety net and the math renderer both leave code blocks alone. See
-`packages/server/src/code-renderer.js` for the ordering and why it matters.
+`apps/server/src/code-renderer.js` for the ordering and why it matters.
 
 ### Stylesheets for math and code
 

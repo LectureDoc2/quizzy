@@ -301,7 +301,7 @@ the reasoning.
 
 The repository layout is described under "Project Structure" in the README. Of it,
 this document uses `deploy/caddy/Caddyfile` and the TLS snippets in `deploy/caddy/tls/` (§10), the
-backend entry point `packages/server/src/server.js` (§11a), and `dist/`, which is not
+backend entry point `apps/server/src/server.js` (§11a), and `dist/`, which is not
 committed: `pnpm build` generates it (§9), and Caddy serves nothing until it exists.
 
 ---
@@ -477,7 +477,7 @@ After=network.target
 [Service]
 Type=simple
 WorkingDirectory=/srv/quizzy
-ExecStart=/usr/bin/node packages/server/src/server.js
+ExecStart=/usr/bin/node apps/server/src/server.js
 # Re-reads the practice catalog without ending running lectures.
 ExecReload=/bin/kill -HUP $MAINPID
 Environment=NODE_ENV=production
@@ -630,11 +630,11 @@ Description=Quizzy quiz renderer (one quiz)
 
 [Service]
 ExecStart=/usr/bin/node --permission \
-  --allow-fs-read=/srv/quizzy/packages/server --allow-fs-read=/srv/quizzy/packages/quiz-core \
+  --allow-fs-read=/srv/quizzy/apps/server --allow-fs-read=/srv/quizzy/packages/quiz-core \
   --allow-fs-read=/srv/quizzy/node_modules \
   --frozen-intrinsics --disallow-code-generation-from-strings \
   --max-old-space-size=128 --disable-warning=ExperimentalWarning \
-  /srv/quizzy/packages/server/src/render-worker.js
+  /srv/quizzy/apps/server/src/render-worker.js
 StandardInput=socket
 StandardOutput=socket
 StandardError=journal
@@ -651,7 +651,7 @@ IPAddressDeny=any
 RestrictAddressFamilies=AF_UNIX
 # Of /srv, only the code: no quizzes, no dist/, no .git.
 TemporaryFileSystem=/srv:ro
-BindReadOnlyPaths=/srv/quizzy/packages/server /srv/quizzy/packages/quiz-core /srv/quizzy/node_modules
+BindReadOnlyPaths=/srv/quizzy/apps/server /srv/quizzy/packages/quiz-core /srv/quizzy/node_modules
 InaccessiblePaths=-/etc/caddy -/var/lib/caddy -/run/caddy
 ProtectSystem=strict
 ProtectHome=true
@@ -771,7 +771,7 @@ Finally, open `https://<HOST>/` in a browser **on the DHBW network or VPN**.
 Running the test suite once on the host is a good smoke test of its networking:
 
 ```bash
-cd /srv/quizzy && pnpm --filter ld-quiz-server test
+cd /srv/quizzy && pnpm --filter @quizzy/server test
 ```
 
 It binds to whichever loopback family the host provides, so a failure there means
@@ -862,7 +862,7 @@ and one you enable would be what needs the privacy notice.
 The consent checkbox, the participant's view of their choice, and the note about
 the resume key are shown in German or English, following the student's browser
 (see "Language" in ARCHITECTURE.md). The exact wording is in
-`packages/server/web/locales/de.json` and `en.json`, under the keys
+`apps/web/src/locales/de.json` and `en.json`, under the keys
 `consent.*` and `privacy.*`, if your privacy notice should quote it.
 
 ### 13b. Sizing the abuse limits for your audience

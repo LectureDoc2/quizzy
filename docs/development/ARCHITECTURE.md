@@ -96,8 +96,11 @@ The component and the site can be deployed separately.
 flowchart TB
     subgraph src["Sources"]
         comp["<b>packages/ld-quiz/</b><br/>ld-quiz.js · protocol.js<br/>quiz-styles.js · qr-canvas.js"]
-        web["<b>packages/server/web/</b><br/>index · demo · join · control<br/>styles · katex · js/"]
-        srv["<b>packages/server/src/</b><br/>server.js · rooms.js<br/>quiz-validator.js"]
+        web["<b>apps/web/src/</b><br/>index · demo · join · control<br/>styles · js/ · locales/"]
+        vendor["<b>apps/web/vendor/</b><br/>katex/ · highlight/"]
+        themes["<b>apps/web/themes/</b><br/>dhbw/ · installed.json"]
+        core["<b>packages/quiz-core/</b><br/>quiz-validator.js · short-answer.js<br/>quiz-encryption.js · …"]
+        srv["<b>apps/server/src/</b><br/>server.js · rooms.js<br/>render-sandbox.js"]
     end
 
     subgraph out["dist/"]
@@ -109,7 +112,11 @@ flowchart TB
 
     comp -->|"esbuild"| cdir
     web -->|"esbuild + copy"| adir
-    web --> tdir["themes/&lt;name&gt;/ · HTML + assets"]
+    vendor -->|"copy"| adir
+    themes --> tdir["themes/&lt;name&gt;/ · HTML + assets"]
+    web --> tdir
+    core -->|"bundled into js/"| adir
+    core --> node3
     tdir --> caddy4
     comp ==>|"npm publish"| npmpkg
     cdir --> caddy3["Caddy · /component/*"]
@@ -128,14 +135,15 @@ in `dist/app/` and the selected theme directory.
 |---|---|---|---|
 | `/component/<version>/ld-quiz.js` | `packages/ld-quiz/src/ld-quiz.js`, bundled | `dist/component/` | immutable, one year — pin this |
 | `/component/ld-quiz.js` | the same bundle | `dist/component/` | `no-cache`; tracks the deployment |
-| `/`, `/join.html`, `/practice.html`, `/control.html`, `/demo.html`, `/documentation.html`, `/tools.html` (a redirect) | `packages/server/web/*.html` | `dist/app/` or `dist/themes/<name>/` | no-store |
+| `/`, `/join.html`, `/practice.html`, `/control.html`, `/demo.html`, `/documentation.html`, `/tools.html` (a redirect) | `apps/web/src/*.html` | `dist/app/` or `dist/themes/<name>/` | no-store |
 | `/theme/*` | selected CSS and images | `dist/themes/<name>/theme/` | no-cache |
-| `/quizzy-system-prompt.md` | `packages/server/web/`, copied | `dist/app/` | default |
-| `/demo-quizzes/*` | `quizzes/demo/`, copied | `dist/app/` | default |
-| `/js/*` | `packages/server/web/js/`, bundled | `dist/app/` | default |
-| `/styles/*`, `/katex/*`, `/highlight/*` | `packages/server/web/`, copied | `dist/app/` | default |
-| `/styles/quiz-tokens.css` | the design tokens (`--quiz-*`) in `packages/ld-quiz/src/quiz-styles.js`, written by `build.js` | `dist/app/` | default |
-| `/api/config`, `/api/practice`, `/ws` | `packages/server/src/` | API server, via Caddy | — |
+| `/quizzy-system-prompt.md` | `apps/web/src/`, copied | `dist/app/` | default |
+| `/demo-quizzes/*` | `apps/web/demo-quizzes/`, copied | `dist/app/` | default |
+| `/js/*` | `apps/web/src/js/`, bundled | `dist/app/` | default |
+| `/styles/*` | `apps/web/src/styles/`, copied | `dist/app/` | default |
+| `/katex/*`, `/highlight/*` | `apps/web/vendor/`, copied | `dist/app/` | default |
+| `/styles/quiz-tokens.css` | the design tokens (`--quiz-*`) in `packages/ld-quiz/src/quiz-styles.js`, written by `apps/web/build.js` | `dist/app/` | default |
+| `/api/config`, `/api/practice`, `/ws` | `apps/server/src/` | API server, via Caddy | — |
 
 The component links the KaTeX stylesheet from the Quizzy server. Its relative
 font URLs then resolve against that stylesheet even on a cross-origin deck.
@@ -149,7 +157,7 @@ the student's browser prefers (`navigator.languages`), and English when it
 prefers neither; `?lang=de` or `?lang=en` overrides that and is carried along on
 the pages' own links. Nothing is stored on the device to remember the choice.
 
-The texts live in one resource file per language, `packages/server/web/locales/`,
+The texts live in one resource file per language, `apps/web/src/locales/`,
 which esbuild inlines into the page bundles; `web/js/i18n.js` picks the language
 and fills them in. The lecturer's pages, the `<ld-quiz>` component and the
 authoring tools are still English only.

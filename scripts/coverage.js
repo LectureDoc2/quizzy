@@ -13,7 +13,7 @@
  * Every exception is listed on each run, so they stay visible.
  *
  *   node scripts/coverage.js                     all tests, gate enforced
- *   node scripts/coverage.js packages/x/test/y.test.js
+ *   node scripts/coverage.js apps/server/test/rooms.test.js
  *                                                only these tests; gaps are
  *                                                listed but do not fail the run
  *
@@ -31,7 +31,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LCOV = join(ROOT, 'coverage', 'lcov.info');
 
 /** The unit and integration tests: every *.test.js directly in these directories. */
-const TEST_DIRECTORIES = ['packages/server/test', 'packages/quiz-core/test'];
+const TEST_DIRECTORIES = ['apps/server/test', 'apps/web/test', 'packages/quiz-core/test'];
 
 /**
  * What the gate covers, relative to the repository root: the server, the code
@@ -39,7 +39,7 @@ const TEST_DIRECTORIES = ['packages/server/test', 'packages/quiz-core/test'];
  * component module the server imports, and the command-line tools for quiz
  * authors. The pages and the component are tested in the browser suite.
  */
-const GATED_DIRECTORIES = ['packages/server/src', 'packages/quiz-core/src'];
+const GATED_DIRECTORIES = ['apps/server/src', 'packages/quiz-core/src'];
 const GATED_FILES = [
   'packages/ld-quiz/src/protocol.js',
   'tools/validate-quiz.js',

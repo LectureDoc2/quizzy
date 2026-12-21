@@ -1,4 +1,5 @@
 packages:
+  - "apps/*"
   - "packages/*"
 
 # pnpm 10+ blocks dependency lifecycle scripts by default, and an unresolved

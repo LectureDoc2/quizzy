@@ -4,7 +4,7 @@
     {
       "name": "backend",
       "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "PORT=3100 node packages/server/src/server.js"],
+      "runtimeArgs": ["-c", "PORT=3100 node apps/server/src/server.js"],
       "port": 3100
     },
     {

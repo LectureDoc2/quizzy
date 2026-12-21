@@ -20,10 +20,10 @@
     "express": "^5.3.0",
     "highlight.js": "^11.13.0",
     "katex": "^0.19.1",
-    "ws": "^8.23.2"
+    "ws": "^8.23.3"
   },
   "devDependencies": {
-    "fast-check": "^4.11.0",
-    "playwright": "^1.66.0"
+    "fast-check": "^5.0.1",
+    "playwright": "^1.66.1"
   }
 }

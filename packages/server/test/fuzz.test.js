@@ -12,7 +12,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { Room, RoomManager, estimationBand } from '../src/rooms.js';
 import { validateName, nameLength, NAME_PATTERN, NAME_MIN_LENGTH, NAME_MAX_LENGTH } from '../src/name-validator.js';
 import { checkName } from '../src/name-rules.js';
@@ -108,8 +108,8 @@ function openRoom(question, { count = 1, practice = false } = {}) {
 
 describe('Fuzzing: any answer to any question', () => {
   for (const [type, question] of Object.entries(QUESTIONS)) {
-    it(`a ${type} question refuses what it cannot use, and scores what it accepts`, () => {
-      fc.assert(fc.property(fc.array(anyValue, { minLength: 1, maxLength: 4 }), (answers) => {
+    it(`a ${type} question refuses what it cannot use, and scores what it accepts`, async () => {
+      await fc.assert(fc.property(fc.array(anyValue, { minLength: 1, maxLength: 4 }), (answers) => {
         const { room, participants } = openRoom(question, { count: answers.length + 1 });
         answers.forEach((answer, i) => {
           const result = room.validateAnswer(answer, participants[i].id);
@@ -135,8 +135,8 @@ describe('Fuzzing: any answer to any question', () => {
 });
 
 describe('Fuzzing: estimates', () => {
-  it('lands in a band exactly when the exact arithmetic says so', () => {
-    fc.assert(fc.property(nonZeroFinite.chain((correct) => fc.tuple(fc.constant(correct), estimateFor(correct))),
+  it('lands in a band exactly when the exact arithmetic says so', async () => {
+    await fc.assert(fc.property(nonZeroFinite.chain((correct) => fc.tuple(fc.constant(correct), estimateFor(correct))),
       fc.double({ min: 1e-6, max: 1000, noNaN: true }),
       ([correct, answer], within) => {
         const band = estimationBand(answer, correct, [{ within, points: 1 }]);
@@ -147,8 +147,8 @@ describe('Fuzzing: estimates', () => {
       }));
   });
 
-  it('never scores a closer estimate lower, with any bands', () => {
-    fc.assert(fc.property(nonZeroFinite, validBands, finite, finite, (correct, bands, a, b) => {
+  it('never scores a closer estimate lower, with any bands', async () => {
+    await fc.assert(fc.property(nonZeroFinite, validBands, finite, finite, (correct, bands, a, b) => {
       const [closer, farther] = abs(exact(a) - exact(correct)) <= abs(exact(b) - exact(correct)) ? [a, b] : [b, a];
       const points = (x) => estimationBand(x, correct, bands)?.points ?? 0;
       assert.ok(points(closer) >= points(farther), `${closer} scored less than ${farther} on ${correct}`);
@@ -156,8 +156,8 @@ describe('Fuzzing: estimates', () => {
     }));
   });
 
-  it('ranks by distance: a closer estimate never gets a worse place, an equally close one the same', () => {
-    fc.assert(fc.property(finite, fc.array(finite, { minLength: 2, maxLength: 8 }), (correct, answers) => {
+  it('ranks by distance: a closer estimate never gets a worse place, an equally close one the same', async () => {
+    await fc.assert(fc.property(finite, fc.array(finite, { minLength: 2, maxLength: 8 }), (correct, answers) => {
       const { room, participants } = openRoom({ ...QUESTIONS.estimation, correctAnswer: correct }, { count: answers.length + 1 });
       answers.forEach((answer, i) => room.submitAnswer(participants[i].id, answer));
       const { ranks, scores } = room.scoreQuestion(room.getCurrentQuestion());
@@ -171,8 +171,8 @@ describe('Fuzzing: estimates', () => {
     }));
   });
 
-  it('keeps mean and median finite and between the smallest and largest estimate', () => {
-    fc.assert(fc.property(finite, fc.array(finite, { minLength: 1, maxLength: 9 }), (correct, answers) => {
+  it('keeps mean and median finite and between the smallest and largest estimate', async () => {
+    await fc.assert(fc.property(finite, fc.array(finite, { minLength: 1, maxLength: 9 }), (correct, answers) => {
       const { room, participants } = openRoom({ ...QUESTIONS.estimation, correctAnswer: correct }, { count: answers.length });
       answers.forEach((answer, i) => room.submitAnswer(participants[i].id, answer));
       if (room.state === 'question') room.endQuestion();
@@ -182,11 +182,11 @@ describe('Fuzzing: estimates', () => {
     }));
   });
 
-  it('averages integers exactly, however they cancel', () => {
+  it('averages integers exactly, however they cancel', async () => {
     // Whole numbers, so that BigInt adds them up exactly; Number() rounds the
     // sum once, as the mean must.
     const whole = fc.double({ min: -(2 ** 80), max: 2 ** 80, noNaN: true }).map(Math.trunc);
-    fc.assert(fc.property(fc.array(whole, { minLength: 1, maxLength: 9 }), (answers) => {
+    await fc.assert(fc.property(fc.array(whole, { minLength: 1, maxLength: 9 }), (answers) => {
       const { room, participants } = openRoom({ ...QUESTIONS.estimation, correctAnswer: 1 }, { count: answers.length });
       answers.forEach((answer, i) => room.submitAnswer(participants[i].id, answer));
       if (room.state === 'question') room.endQuestion();
@@ -196,8 +196,8 @@ describe('Fuzzing: estimates', () => {
     }));
   });
 
-  it('scores a practice game\'s estimates by bands, and counts the first band as right', () => {
-    fc.assert(fc.property(nonZeroFinite, validBands, finite, (correct, bands, answer) => {
+  it('scores a practice game\'s estimates by bands, and counts the first band as right', async () => {
+    await fc.assert(fc.property(nonZeroFinite, validBands, finite, (correct, bands, answer) => {
       const { room, participants: [student] } = openRoom({ ...QUESTIONS.banded, correctAnswer: correct, bands }, { practice: true });
       room.submitAnswer(student.id, answer);
       if (room.state === 'question') room.endQuestion();
@@ -215,8 +215,8 @@ describe('Fuzzing: short answers', () => {
   const question = QUESTIONS['short-answer'];
   const { maxLength } = answerLengths(question);
 
-  it('accepts what the page lets through, and only well-formed text', () => {
-    fc.assert(fc.property(anyText, (text) => {
+  it('accepts what the page lets through, and only well-formed text', async () => {
+    await fc.assert(fc.property(anyText, (text) => {
       const { room, participants: [p] } = openRoom(question, { count: 2 });
       const result = room.validateAnswer(text, p.id);
       const collapsed = text.replace(/\s+/g, ' ').trim();
@@ -233,8 +233,8 @@ describe('Fuzzing: short answers', () => {
     }));
   });
 
-  it('normalizes the same way twice, and groups answers by their normal form', () => {
-    fc.assert(fc.property(fc.array(anyText, { maxLength: 6 }), fc.constantFrom(...MATCH_MODES), (texts, match) => {
+  it('normalizes the same way twice, and groups answers by their normal form', async () => {
+    await fc.assert(fc.property(fc.array(anyText, { maxLength: 6 }), fc.constantFrom(...MATCH_MODES), (texts, match) => {
       for (const text of texts) {
         const once = normalizeAnswer(text, match);
         assert.strictEqual(normalizeAnswer(once, match), once);
@@ -246,8 +246,8 @@ describe('Fuzzing: short answers', () => {
 });
 
 describe('Fuzzing: names', () => {
-  it('accepts only trimmed, composed names of the right length, and the page agrees', () => {
-    fc.assert(fc.property(fc.oneof(anyText, anyValue), (name) => {
+  it('accepts only trimmed, composed names of the right length, and the page agrees', async () => {
+    await fc.assert(fc.property(fc.oneof(anyText, anyValue), (name) => {
       const result = validateName(name);
       const page = checkName(name);
       if (result.code !== 'name_not_allowed') assert.strictEqual(page.valid, result.valid, 'the page and the server agree');
@@ -269,9 +269,9 @@ describe('Fuzzing: a whole game played by a hostile room', () => {
     fc.record({ op: fc.constantFrom('end', 'next') })
   );
 
-  it('never throws, never stores an unusable answer, and keeps every number finite', () => {
+  it('never throws, never stores an unusable answer, and keeps every number finite', async () => {
     const questions = Object.values(QUESTIONS);
-    fc.assert(fc.property(fc.array(step, { maxLength: 40 }), (steps) => {
+    await fc.assert(fc.property(fc.array(step, { maxLength: 40 }), (steps) => {
       const room = new Room('ABC123', 'token', { title: 'T', recordResults: 'named', questions });
       const sockets = Array.from({ length: 5 }, ws);
       const people = sockets.map((socket, i) => room.addParticipant(socket, `Student ${i}`));

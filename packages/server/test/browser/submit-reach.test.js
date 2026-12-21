@@ -58,7 +58,7 @@ const STATEMENTS = [
 ];
 
 /** For the questions whose answer is a single field: the length is all in the text. */
-const WALL_OF_TEXT = `${LONG_TEXT} ${STATEMENTS.join(' ')} ${STATEMENTS.join(' ')}`;
+const WALL_OF_TEXT = `${LONG_TEXT} ${Array(3).fill(STATEMENTS.join(' ')).join(' ')}`;
 
 /** Long enough to scroll on either phone, whatever the type. */
 const LONG = {
@@ -261,6 +261,14 @@ describe('Question screen on a phone (browser, full stack)', () => {
       const { page } = await onQuestion(timed(5), PHONES['a 6.3" phone']);
       const now = await button(page);
       assert.strictEqual(now.urgent, true);
+      const heights = await page.$eval('#submit-btn', button => {
+        const urgent = button.offsetHeight;
+        button.classList.remove('submit--urgent');
+        const normal = button.offsetHeight;
+        button.classList.add('submit--urgent');
+        return [urgent, normal];
+      });
+      assert.strictEqual(heights[0], heights[1], 'countdown warning must not resize Submit');
       const timer = await page.$eval('.submit__time', el => getComputedStyle(el).backgroundColor);
       const danger = await themeColor(page, '--quiz-danger');
       const dark = await themeColor(page, '--quiz-danger-dark');

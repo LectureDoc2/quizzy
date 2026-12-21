@@ -30,27 +30,32 @@ body { background: white; }
   border-color: transparent;
 }
 .btn:disabled, .ordering__move:disabled { background: #535d64; color: #d0d5d9; opacity: 1; }
-.submit--done:disabled {
+/* Take the frame out of the padding, so changing state never adds height. */
+.btn:is(.submit--done, .submit--resubmit, .submit--urgent, .btn--danger) {
+  border: 4px solid transparent;
+  padding: calc(var(--quiz-space-sm) - 4px) calc(var(--quiz-space-md) - 4px);
+}
+.btn.btn--secondary:not(.btn--small) { border: 0; }
+.btn.submit--done:disabled {
   background: var(--quiz-primary-dark);
   color: #b6f3cd;
-  border: 2px solid var(--quiz-success);
+  border-color: var(--quiz-success);
 }
 /* Keep a grey action surface. The stop symbol distinguishes ending an
    activity even when the presenter cannot distinguish red from green. */
-.btn--danger:enabled { border: 2px solid var(--quiz-danger); }
+.btn.btn--danger:enabled { border-color: var(--quiz-danger); }
 .btn--danger::before { content: ""; width: .65em; height: .65em; background: currentColor; }
 .option--selected { box-shadow: inset 4px 0 var(--quiz-primary); font-weight: bold; }
 button:focus-visible, .masthead summary:focus-visible { box-shadow: var(--quiz-focus-ring); }
 .submit__time { margin-left: .25em; }
-.submit--urgent .submit__time {
-  background: var(--quiz-danger-dark);
+.btn.submit--urgent:enabled {
+  background: var(--quiz-danger);
+  border-color: var(--quiz-primary);
   font-weight: bold;
-  padding: .25em .5em;
-  /* Use the button's existing vertical space so it stays put at five seconds. */
-  margin-block: -.25em;
-  outline: 1px solid white;
 }
-.submit--resubmit { box-shadow: inset 0 0 0 3px var(--quiz-resubmit); }
+.btn.submit--urgent:disabled { border-color: var(--quiz-danger); }
+.submit--urgent .submit__time { font-weight: bold; }
+.btn.submit--resubmit { border-color: var(--quiz-resubmit); }
 
 /* Site navigation. Use the same logo link on the join screen, but leave
    the whole screen to the question while a game is running. */
@@ -217,6 +222,7 @@ body:has(.practice) { padding: 0; }
 
 @media (hover: hover) {
   .content .steps a.instructions:hover, .btn:hover:enabled, .ordering__move:hover:enabled, .menu-button:hover:enabled, .masthead summary:hover { background: var(--quiz-primary-dark); }
+  .btn.submit--urgent:hover:enabled { background: var(--quiz-danger-dark); }
   .masthead nav a:hover { box-shadow: inset 0 -3px var(--quiz-brand); }
   .tasks a:hover strong, .practice-card:hover .practice-card__title { text-decoration: underline; }
   .toc a:hover { box-shadow: inset 3px 0 var(--quiz-brand); }

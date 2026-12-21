@@ -60,9 +60,10 @@ and the application. Omit an override to keep its default.
 | `--quiz-radius`, `--quiz-radius-sm`, `--quiz-shadow`, `--quiz-focus-ring` | Shape, shadow and keyboard focus |
 | `--quiz-space-xs` through `--quiz-space-lg` | Spacing |
 
-DHBW uses its own `--quiz-brand` for accents. Its buttons stay grey and the
-last five seconds are marked on the timer. A green border confirms submission.
-A red border and a stop symbol mark actions that end a question or game. Preserve visible focus, clear
+DHBW uses its own `--quiz-brand` for accents. In the last five seconds, the
+enabled Submit button turns red inside a grey frame. A green border confirms
+submission. A red border and a stop symbol mark actions that end a question
+or game. Preserve visible focus, clear
 selection, success and error messages and the distinction between a submitted
 and a changed answer. Guard hover effects with `@media (hover: hover)`.
 Keep question rendering independent of the theme. Reuse shared controls and

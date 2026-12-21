@@ -97,6 +97,7 @@ describe('Resubmitting a changed answer (browser, full stack)', () => {
     urgent: el.classList.contains('submit--urgent'),
     time: el.querySelector('.submit__time') !== null,
     shadow: getComputedStyle(el).boxShadow,
+    border: getComputedStyle(el).borderTopWidth === '0px' ? null : getComputedStyle(el).borderTopColor,
     background: getComputedStyle(el).backgroundColor
   }));
 
@@ -147,7 +148,7 @@ describe('Resubmitting a changed answer (browser, full stack)', () => {
     assert.strictEqual(changed.text, 'Resubmit');
     assert.ok(changed.resubmit && !changed.disabled);
     const accent = await themeColor(page, '--quiz-resubmit');
-    assert.ok(changed.background === accent || changed.shadow.includes(accent),
+    assert.ok(changed.background === accent || changed.border === accent || changed.shadow.includes(accent),
       'the changed answer needs the resubmit color');
     assert.notStrictEqual(accent, await themeColor(page, '--quiz-danger'));
     assert.notStrictEqual(changed.background, await themeColor(page, '--quiz-danger'));

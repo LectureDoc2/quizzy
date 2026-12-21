@@ -218,8 +218,9 @@ scheduling a session.
   other type; ordering items are always shuffled.
 - Inline SVG drawings may appear in `text` and in `options` (so participants can
   pick or order pictures), not in `acceptedAnswers`. A drawing is rendered at
-  exactly its `width` and `height` attributes; no stylesheet scales it down, so
-  one wider than the space on a phone overflows and the page scrolls sideways.
+  its specified `width` and `height`. On the student page, long words wrap and
+  a wide drawing scrolls sideways within its question or option. The rest of
+  the page stays in place. Keep drawings small enough to see at a glance.
   On a 360 px wide phone the space is about 290 px in `text`, 260 px in a
   multiple-choice option and 140 px in an ordering option (measured on the join
   page). A drawing counts toward the length of its field, and the complete

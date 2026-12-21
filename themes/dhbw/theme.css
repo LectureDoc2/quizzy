@@ -29,7 +29,7 @@ body { background: white; }
   color: white;
   border-color: transparent;
 }
-.btn:disabled, .ordering__move:disabled { background: #5c6971; color: white; opacity: 1; }
+.btn:disabled, .ordering__move:disabled { background: #535d64; color: #d0d5d9; opacity: 1; }
 .submit--done:disabled {
   background: var(--quiz-primary-dark);
   color: #b6f3cd;
@@ -39,10 +39,17 @@ body { background: white; }
    activity even when the presenter cannot distinguish red from green. */
 .btn--danger:enabled { border: 2px solid var(--quiz-danger); }
 .btn--danger::before { content: ""; width: .65em; height: .65em; background: currentColor; }
-.ordering__move:disabled { color: #c9d1d6; }
 .option--selected { box-shadow: inset 4px 0 var(--quiz-primary); font-weight: bold; }
 button:focus-visible, .masthead summary:focus-visible { box-shadow: var(--quiz-focus-ring); }
-.submit--urgent .submit__time { background: var(--quiz-danger-dark); font-weight: bold; outline: 2px solid white; }
+.submit__time { margin-left: .25em; }
+.submit--urgent .submit__time {
+  background: var(--quiz-danger-dark);
+  font-weight: bold;
+  padding: .25em .5em;
+  /* Use the button's existing vertical space so it stays put at five seconds. */
+  margin-block: -.25em;
+  outline: 1px solid white;
+}
 .submit--resubmit { box-shadow: inset 0 0 0 3px var(--quiz-resubmit); }
 
 /* Site navigation. Use the same logo link on the join screen, but leave

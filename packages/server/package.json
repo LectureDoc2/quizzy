@@ -11,6 +11,7 @@
     "dev": "node --watch src/server.js",
     "test": "node test/coverage.js",
     "test:watch": "node --test --watch test/*.test.js",
+    "test:fuzz": "QUIZ_INTENSIVE=1 node --test test/fuzz.test.js test/quiz-fuzz.test.js test/browser/quiz-fuzz.test.js",
     "test:browser": "node --test test/browser/*.test.js",
     "test:all": "npm run test && npm run test:browser"
   },

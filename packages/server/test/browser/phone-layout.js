@@ -65,13 +65,23 @@ const EXCEPTIONS = [
   }
 ];
 
+export async function phoneProblems(page, screen, used) {
+  return (await page.evaluate(auditLayout, { ...RULES, width: page.viewportSize().width })).filter((problem) => {
+    const exception = EXCEPTIONS.find((e) => e.rule === problem.rule &&
+      problem.element.includes(e.element) && (!e.screen || e.screen.test(screen)));
+    if (exception) used?.add(exception);
+    return !exception;
+  });
+}
+
 /**
  * The audit, run inside the page. Returns one entry per broken rule; an empty
  * list is a pass. Scrolls the page while it works, and back to the top.
+ * Chromium can expand innerWidth to fit overflowing content on a phone,
+ * so measure against the configured phone width.
  */
-function auditLayout({ clearance, minTarget, minInputFont }) {
+function auditLayout({ clearance, minTarget, minInputFont, width }) {
   const problems = [];
-  const width = window.innerWidth;
   const height = window.innerHeight;
   const root = document.documentElement;
   const round = Math.round;
@@ -304,12 +314,7 @@ export function definePhoneLayoutTests(engine) {
         return t.test(screen, async () => {
           mkdirSync(dirname(file), { recursive: true });
           await page.screenshot({ path: file, fullPage: true });
-          const problems = (await page.evaluate(auditLayout, RULES)).filter((problem) => {
-            const exception = EXCEPTIONS.find((e) => e.rule === problem.rule &&
-              problem.element.includes(e.element) && (!e.screen || e.screen.test(screen)));
-            if (exception) used.add(exception);
-            return !exception;
-          });
+          const problems = await phoneProblems(page, screen, used);
           assert.deepStrictEqual(problems.map((p) => `${p.rule}: ${p.element}: ${p.detail}`), [],
             `${engine}, ${phone}, ${screen} (screenshot: ${file})`);
         });

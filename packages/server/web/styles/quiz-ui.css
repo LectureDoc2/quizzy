@@ -234,7 +234,7 @@
         /* Only where there is one: after a tap it would stick, and on the
            next question mark the option under that spot as if chosen. */
         @media (hover: hover) {
-            &:hover {
+            &:hover:where(:not(.feedback__option)) {
                 background: var(--quiz-border);
             }
         }

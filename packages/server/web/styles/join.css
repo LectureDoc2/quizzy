@@ -63,6 +63,15 @@
     overflow-wrap: anywhere;
   }
 
+  /* Keep the page at the phone's width, including on the results screen.
+     Wrap long words and let fixed-width content such as SVG scroll locally.
+     Sideways only: KaTeX places invisible struts a few pixels above and
+     below a fraction, which would otherwise make the slot scroll vertically. */
+  [data-quiz-markup] {
+    overflow-wrap: anywhere;
+    overflow: auto hidden;
+  }
+
   .results {
     text-align: center;
   }
@@ -105,10 +114,9 @@
     color: var(--quiz-warning);
   }
 
-  /* Not interactive any more: no pointer, no hover. */
+  /* A closed option can still be scrolled, but no longer selected. */
   .feedback__option {
     cursor: default;
-    pointer-events: none;
   }
 
   /* The participant's answer, and the correct one in a quiz that shows it
@@ -457,7 +465,6 @@
   .ordering__content {
     padding: var(--quiz-space-sm);
     text-align: left;
-    overflow-wrap: anywhere;
 
     & pre {
       margin: 0;

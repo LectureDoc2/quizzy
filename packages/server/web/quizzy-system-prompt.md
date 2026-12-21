@@ -260,8 +260,9 @@ estimation and short-answer questions, even if the list would be empty.
   Give it `role='img'` and an `aria-label` that says what it shows: the
   results file, which is plain text, writes the picture as
   `[picture: <aria-label>]` (`[picture]` without one), and a formula as its
-  LaTeX source, `$…$`. A drawing is shown at exactly its `width` and `height`, never shrunk, and
-  students answer on phones: make it at most **290 px wide in `text`, 260 px in
+  LaTeX source, `$…$`. Long words wrap on students’ phones.
+  Drawings keep their `width` and `height`. A wide drawing scrolls sideways
+  inside its question or option. To avoid scrolling, make it at most **290 px wide in `text`, 260 px in
   a multiple-choice option, 140 px in an ordering option**, and at most about
   250 px high in `text`. To shrink a drawing, lower `width` and `height` and
   keep the `viewBox`. It counts toward its field's length (`text` at most

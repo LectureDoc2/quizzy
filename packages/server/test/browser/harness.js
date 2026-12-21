@@ -19,7 +19,7 @@ import { PROTOCOL_VERSION } from '../../../ld-quiz/src/protocol.js';
 import { quizTokensStylesheet } from '../../../ld-quiz/src/quiz-styles.js';
 
 // Validate the installed name before using it in any screenshot cleanup path.
-const themeName = process.env.QUIZZY_THEME || 'default';
+export const themeName = process.env.QUIZZY_THEME || 'default';
 export const theme = loadTheme(themeName);
 export const gallerySuffix = theme ? '-' + themeName : '';
 

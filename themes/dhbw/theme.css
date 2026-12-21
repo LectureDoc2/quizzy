@@ -36,6 +36,8 @@ body { background: white; }
   padding: calc(var(--quiz-space-sm) - 4px) calc(var(--quiz-space-md) - 4px);
 }
 .btn.btn--secondary:not(.btn--small) { border: 0; }
+/* Keep Submit's full width once the answer is sent, so the button never jumps. */
+.btn.submit--answered { width: 100%; min-width: 0; }
 .btn.submit--done:disabled {
   background: var(--quiz-primary-dark);
   color: #b6f3cd;

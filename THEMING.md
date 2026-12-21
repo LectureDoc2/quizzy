@@ -62,7 +62,7 @@ and the application. Omit an override to keep its default.
 
 DHBW uses its own `--quiz-brand` for accents. In the last five seconds, the
 enabled Submit button turns red inside a grey frame. A green border confirms
-submission. A red border and a stop symbol mark actions that end a question
+submission. Once sent, the button keeps Submit's full width. A red border and a stop symbol mark actions that end a question
 or game. Preserve visible focus, clear
 selection, success and error messages and the distinction between a submitted
 and a changed answer. Guard hover effects with `@media (hover: hover)`.

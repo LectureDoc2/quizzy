@@ -317,7 +317,7 @@ class QuizControl {
             <div id="question-actions" hidden>
               <button class="btn btn--danger" id="btn-end">End Question</button>
             </div>
-            <div id="results-actions" hidden>
+            <div class="actions-row" id="results-actions" hidden>
               <button class="btn btn--primary" id="btn-next">Next Question</button>
               <button class="btn btn--danger" id="btn-end-game">End Game</button>
             </div>

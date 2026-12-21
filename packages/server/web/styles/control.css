@@ -94,6 +94,20 @@
         gap: var(--quiz-space-xs);
     }
 
+    /* Next Question and End Game. Ending sits apart, at the far right, so a
+       hurried click on Next Question does not land on it. Where the two do not
+       fit with that much room between them, End Game moves to its own line. */
+    .actions-row {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: var(--quiz-space-lg);
+        row-gap: var(--quiz-space-sm);
+
+        > .btn--danger {
+            margin-left: auto;
+        }
+    }
+
     .question-panel,
     .results-panel,
     .leaderboard-panel,

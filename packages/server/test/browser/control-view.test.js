@@ -149,6 +149,28 @@ describe('Control view rendering (browser)', () => {
     await page.close();
   });
 
+  it('keeps End Game apart from Next Question, at the right', async () => {
+    const { page } = await openControlPage();
+    for (const width of [1280, 768, 360, 320]) {
+      await page.setViewportSize({ width, height: 700 });
+      const layout = await page.evaluate(() => {
+        const box = (id) => document.getElementById(id).getBoundingClientRect();
+        const row = box('results-actions');
+        const next = box('btn-next');
+        const end = box('btn-end-game');
+        return {
+          nextAtLeft: Math.round(next.left) === Math.round(row.left),
+          endAtRight: Math.round(end.right) === Math.round(row.right),
+          // On one line, at least the row's column gap between them.
+          apart: end.top >= next.bottom ||
+            end.left - next.right >= parseFloat(getComputedStyle(document.getElementById('results-actions')).columnGap)
+        };
+      });
+      assert.deepStrictEqual(layout, { nextAtLeft: true, endAtRight: true, apart: true }, `at ${width}px`);
+    }
+    await page.close();
+  });
+
   it('keeps working when the question markup uses the ids of the page', async () => {
     // Selectors below name the tag, so that they never pick one of the
     // pictures: those carry the same ids.

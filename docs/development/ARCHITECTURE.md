@@ -11,12 +11,12 @@
 | **practice** | A game one participant plays alone, with no presenter, from a quiz in the server's **practice catalog**. The API server moves it on by itself. |
 
 The component resolves the API, pages and stylesheets against `server-url`,
-regardless of where the script loads from. See the [embedding guide](packages/ld-quiz/README.md).
+regardless of where the script loads from. See the [embedding guide](../../packages/ld-quiz/README.md).
 
-Caddy serves static files and proxies the [HTTP API and WebSocket](README.md#server-api)
+Caddy serves static files and proxies the [HTTP API and WebSocket](../../README.md#server-api)
 to Node.
 
-The build generates the [installed designs](THEMING.md) from the same pages.
+The build generates the [installed designs](../operations/THEMING.md) from the same pages.
 Caddy selects the HTML and local `/theme/` assets using `QUIZZY_THEME`.
 The original pages live in `dist/app` and the example in `dist/themes/dhbw`.
 Both use the same scripts, component and API. No theme setting travels over
@@ -175,7 +175,7 @@ Validation needs only the file. Encryption needs the file **and the password** â
 and that password is the one thing in this system that must not travel: it gates
 the encrypted quiz that every participant already holds a copy of, and via the
 quiz's `secret` it gates the presenter token as well (see
-[PRESENTER-TOKEN.md](PRESENTER-TOKEN.md)). A `POST /api/encrypt` would have been
+[PRESENTER-TOKEN.md](../decisions/PRESENTER-TOKEN.md)). A `POST /api/encrypt` would have been
 a new route accepting an arbitrary body, holding lecturers' passwords in memory,
 and passing them through Caddy's request buffers and anything that logs. There
 is nothing it could compute that `crypto.subtle` in the author's own browser
@@ -336,11 +336,11 @@ The design points that are not obvious from the diagram:
   removed as soon as its socket closes, an abandoned one after
   `DETACHED_RETENTION_MINUTES`.
 - **Feedback.** Practice respects `showCorrectAnswers` and scores estimates by
-  relative error. See [Quiz JSON Format](README.md#quiz-json-format).
+  relative error. See [Quiz JSON Format](../../README.md#quiz-json-format).
 
 ---
 
-A restart ends every game. Only optional [practice totals](README.md#usage-statistics)
+A restart ends every game. Only optional [practice totals](../../README.md#usage-statistics)
 survive on disk.
 
-See the [documentation index](README.md#documentation) for operations and security guides.
+See the [documentation index](../../README.md#documentation) for operations and security guides.

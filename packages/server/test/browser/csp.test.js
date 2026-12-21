@@ -333,7 +333,7 @@ describe('CSP copies', () => {
     policy.split(';').map((d) => d.trim().replace(/\s+/g, ' ')).filter(Boolean);
 
   it('every page Caddy gives the strict policy repeats it in a <meta> tag', () => {
-    const caddyfile = readFileSync(join(REPO_ROOT, 'Caddyfile'), 'utf8');
+    const caddyfile = readFileSync(join(REPO_ROOT, 'deploy', 'caddy', 'Caddyfile'), 'utf8');
     const paths = caddyfile.match(/^\s*@strict_csp path (.+)$/m)[1].trim().split(/\s+/).sort();
     const block = caddyfile.match(/header @strict_csp \{([^}]*)\}/)[1];
     const header = directives(block.match(/Content-Security-Policy "([^"]*)"/)[1]);

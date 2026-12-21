@@ -85,7 +85,7 @@ presenter's own machine.
 
 ## 3. Authentication and authorization
 
-Quizzy has no accounts. The [presenter token](PRESENTER-TOKEN.md#1-what-the-token-is-and-why-it-matters)
+Quizzy has no accounts. The [presenter token](../decisions/PRESENTER-TOKEN.md#1-what-the-token-is-and-why-it-matters)
 lets a deck resume an unfinished room. The control window must provide both
 the room ID and token. The component also sends `presenterName` as a separate
 export label. The server cleans it and keeps up to 80 UTF-16 code units.
@@ -96,7 +96,7 @@ including `secret`. Even if someone guesses the name and knows every other
 field, deriving the token is practically impossible while the generated
 secret remains private.
 
-Quizzy [generates the secret](packages/server/src/quiz-secret-advice.js)
+Quizzy [generates the secret](../../packages/server/src/quiz-secret-advice.js)
 from 24 random bytes. The browser checker and CLI warn about missing, short or placeholder
 secrets.
 
@@ -106,7 +106,7 @@ kept by the server in maps apart from the participant record (which is what
 leaderboards are built from), and by the browser in the tab's `sessionStorage`.
 They expire `DETACHED_RETENTION_MINUTES` after the socket closed. A second
 socket presenting the same token supersedes the first (close code 4000), so two
-tabs cannot share a seat. Details: [PARTICIPANT-REATTACH.md](PARTICIPANT-REATTACH.md).
+tabs cannot share a seat. Details: [PARTICIPANT-REATTACH.md](../decisions/PARTICIPANT-REATTACH.md).
 
 **Room ids** are capabilities to *join*, not to control: six characters from a
 32-symbol alphabet, about 10⁹ values of which a handful are live. Every probe
@@ -126,7 +126,7 @@ one.
 a copy of the deck can try passwords offline. The component decrypts the
 quiz in the presenter’s browser.
 
-The browser tools and CLI share [the same encryption settings](packages/server/src/quiz-encryption.js).
+The browser tools and CLI share [the same encryption settings](../../packages/server/src/quiz-encryption.js).
 They use AES-GCM with a key derived by PBKDF2-HMAC-SHA256. New files use
 600,000 iterations. Each file stores its own count.
 
@@ -239,12 +239,12 @@ start.
 
 ## 7. Browser-side defenses
 
-- **Control, join and practice pages** share one [Caddy policy](Caddyfile).
+- **Control, join and practice pages** share one [Caddy policy](../../deploy/caddy/Caddyfile).
   Each page repeats the content restrictions in a meta tag. Scripts and
   connections are limited to the same origin. Images can also use data URLs.
   The pages set a no-referrer policy.
   Inline style attributes support KaTeX and SVG. Caddy adds
-  `frame-ancestors 'none'` and `nosniff`. See the [browser tests](packages/server/test/browser/csp.test.js).
+  `frame-ancestors 'none'` and `nosniff`. See the [browser tests](../../packages/server/test/browser/csp.test.js).
 - **Quiz markup** reaches `innerHTML` on both the join and control pages.
   The sanitizer uses a blocklist, so the policy also blocks inline event
   handlers. The control view inserts participant names and answers as text.
@@ -299,14 +299,14 @@ start.
 
 ## 9. Deployment hardening
 
-The production layout ([DEPLOY.md](DEPLOY.md)) is two programs on one host: Caddy
+The production layout ([DEPLOY.md](../operations/DEPLOY.md)) is two programs on one host: Caddy
 terminates TLS and serves every static file; the API server serves `/api/*` and
 `/ws` and nothing else. The hardening rests on one assumption: **the API server
 may one day be compromised**, through a dependency or a bug of our own. The
 setup therefore limits what a compromised API server can do:
 
 - **Read-only checkout.** Root owns the checkout, including the pages Caddy
-  serves. The [backend unit](DEPLOY.md#11a-backend-service) gives the service
+  serves. The [backend unit](../operations/DEPLOY.md#11a-backend-service) gives the service
   a writable state directory for optional practice totals.
 - **Loopback traffic.** The default unit combines `IPAddressAllow=localhost`
   and `IPAddressDeny=any`. Other local services may still be reachable.
@@ -375,16 +375,16 @@ KaTeX's stylesheet and fonts and highlight.js's stylesheet are **vendored** in
 ## 11. Data protection
 
 The backend holds room state in RAM. A restart discards it.
-[Practice statistics](README.md#usage-statistics) optionally persist daily
+[Practice statistics](../../README.md#usage-statistics) optionally persist daily
 totals by quiz and question, including quiz IDs and question excerpts.
-See [retention settings](DEPLOY.md#13a-data-protection).
+See [retention settings](../operations/DEPLOY.md#13a-data-protection).
 
 A student’s tab stores a resume token in `sessionStorage` for both live and
 practice games. The presenter’s browser can store the name as entered in
 `localStorage`. The control URL contains the presenter token and room ID. It can appear in
 browser history or on a shared screen.
 
-The [export settings](README.md#quiz-json-format) control which individual
+The [export settings](../../README.md#quiz-json-format) control which individual
 records accompany the summary. With `recordResults: "named"`, the server
 freezes consent at game end and sends names and final scores for those who
 agreed. The control window generates the CSV in the browser. During play,
@@ -422,7 +422,7 @@ feedback is only sent once the question has closed.
 | Gap | Consequence | Status |
 |---|---|---|
 | Anyone can open rooms | Rooms and render capacity can be occupied up to the per-address limits; a flood from many addresses can make room creation answer "busy" (running lectures are unaffected) | Needs lecturer identities: a product decision |
-| Presenter token in the control window's URL | Visible on a shared screen and in browser history | [Proposed cookie](PRESENTER-TOKEN.md#3-proposed-change) |
+| Presenter token in the control window's URL | Visible on a shared screen and in browser history | [Proposed cookie](../decisions/PRESENTER-TOKEN.md#3-proposed-change) |
 | Child mode is not a hard boundary | A worker exploit that defeats Node's permission model has the backend's (hardened) privileges, including loopback access and read access to the quiz files | Socket mode (DEPLOY.md §11c) closes it |
 | Decks on other origins | The component renders quiz markup under the deck's own policy | Outside Quizzy's control |
 | One process holds every room | A bug in Quizzy's own code can still affect every lecture | Mitigated by validation and the stay-up policy (§8) |
@@ -434,8 +434,8 @@ feedback is only sent once the question has closed.
 | Topic | Details in |
 |---|---|
 | Components and data flow | [ARCHITECTURE.md](ARCHITECTURE.md) |
-| Presenter token and its planned cookie | [PRESENTER-TOKEN.md](PRESENTER-TOKEN.md) |
-| Participant resume tokens | [PARTICIPANT-REATTACH.md](PARTICIPANT-REATTACH.md) |
-| Deployment, systemd units, limits | [DEPLOY.md](DEPLOY.md) §3, §10–§13 |
-| Security updates of Ubuntu, Node.js and Caddy; advisories to follow | [UPDATE.md](UPDATE.md) §5a, §5b |
+| Presenter token and its planned cookie | [PRESENTER-TOKEN.md](../decisions/PRESENTER-TOKEN.md) |
+| Participant resume tokens | [PARTICIPANT-REATTACH.md](../decisions/PARTICIPANT-REATTACH.md) |
+| Deployment, systemd units, limits | [DEPLOY.md](../operations/DEPLOY.md) §3, §10–§13 |
+| Security updates of Ubuntu, Node.js and Caddy; advisories to follow | [UPDATE.md](../operations/UPDATE.md) §5a, §5b |
 | Render sandbox implementation | `packages/server/src/render-sandbox.js`, `render-worker.js` |

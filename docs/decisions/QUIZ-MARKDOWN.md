@@ -1,10 +1,10 @@
 # Quiz Markdown
 
 *Draft specification, 2026-11-05. The compiler and migration tools are
-proposals. Use [Quiz JSON](README.md#quiz-json-format) with Quizzy today.*
+proposals. Use [Quiz JSON](../../README.md#quiz-json-format) with Quizzy today.*
 
 Quiz Markdown is a source format for quizzes that is easier to write by hand
-than the [Quiz JSON format](README.md#quiz-json-format). A compiler turns it
+than the [Quiz JSON format](../../README.md#quiz-json-format). A compiler turns it
 into Quiz JSON; everything downstream — validation, encryption, the server, the
 `<ld-quiz>` component — keeps working on JSON and never sees Markdown.
 
@@ -323,7 +323,7 @@ short-answer questions are not (§8.3).
 ### 7.3 Code
 
 - **Fenced code blocks** use three or more backticks, with the language after
-  the opening fence, as described in [Code blocks](README.md#code-blocks); the
+  the opening fence, as described in [Code blocks](../../README.md#code-blocks); the
   same language names apply.
 - **MyST code directives**, ```` ```{code} java ```` and
   ```` ```{code-block} java ````, are accepted and written to the JSON as
@@ -406,7 +406,7 @@ bullet markers; numbered lists are an error.
   marker and one space, with trailing whitespace removed, **taken as it is**:
   not Markdown, no math, no HTML. Exactly that string goes into
   `acceptedAnswers`.
-- The rules of [`acceptedAnswers`](README.md#quiz-json-format) therefore apply
+- The rules of [`acceptedAnswers`](../../README.md#quiz-json-format) therefore apply
   unchanged, minus JSON's own escaping: `[…]` marks an optional part, `\[` and
   `\]` are literal brackets, `\\` is a literal backslash. Compare an answer from
   `java-einfuehrung-quiz.de.json`:
@@ -562,7 +562,7 @@ the JSON file:
   rest of the code would then be read as Markdown.
 - A fenced block inside `text` becomes a fenced block on lines of its own.
 
-**Acceptance test.** For each quiz under [quizzes/](quizzes/) that the
+**Acceptance test.** For each quiz under [quizzes/](../../quizzes/) that the
 draft can represent, convert it, compile it and validate the JSON. Compare
 the rendered questions and options after `prepareQuiz`. Allow only paragraph
 wrappers around multi-block text, whitespace between blocks and equivalent
@@ -570,9 +570,9 @@ HTML entities. Check scoring and settings separately. Identical HTML alone
 cannot show whether the conversion preserved them.
 
 **Migration gaps.** The current draft cannot round-trip every quiz in the
-repository. For example, [the programming demo](quizzes/demo/programming-quiz.en.json)
+repository. For example, [the programming demo](../../quizzes/demo/programming-quiz.en.json)
 uses both shuffled options and a question with no correct option. The
-[exam](quizzes/demo/algorithms-exam-quiz.en.json) requires estimation bands.
+[exam](../../quizzes/demo/algorithms-exam-quiz.en.json) requires estimation bands.
 The mapping in §9 omits `randomOrder`, `bands`, `author`, `description`,
 `hint` and `comment`. Section 8.1 also rules out `correctIndices: []`.
 

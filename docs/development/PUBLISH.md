@@ -5,7 +5,7 @@ then [verify and deploy it](#4-after-the-publish).
 
 ## 1. One-time setup
 
-[release.yml](.github/workflows/release.yml) runs [CI](.github/workflows/ci.yml)
+[release.yml](../../.github/workflows/release.yml) runs [CI](../../.github/workflows/ci.yml)
 on the release commit. Its publish job uses the GitHub environment
 `npm-publish`. Configure required reviewers there if releases need approval.
 
@@ -30,12 +30,12 @@ build that produced a release. It does not confirm the current configuration.
 ## 3. Cutting a release
 
 Choose a semantic version for the element, attributes and package exports.
-[Protocol compatibility](README.md#protocol-versioning) is versioned separately.
+[Protocol compatibility](../../README.md#protocol-versioning) is versioned separately.
 
 In one commit, describe the changes for consumers in the
-[changelog](packages/ld-quiz/CHANGELOG.md), bump `version` in the
-[package manifest](packages/ld-quiz/package.json) and update the example
-script URL in the [embedding guide](packages/ld-quiz/README.md).
+[changelog](../../packages/ld-quiz/CHANGELOG.md), bump `version` in the
+[package manifest](../../packages/ld-quiz/package.json) and update the example
+script URL in the [embedding guide](../../packages/ld-quiz/README.md).
 Push the commit before rehearsing.
 
 **Rehearse.** Run *Actions → Release → Run workflow* with **dry-run** left on.
@@ -54,7 +54,7 @@ Replace `1.2.3` with the exact package version. Approve the run if prompted.
 
 Check that the npm provenance panel names the expected commit and workflow.
 
-[Update the Quizzy server](UPDATE.md#1-updating-the-application) before
+[Update the Quizzy server](../operations/UPDATE.md#1-updating-the-application) before
 pinning the new script URL. A full build clears `dist/`, so the previous
 versioned directory disappears. Check decks that still reference it.
 For npm consumers, update the dependency and lockfile, then rebuild the deck.

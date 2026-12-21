@@ -5,7 +5,7 @@
 Versions here describe **the component's public surface**: the element, its
 attributes, and the package's exports. They are deliberately not tied to the
 quiz server's version, nor to `PROTOCOL_VERSION` in `src/protocol.js`; see
-[PUBLISH.md](../../PUBLISH.md) for why the three numbers move independently.
+[PUBLISH.md](../../docs/development/PUBLISH.md) for why the three numbers move independently.
 
 ## Unreleased
 

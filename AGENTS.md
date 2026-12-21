@@ -3,8 +3,8 @@
 Quizzy is a live quiz system for lectures: an embeddable `<ld-quiz>` web
 component, a Node backend, and the pages served alongside it. Start with
 [README.md](README.md) (features, the quiz JSON format),
-[DEVELOPMENT.md](DEVELOPMENT.md) (running and testing locally) and
-[ARCHITECTURE.md](ARCHITECTURE.md) (which file is served by whom, and why).
+[DEVELOPMENT.md](docs/development/DEVELOPMENT.md) (running and testing locally) and
+[ARCHITECTURE.md](docs/development/ARCHITECTURE.md) (which file is served by whom, and why).
 
 ## Keep the documentation for quiz authors current
 

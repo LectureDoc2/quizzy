@@ -15,6 +15,7 @@ steps below say which of them restart something:
 | §4 Changing the configuration | backend: **yes**; Caddy: no, but clients reconnect |
 | §5 System packages, Node.js and Caddy | when Node.js or a library it uses changed: **yes** |
 | §5a Automatic security updates (every morning, 6:00–7:00) | on mornings when Node.js or a library it uses changed: **yes** |
+| §6 Once: the reorganized repository | **yes** — restarts the backend |
 
 ---
 
@@ -41,8 +42,8 @@ and apply each relevant step.
   `packages/server/web/` is part of the site and needs a build.
 
 For a full application update, use the commands below. Then follow §2
-whenever the pull changed `Caddyfile` or `caddy/`; `git diff --stat` above
-shows it.
+whenever the pull changed `deploy/caddy/`; `git diff --stat` above shows it.
+If the pull reorganizes the repository, do [§6](#6-once-the-reorganized-repository) first.
 
 ```bash
 cd /srv/quizzy
@@ -52,7 +53,7 @@ sudo pnpm build
 sudo systemctl restart quizzy-backend
 ```
 
-The build replaces `dist/`, including [versioned component URLs](PUBLISH.md#4-after-the-publish).
+The build replaces `dist/`, including [versioned component URLs](../development/PUBLISH.md#4-after-the-publish).
 Caddy serves the new files immediately. Restarting Node loads the backend
 and practice catalog.
 
@@ -75,8 +76,8 @@ such as [`QUIZZY_THEME`](THEMING.md), does nothing until the copy is updated.
 After every pull, compare the two:
 
 ```bash
-sudo diff /srv/quizzy/Caddyfile /etc/caddy/Caddyfile
-sudo diff -r /srv/quizzy/caddy /etc/caddy/caddy
+sudo diff /srv/quizzy/deploy/caddy/Caddyfile /etc/caddy/Caddyfile
+sudo diff -r /srv/quizzy/deploy/caddy/tls /etc/caddy/tls
 ```
 
 No output means there is nothing to do. Otherwise:
@@ -84,12 +85,12 @@ No output means there is nothing to do. Otherwise:
 1. Copy both again:
 
    ```bash
-   sudo cp /srv/quizzy/Caddyfile /etc/caddy/Caddyfile
-   sudo cp -r /srv/quizzy/caddy /etc/caddy/
+   sudo cp /srv/quizzy/deploy/caddy/Caddyfile /etc/caddy/Caddyfile
+   sudo cp -r /srv/quizzy/deploy/caddy/tls /etc/caddy/
    ```
 
    Both lines are required: the Caddyfile imports its TLS snippet from
-   `/etc/caddy/caddy/` ([DEPLOY.md §10a](DEPLOY.md#10a-install-the-caddyfile-and-its-snippets)).
+   `/etc/caddy/tls/` ([DEPLOY.md §10a](DEPLOY.md#10a-install-the-caddyfile-and-its-snippets)).
 2. If you changed `email` in the installed Caddyfile (DEPLOY.md §10b), make that
    change again.
 3. Validate with the `caddy validate` line for your profile from [DEPLOY.md §12](DEPLOY.md#12-start-and-verify).
@@ -130,7 +131,7 @@ or two Caddy needs to start.
 
 ## 3. Changing the practice quizzes
 
-After pulling changes or editing a local [practice catalog](README.md#practice-mode),
+After pulling changes or editing a local [practice catalog](../../README.md#practice-mode),
 reload the backend. It rereads the catalog and its quiz files without
 interrupting active games.
 
@@ -327,7 +328,31 @@ goes away with the Caddy release that raises that version.
 
 ---
 
-## 6. Troubleshooting
+## 6. Once: the reorganized repository
+
+In December 2026 the repository was reorganized. A server installed before then
+needs these steps once, after `sudo git pull`. `git diff --stat` shows the move:
+`Caddyfile` became `deploy/caddy/Caddyfile`, and the TLS snippets in `caddy/`
+moved to `deploy/caddy/tls/`.
+
+1. Install the Caddyfile and the snippets from their new place, and remove the
+   old snippets directory:
+
+   ```bash
+   sudo cp /srv/quizzy/deploy/caddy/Caddyfile /etc/caddy/Caddyfile
+   sudo cp -r /srv/quizzy/deploy/caddy/tls /etc/caddy/
+   sudo rm -r /etc/caddy/caddy
+   ```
+
+2. If `/etc/caddy/quizzy.env` sets `TLS_CONFIG` (the DNS-01 profile,
+   [DEPLOY.md §10d](DEPLOY.md#10d-dns-01-credentials--profile_cert--dns-01-only)), change
+   `caddy/tls-dns01.txt` to `tls/tls-dns01.txt` there.
+3. Make your `email` change again, if you had one (DEPLOY.md §10b).
+4. Validate and reload as in [§2](#2-when-the-caddyfile-or-a-tls-snippet-changed).
+
+---
+
+## 7. Troubleshooting
 
 Errors from `pnpm install` or `pnpm build` (`ERR_PNPM_…`) are covered in
 [DEPLOY.md §14](DEPLOY.md#14-troubleshooting-quick-reference).

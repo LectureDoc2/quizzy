@@ -2,8 +2,8 @@
 
 Historical record of the 2026-08-22 migration to npm dependencies.
 Versions and paths below describe that checkout. For the current setup, see
-the [embedding guide](packages/ld-quiz/README.md), [changelog](packages/ld-quiz/CHANGELOG.md)
-and [release instructions](PUBLISH.md).
+the [embedding guide](../../packages/ld-quiz/README.md), [changelog](../../packages/ld-quiz/CHANGELOG.md)
+and [release instructions](../development/PUBLISH.md).
 
 ---
 
@@ -65,7 +65,7 @@ a plain and a `--minify` bundle.
 The general rule stands for any future dependency whose licence lives in a
 comment esbuild does not recognise: restate it in first-party source.
 
-The [1.0.1 changelog](packages/ld-quiz/CHANGELOG.md#101--2026-08-23)
+The [1.0.1 changelog](../../packages/ld-quiz/CHANGELOG.md#101--2026-08-23)
 explains how the replacement QR dependency preserves this notice.
 
 ---
@@ -252,10 +252,10 @@ cost of a LectureDoc2Author change.
 
 ## 5. Releasing Quizzy
 
-The [first release](packages/ld-quiz/CHANGELOG.md#100--2026-08-22) predates the
+The [first release](../../packages/ld-quiz/CHANGELOG.md#100--2026-08-22) predates the
 current trusted publishing setup. The current
-[release workflow](.github/workflows/release.yml) runs CI on the tagged
-commit and publishes with provenance. See [PUBLISH.md](PUBLISH.md) for
+[release workflow](../../.github/workflows/release.yml) runs CI on the tagged
+commit and publishes with provenance. See [PUBLISH.md](../development/PUBLISH.md) for
 setup and release steps.
 
 ## 6. Checking the integration

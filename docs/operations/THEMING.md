@@ -4,10 +4,10 @@
 
 Build once with `pnpm build`. The current Quizzy design is the default.
 DHBW is the example design. To try it locally, run the backend as described
-in [DEVELOPMENT.md](DEVELOPMENT.md), then start Caddy from the repository root.
+in [DEVELOPMENT.md](../development/DEVELOPMENT.md), then start Caddy from the repository root.
 
 ```sh
-QUIZZY_THEME=dhbw CADDY_HOST=http://localhost:8080 HTTP_PORT=8080 caddy run --config Caddyfile
+QUIZZY_THEME=dhbw CADDY_HOST=http://localhost:8080 HTTP_PORT=8080 caddy run --config deploy/caddy/Caddyfile
 ```
 
 Open [the home page](http://localhost:8080). To switch back, restart Caddy
@@ -24,7 +24,7 @@ A server hosting only `dist/app` serves the default.
 
 1. Copy `themes/dhbw` to a new directory such as `themes/campus`.
    Use a lowercase letter followed by lowercase letters, digits or hyphens.
-2. Add `"campus"` to the array in [themes/installed.json](themes/installed.json).
+2. Add `"campus"` to the array in [themes/installed.json](../../themes/installed.json).
    Leave the built-in name `default` out of this list.
 3. Set both plain text fields in `theme.json`. The logo's alternative text
    comes from `organization`. The footer contains only `contact`. These values
@@ -46,8 +46,8 @@ HTML template is needed. The guide and configuration stay outside the web roots.
 
 ## Style the shared interface
 
-Start with the properties at the top of [theme.css](themes/dhbw/theme.css).
-The [shared defaults](packages/ld-quiz/src/quiz-styles.js) cover the component
+Start with the properties at the top of [theme.css](../../themes/dhbw/theme.css).
+The [shared defaults](../../packages/ld-quiz/src/quiz-styles.js) cover the component
 and the application. Omit an override to keep its default.
 
 | Properties | Purpose |

@@ -1,8 +1,8 @@
 # Quizzy — Local Development
 
 How to run the Quizzy server on your own machine and how to test it. Installing it
-on a production host is described in [DEPLOY.md](DEPLOY.md), keeping that host up to
-date in [UPDATE.md](UPDATE.md).
+on a production host is described in [DEPLOY.md](../operations/DEPLOY.md), keeping that host up to
+date in [UPDATE.md](../operations/UPDATE.md).
 
 A Quizzy server is two programs, the backend and Caddy
 ([ARCHITECTURE.md](ARCHITECTURE.md) explains the division). Development runs both,
@@ -41,7 +41,7 @@ pnpm build            # writes dist/
 | `pnpm clean` | Removes `dist/` |
 
 Watch mode rebuilds bundled JavaScript. Restart it after editing copied
-files, including HTML, styles, the [theme](THEMING.md) files in `themes/`, the
+files, including HTML, styles, the [theme](../operations/THEMING.md) files in `themes/`, the
 AI prompt and demo quizzes, and after changing the design tokens in
 `packages/ld-quiz/src/quiz-styles.js`, which the build writes to
 `/styles/quiz-tokens.css` for the pages. It clears `dist/` and writes only the
@@ -67,17 +67,17 @@ automatically whenever its sources change, use
 Terminal 2, Caddy, from the repository root:
 
 ```bash
-CADDY_HOST=http://localhost:8080 HTTP_PORT=8080 caddy run --config Caddyfile
+CADDY_HOST=http://localhost:8080 HTTP_PORT=8080 caddy run --config deploy/caddy/Caddyfile
 ```
 
 Open <http://localhost:8080/demo.html>.
 
-**With a theme.** Caddy picks the [design](THEMING.md) from `QUIZZY_THEME` when
+**With a theme.** Caddy picks the [design](../operations/THEMING.md) from `QUIZZY_THEME` when
 it starts. `pnpm build` generates the pages of every installed theme, so build
 first and then start Caddy with the theme's name:
 
 ```bash
-QUIZZY_THEME=dhbw CADDY_HOST=http://localhost:8080 HTTP_PORT=8080 caddy run --config Caddyfile
+QUIZZY_THEME=dhbw CADDY_HOST=http://localhost:8080 HTTP_PORT=8080 caddy run --config deploy/caddy/Caddyfile
 ```
 
 Restart Caddy to switch designs; unset or `default` serves the original one.
@@ -95,28 +95,31 @@ Caddy).
 
 To try a lecture with real phones on the same Wi-Fi, the server has to be reached by
 its LAN address instead of `localhost` — and there browsers grant the Web Crypto API
-only over HTTPS. The snippet `caddy/tls-mkcert.txt` gives Caddy a locally trusted
+only over HTTPS. The snippet `deploy/caddy/tls/tls-mkcert.txt` gives Caddy a locally trusted
 certificate for that.
 
 **Create the certificate once.** The snippet loads `192.168.178.161+4.pem` and
-`192.168.178.161+4-key.pem` from the repository root (both git-ignored), so write
-the certificate under exactly these names, whatever addresses it covers. Replace
+`192.168.178.161+4-key.pem` from `deploy/caddy/certs/` (git-ignored), so write
+the certificate there under exactly these names, whatever addresses it covers. Replace
 `192.168.178.161` by your machine's LAN address (`ipconfig getifaddr en0` on macOS):
 
 ```bash
 mkcert -install       # once per machine: creates a local CA and trusts it here
-mkcert -cert-file 192.168.178.161+4.pem -key-file 192.168.178.161+4-key.pem \
+mkdir -p deploy/caddy/certs
+mkcert -cert-file deploy/caddy/certs/192.168.178.161+4.pem \
+  -key-file deploy/caddy/certs/192.168.178.161+4-key.pem \
   192.168.178.161 localhost 127.0.0.1 ::1
 ```
 
-**Run Caddy** with the backend from §3 still running:
+**Run Caddy** from the repository root, with the backend from §3 still running.
+`TLS_CONFIG` is relative to the Caddyfile:
 
 ```bash
 # https://localhost/demo.html
-CADDY_HOST=localhost TLS_CONFIG=caddy/tls-mkcert.txt caddy run --config Caddyfile
+CADDY_HOST=localhost TLS_CONFIG=tls/tls-mkcert.txt caddy run --config deploy/caddy/Caddyfile
 
 # https://192.168.178.161/demo.html, also from other devices
-CADDY_HOST=192.168.178.161 TLS_CONFIG=caddy/tls-mkcert.txt caddy run --config Caddyfile
+CADDY_HOST=192.168.178.161 TLS_CONFIG=tls/tls-mkcert.txt caddy run --config deploy/caddy/Caddyfile
 ```
 
 A phone trusts the certificate only once mkcert's root CA is installed on it;
@@ -129,12 +132,12 @@ machine trusts.
 ## 5. Try it out
 
 - At `/demo.html`, start a quiz and join from a phone or another tab.
-  The encrypted demos use `test123`. Edit the files in [quizzes/demo](quizzes/demo/).
-- At `/practice.html`, choose a [practice quiz](README.md#practice-mode).
+  The encrypted demos use `test123`. Edit the files in [quizzes/demo](../../quizzes/demo/).
+- At `/practice.html`, choose a [practice quiz](../../README.md#practice-mode).
   After editing the catalog, send the Node process `kill -HUP <pid>` to reload it.
-- At `/documentation.html`, try the [authoring tools](README.md#3-validate-and-encrypt-the-quiz).
+- At `/documentation.html`, try the [authoring tools](../../README.md#3-validate-and-encrypt-the-quiz).
 
-For a deck on another origin, set [`server-url`](packages/ld-quiz/README.md#attributes)
+For a deck on another origin, set [`server-url`](../../packages/ld-quiz/README.md#attributes)
 to the Caddy address from §3 or §4.
 
 ---
@@ -257,7 +260,7 @@ node --test themes/check-build.js
 ```
 
 It compares `dist/themes/<name>/` with the sources: the same generated pages
-and exactly the theme's three public files. [THEMING.md](THEMING.md#review-and-test)
+and exactly the theme's three public files. [THEMING.md](../operations/THEMING.md#review-and-test)
 lists what to review by hand.
 
 ### Extreme values and fuzzing
@@ -332,8 +335,8 @@ genhtml packages/server/coverage/lcov.info -o packages/server/coverage/html
 ## 7. Configuration
 
 Development and production read the same variables. The complete lists are in
-DEPLOY.md: Caddy's in [§10c](DEPLOY.md#10c-create-the-environment-file), the
-backend's in [§13](DEPLOY.md#13-backend-configuration).
+DEPLOY.md: Caddy's in [§10c](../operations/DEPLOY.md#10c-create-the-environment-file), the
+backend's in [§13](../operations/DEPLOY.md#13-backend-configuration).
 
 ---
 

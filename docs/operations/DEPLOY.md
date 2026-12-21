@@ -6,7 +6,7 @@ running under a dedicated service user, both managed by systemd.
 
 This document covers the **first installation** only. Keeping a deployed server up to
 date is described in [UPDATE.md](UPDATE.md); running Quizzy on your own machine in
-[DEVELOPMENT.md](DEVELOPMENT.md).
+[DEVELOPMENT.md](../development/DEVELOPMENT.md).
 
 Replace the example values (host name, address, DNS server, TSIG key) with your own.
 Throughout, `<HOST>` means your fully-qualified name, e.g.
@@ -258,7 +258,7 @@ sudo apt install -y golang-go
 go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
 
 # Build in an empty directory of your own -- NOT in /srv/quizzy. xcaddy writes its
-# binary as ./caddy, and /srv/quizzy/caddy is the TLS snippets *directory*.
+# binary as ./caddy, and /srv/quizzy is root-owned (§8).
 mkdir -p ~/caddy-build && cd ~/caddy-build
 ~/go/bin/xcaddy build --with github.com/caddy-dns/rfc2136
 
@@ -300,7 +300,7 @@ permanent one, and into a compromise of every browser that loads the site. Secti
 the reasoning.
 
 The repository layout is described under "Project Structure" in the README. Of it,
-this document uses the `Caddyfile` and the TLS snippets in `caddy/` (§10), the
+this document uses `deploy/caddy/Caddyfile` and the TLS snippets in `deploy/caddy/tls/` (§10), the
 backend entry point `packages/server/src/server.js` (§11a), and `dist/`, which is not
 committed: `pnpm build` generates it (§9), and Caddy serves nothing until it exists.
 
@@ -324,9 +324,9 @@ which is all the backend needs.
 `esbuild` is a dev dependency and is required for the build, so do **not** install
 with `--prod` unless you build elsewhere and copy `dist/` over.
 
-[pnpm-workspace.yaml](pnpm-workspace.yaml) permits esbuild’s install script.
+[pnpm-workspace.yaml](../../pnpm-workspace.yaml) permits esbuild’s install script.
 For install errors see [troubleshooting](#14-troubleshooting-quick-reference).
-Only the [browser tests](DEVELOPMENT.md#6-tests) need Playwright browsers.
+Only the [browser tests](../development/DEVELOPMENT.md#6-tests) need Playwright browsers.
 
 ---
 
@@ -335,13 +335,13 @@ Only the [browser tests](DEVELOPMENT.md#6-tests) need Playwright browsers.
 ### 10a. Install the Caddyfile and its snippets
 
 ```bash
-sudo cp /srv/quizzy/Caddyfile /etc/caddy/Caddyfile
-sudo cp -r /srv/quizzy/caddy /etc/caddy/
+sudo cp /srv/quizzy/deploy/caddy/Caddyfile /etc/caddy/Caddyfile
+sudo cp -r /srv/quizzy/deploy/caddy/tls /etc/caddy/
 ```
 
-Both lines are required. The Caddyfile imports a TLS snippet from `caddy/`, and that
+Both lines are required. The Caddyfile imports a TLS snippet from `tls/`, and that
 path is resolved **relative to the Caddyfile itself**, so the snippets must sit next
-to the installed copy at `/etc/caddy/caddy/`.
+to the installed copy at `/etc/caddy/tls/`.
 
 ### 10b. Check the ACME issuer
 
@@ -363,9 +363,9 @@ If certificate notices should go to someone else, change `email` in
 
 Leave the rest as-is. It contains two kinds of relative path, resolved differently:
 
-- **`import {$TLS_CONFIG:caddy/tls-auto.txt}`** is resolved when the config is
+- **`import {$TLS_CONFIG:tls/tls-auto.txt}`** is resolved when the config is
   *adapted*, relative to the Caddyfile containing the import — hence
-  `/etc/caddy/caddy/…`, and hence the second `cp` in 10a. Running `caddy validate`
+  `/etc/caddy/tls/…`, and hence the second `cp` in 10a. Running `caddy validate`
   from `/srv/quizzy` does **not** change this.
 - **`root * dist/app`** and other runtime paths resolve against the process working
   directory, i.e. the `WorkingDirectory` set in section 11.
@@ -392,18 +392,18 @@ These are all the variables the Caddyfile reads:
 | `CADDY_HOST` | `localhost` | Site address: here the host name. `http://localhost:8080` serves plain HTTP on that port (DEVELOPMENT.md §3) |
 | `BACKEND_HOST` | `localhost` | Host of the backend; see the note below |
 | `BACKEND_PORT` | `3000` | Port of the backend; must match its `PORT` (§11a) |
-| `TLS_CONFIG` | `caddy/tls-auto.txt` | The TLS snippet, see below |
+| `TLS_CONFIG` | `tls/tls-auto.txt` | The TLS snippet, see below |
 | `HTTP_PORT` / `HTTPS_PORT` | `80` / `443` | Caddy's HTTP and HTTPS ports. Leave them unset in production |
 | `CADDY_ADMIN` | `localhost:2019` | Where Caddy's admin API listens; see the note below |
-| `TSIG_KEY_NAME`, `TSIG_SECRET`, `TSIG_ALGORITHM`, `TSIG_NAMESERVER` | — | DNS-01 credentials, read by `caddy/tls-dns01.txt` (10d) |
+| `TSIG_KEY_NAME`, `TSIG_SECRET`, `TSIG_ALGORITHM`, `TSIG_NAMESERVER` | — | DNS-01 credentials, read by `tls/tls-dns01.txt` (10d) |
 
 `TLS_CONFIG` selects the snippet, and therefore how certificates are obtained:
 
 | value | meaning |
 |---|---|
-| *(unset)* | `caddy/tls-auto.txt` — empty, i.e. HTTP-01 / TLS-ALPN-01 |
-| `caddy/tls-dns01.txt` | DNS-01 via RFC2136 |
-| `caddy/tls-mkcert.txt` | a locally trusted mkcert certificate, development only (DEVELOPMENT.md §4) |
+| *(unset)* | `tls/tls-auto.txt` — empty, i.e. HTTP-01 / TLS-ALPN-01 |
+| `tls/tls-dns01.txt` | DNS-01 via RFC2136 |
+| `tls/tls-mkcert.txt` | a locally trusted mkcert certificate, development only (DEVELOPMENT.md §4) |
 
 > **Why `CADDY_ADMIN` is a socket in production.** Caddy's admin API can replace
 > the whole configuration, and on its default address, `localhost:2019`, it accepts
@@ -443,7 +443,7 @@ they belong only in this file (`root:caddy`, mode `640`) and never in the reposi
 
 ```bash
 sudo tee -a /etc/caddy/quizzy.env >/dev/null <<'EOF'
-TLS_CONFIG=caddy/tls-dns01.txt
+TLS_CONFIG=tls/tls-dns01.txt
 TSIG_KEY_NAME=user-key-...
 TSIG_SECRET=...
 TSIG_ALGORITHM=hmac-sha512
@@ -797,8 +797,8 @@ shows how to change them on a running server.
 | `PORT` | `3000` | Port the backend listens on; must match `BACKEND_PORT` (§10c) |
 | `HOST` | every interface | Address the backend binds to; see "bind the backend to loopback only" in §10c |
 | `ALLOWED_ORIGINS` | `*` | Comma-separated origins allowed to read HTTP API responses in browsers. This setting does not restrict WebSocket connections |
-| `PRACTICE_CATALOG` | `quizzes/practice.json` in the checkout | The practice catalog; see [Practice Mode](README.md#practice-mode). A missing file turns practice mode off |
-| `PRACTICE_STATS_DIR` | *(unset: off)* | Directory for the anonymous practice usage statistics; see [usage statistics](README.md#usage-statistics) and §13a. The unit in §11a sets `/var/lib/quizzy` |
+| `PRACTICE_CATALOG` | `quizzes/practice.json` in the checkout | The practice catalog; see [Practice Mode](../../README.md#practice-mode). A missing file turns practice mode off |
+| `PRACTICE_STATS_DIR` | *(unset: off)* | Directory for the anonymous practice usage statistics; see [usage statistics](../../README.md#usage-statistics) and §13a. The unit in §11a sets `/var/lib/quizzy` |
 | `ENDED_ROOM_RETENTION_MINUTES` | 15 | How long a finished room is kept once nobody is connected to it any more, so that its results can still be exported |
 | `DETACHED_RETENTION_MINUTES` | 15 | How long a participant whose connection dropped can come back with the same name and score; see 13a |
 | `TRUST_PROXY` | *(unset)* | Whether to believe `X-Forwarded-For`; see 13c |
@@ -809,7 +809,7 @@ shows how to change them on a running server.
 | `RENDER_MAX_QUEUE` | 16 | Quizzes waiting for a worker; beyond that, "the server is busy" |
 | `RENDER_MAX_OUTPUT_BYTES` | 16777216 | Largest rendered quiz accepted (KaTeX output is large) |
 | `RENDER_MEMORY_MB` | 128 | Heap limit of a child-mode worker; §11c sets its own |
-| `PUBLIC_WS_PATH`, `PUBLIC_JOIN_PATH`, `PUBLIC_CONTROL_PATH`, `PUBLIC_KATEX_CSS_PATH`, `PUBLIC_HIGHLIGHT_CSS_PATH` | the standard paths | Override [paths advertised to the component](README.md#service-discovery). The built-in join and control pages still connect to `/ws` on their own origin |
+| `PUBLIC_WS_PATH`, `PUBLIC_JOIN_PATH`, `PUBLIC_CONTROL_PATH`, `PUBLIC_KATEX_CSS_PATH`, `PUBLIC_HIGHLIGHT_CSS_PATH` | the standard paths | Override [paths advertised to the component](../../README.md#service-discovery). The built-in join and control pages still connect to `/ws` on their own origin |
 
 ### 13a. Data protection
 
@@ -937,19 +937,19 @@ deployment.
 ## 14. Troubleshooting quick reference
 
 Problems that only appear when updating an existing server (`git pull`, file
-ownership) are covered in [UPDATE.md §6](UPDATE.md#6-troubleshooting).
+ownership) are covered in [UPDATE.md §7](UPDATE.md#7-troubleshooting).
 
 | symptom | cause | fix |
 |---|---|---|
 | `pnpm build` → `ERR_PNPM_IGNORED_BUILDS: esbuild`, then a `runDepsStatusCheck` stack trace | pnpm exits 1 for any dependency whose build script has no recorded decision, and `pnpm build` checks dependency status first | `pnpm-workspace.yaml` must contain `allowBuilds:` / `  esbuild: true` (committed). If pnpm wrote a placeholder here, `sudo git checkout pnpm-workspace.yaml` |
 | `ERR_PNPM_OUTDATED_LOCKFILE` | The checkout's `pnpm-lock.yaml` is older than its `package.json` | Fix at the source: `pnpm install` locally, commit the lockfile. Do not reach for `--no-frozen-lockfile` — the frozen install is what guarantees the host gets the tested tree |
-| `caddy validate` → `File to import not found: caddy/tls-auto.txt` | Only the Caddyfile was copied to `/etc/caddy`, not the snippets beside it | Run both `cp` lines from 10a |
+| `caddy validate` → `File to import not found: tls/tls-auto.txt` | Only the Caddyfile was copied to `/etc/caddy`, not the snippets beside it | Run both `cp` lines from 10a |
 | Every new quiz is refused with "could not be prepared for display" | The render worker fails. With §11c: the socket unit is not running, or `RENDER_SOCKET` names another path | `sudo journalctl -u quizzy-backend -u 'quizzy-render@*' -n 50`; `systemctl status quizzy-render.socket` |
 | Backend or render worker exits with `status=31/SYS` | A system call the unit's `SystemCallFilter=` forbids, without `SystemCallErrorNumber=EPERM` to soften it | Keep `SystemCallErrorNumber=EPERM` (§11a, §11c); `journalctl -k` names the syscall |
 | Caddy fails to start after editing the drop-in | `ExecStart=` was overridden without the empty reset line, so systemd has two `ExecStart` values | Keep the bare `ExecStart=` before the real one (§11b) |
 | `caddy validate` → unknown module `dns.providers.rfc2136` | Validating with the packaged binary rather than the custom build | Use `/usr/local/bin/caddy validate …` (§12) |
 | ACME `http-01` "Connection error" **and** `tls-alpn-01` "Unable to retrieve server certificate" | The CA validates by connecting *to* this host and has no IPv6 | Switch to the DNS-01 profile (§1.2, 6b, 10d). Confirm first with `curl -6 http://<HOST>/` from elsewhere — a `308` means your firewall is fine and the CA is the problem |
-| `xcaddy build` → `open /srv/quizzy/caddy/caddy: permission denied`, then `install: omitting directory 'caddy'` | Built inside `/srv/quizzy`, where `caddy/` is already the snippets directory (and which is root-owned) | Build in an empty directory (§6b) |
+| `xcaddy build` → `permission denied` | Built inside `/srv/quizzy`, which is root-owned | Build in an empty directory (§6b) |
 | `curl`/`openssl` to `[::1]` → `tlsv1 alert internal error` | No SNI is sent for an IP literal, so Caddy cannot select a certificate. Not a certificate fault | Ask for the hostname and pin the address: `curl -g --resolve '<HOST>:443:[::1]' https://<HOST>/`, or `openssl s_client -servername <HOST>` |
 | Connections establish, then hang on larger transfers | ICMPv6 "Packet Too Big" is blocked, so PMTUD fails | Add the `ipv6-icmp` ingress rule (§3a) |
 | The name does not resolve for clients | Missing or wrong-type DNS record | §4 — `A` for IPv4, `AAAA` for IPv6 |

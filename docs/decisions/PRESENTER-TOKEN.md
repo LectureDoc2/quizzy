@@ -43,12 +43,12 @@ Relevant because it changes what the cookie still has to solve.
 
 - **Rendering.** The server validates participant answers. The control
   window inserts them as text. Quiz markup follows a separate path covered
-  by the [browser policy](SECURITY_ARCHITECTURE.md#7-browser-side-defenses).
+  by the [browser policy](../development/SECURITY_ARCHITECTURE.md#7-browser-side-defenses).
 - **No room enumeration.** `/api/sessions` and the `sessions_list` message are gone;
   probing gets one opaque message and is rate limited per client (IPv6 bucketed by
   /64, see `client-address.js`).
 
-**What remains.** [openControlWindow](packages/ld-quiz/src/ld-quiz.js)
+**What remains.** [openControlWindow](../../packages/ld-quiz/src/ld-quiz.js)
 adds `token` and `room` to the configured control URL. The URL can appear in
 browser history or on a shared screen.
 

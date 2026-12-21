@@ -14,9 +14,11 @@ export function loadTheme(name) {
   if (!themes.includes(name)) throw new Error('Unknown Quizzy theme');
   if (name === 'default') return null;
   const dir = new URL(`./${name}/`, import.meta.url);
-  if (!lstatSync(dir).isDirectory() ||
-      ![...assets, 'theme.json'].every(file => lstatSync(new URL(file, dir)).isFile())) {
-    throw new Error('Theme files must be ordinary files, not symbolic links');
+  // A trailing slash makes lstat follow a symlink to a directory.
+  const stat = url => lstatSync(url, { throwIfNoEntry: false });
+  if (!stat(new URL(`./${name}`, import.meta.url))?.isDirectory() ||
+      ![...assets, 'theme.json'].every(file => stat(new URL(file, dir))?.isFile())) {
+    throw new Error(`Missing or invalid theme directory or files for ${name}. Symlinks are not allowed.`);
   }
   const config = JSON.parse(readFileSync(new URL('theme.json', dir), 'utf8'));
   if (!config || Object.keys(config).length !== 2 ||

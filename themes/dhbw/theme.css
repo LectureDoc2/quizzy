@@ -24,16 +24,25 @@
 
 body { background: white; }
 .content a:not(.btn) { color: #b90017; text-underline-offset: .15em; }
-button, .btn, .masthead summary {
+.btn, .ordering__move, .menu-button, .masthead summary {
   background: var(--quiz-primary);
   color: white;
   border-color: transparent;
 }
-button:disabled { background: #5c6971; color: white; opacity: 1; }
+.btn:disabled, .ordering__move:disabled { background: #5c6971; color: white; opacity: 1; }
+.submit--done:disabled {
+  background: var(--quiz-primary-dark);
+  color: #b6f3cd;
+  border: 2px solid var(--quiz-success);
+}
+/* Keep a grey action surface. The stop symbol distinguishes ending an
+   activity even when the presenter cannot distinguish red from green. */
+.btn--danger:enabled { border: 2px solid var(--quiz-danger); }
+.btn--danger::before { content: ""; width: .65em; height: .65em; background: currentColor; }
 .ordering__move:disabled { color: #c9d1d6; }
 .option--selected { box-shadow: inset 4px 0 var(--quiz-primary); font-weight: bold; }
 button:focus-visible, .masthead summary:focus-visible { box-shadow: var(--quiz-focus-ring); }
-.submit--urgent .submit__time { background: #b90017; font-weight: bold; outline: 2px solid white; }
+.submit--urgent .submit__time { background: var(--quiz-danger-dark); font-weight: bold; outline: 2px solid white; }
 .submit--resubmit { box-shadow: inset 0 0 0 3px var(--quiz-resubmit); }
 
 /* Site navigation. Use the same logo link on the join screen, but leave
@@ -200,7 +209,7 @@ body:has(.practice) { padding: 0; }
 }
 
 @media (hover: hover) {
-  .content .steps a.instructions:hover, button:hover:enabled, .btn:hover:enabled, .masthead summary:hover { background: var(--quiz-primary-dark); }
+  .content .steps a.instructions:hover, .btn:hover:enabled, .ordering__move:hover:enabled, .menu-button:hover:enabled, .masthead summary:hover { background: var(--quiz-primary-dark); }
   .masthead nav a:hover { box-shadow: inset 0 -3px var(--quiz-brand); }
   .tasks a:hover strong, .practice-card:hover .practice-card__title { text-decoration: underline; }
   .toc a:hover { box-shadow: inset 3px 0 var(--quiz-brand); }

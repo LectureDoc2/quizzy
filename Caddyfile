@@ -132,9 +132,11 @@
 			~^([a-z][a-z0-9-]*)$ themes/${1}
 			default unavailable
 		}
+		@html path / /*.html
+		header @html Cache-Control "no-store"
+		header /theme/* Cache-Control "no-cache"
 		@pages path / /*.html /theme/*
 		handle @pages {
-			header Cache-Control "no-store"
 			root * dist/{page_root}
 			file_server
 		}

@@ -50,6 +50,7 @@ jobs:
         run: pnpm test:browser
 
       - name: Browser tests with the DHBW theme
+        if: ${{ !cancelled() }}
         env:
           QUIZZY_THEME: dhbw
         run: pnpm test:browser
@@ -63,10 +64,13 @@ jobs:
         with:
           name: phone-layout-screenshots
           path: packages/server/test-results/phone-layout*/
-          retention-days: 14
+          retention-days: 7
 
       - name: Build the client bundles
         run: pnpm build
+
+      - name: Verify the generated theme pages and assets
+        run: node --test themes/check-build.js
 
       # A publish that fails on its own manifest is a bad way to find out.
       - name: Check the package would pack

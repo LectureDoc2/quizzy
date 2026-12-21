@@ -9,10 +9,18 @@ quiz server's version, nor to `PROTOCOL_VERSION` in `src/protocol.js`; see
 
 ## Unreleased
 
-No change to the element or its attributes. `create_room` gains an optional
+The element name and attributes are unchanged. `create_room` gains an optional
 field; `PROTOCOL_VERSION` is unchanged, as servers ignore fields they do not know.
 
 ### Changed
+
+- **Styling and keyboard access.** The component now inherits `--quiz-*`
+  properties from the surrounding page. Decks that already define these
+  properties on an ancestor may look different after upgrading. Secondary
+  controls accept `--quiz-secondary-bg`, `--quiz-secondary-text` and
+  `--quiz-secondary-hover`. The new CSS parts are `container`, `upload`,
+  `upload-title`, `file-label` and `file-button`. The file chooser now
+  participates in keyboard navigation and shows focus on its label.
 
 - **`@lecturedoc2/quizzy/styles` also exports the design tokens**, as
   `quizTokens` (the `--quiz-*` declarations) and `quizTokensStylesheet`. They

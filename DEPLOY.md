@@ -724,7 +724,7 @@ systemctl status caddy quizzy-backend --no-pager
 sudo ls -R /var/lib/caddy/.local/share/caddy/certificates/
 
 # 3. The site answers
-curl -I https://<HOST>/
+curl -fsSI https://<HOST>/  # an unknown QUIZZY_THEME returns 404
 
 # 4. The served certificate is the real one, not Caddy's internal CA.
 #    -servername is mandatory: Caddy selects the certificate by SNI, and a

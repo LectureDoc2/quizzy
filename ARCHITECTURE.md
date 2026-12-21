@@ -129,7 +129,7 @@ in `dist/app/` and the selected theme directory.
 | `/component/<version>/ld-quiz.js` | `packages/ld-quiz/src/ld-quiz.js`, bundled | `dist/component/` | immutable, one year — pin this |
 | `/component/ld-quiz.js` | the same bundle | `dist/component/` | `no-cache`; tracks the deployment |
 | `/`, `/join.html`, `/practice.html`, `/control.html`, `/demo.html`, `/documentation.html`, `/tools.html` (a redirect) | `packages/server/web/*.html` | `dist/app/` or `dist/themes/<name>/` | no-store |
-| `/theme/*` | selected CSS and images | `dist/themes/<name>/theme/` | no-store |
+| `/theme/*` | selected CSS and images | `dist/themes/<name>/theme/` | no-cache |
 | `/quizzy-system-prompt.md` | `packages/server/web/`, copied | `dist/app/` | default |
 | `/demo-quizzes/*` | `quizzes/demo/`, copied | `dist/app/` | default |
 | `/js/*` | `packages/server/web/js/`, bundled | `dist/app/` | default |

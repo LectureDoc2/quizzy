@@ -18,13 +18,13 @@ import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
 import { createQuizServer } from '../../src/server.js';
 import {
-  startStaticServer, launchBrowser, openPage, tokenFor, connectSocket, PHONES,
+  gallerySuffix, startStaticServer, launchBrowser, openPage, tokenFor, connectSocket, PHONES,
   LD_QUIZ_ROOT, DEMO_QUIZZES_ROOT
 } from './harness.js';
 import { loopbackHost, originFor } from '../loopback.js';
 
 /** Screenshots of every screen, for a look; test-results/ is not checked in. */
-const SCREENSHOTS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'test-results', 'demo-quizzes');
+const SCREENSHOTS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'test-results', 'demo-quizzes' + gallerySuffix);
 
 /** The password demo.html gives for its encrypted demos. */
 const PASSWORD = 'test123';

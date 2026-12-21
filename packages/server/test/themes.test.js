@@ -42,3 +42,28 @@ for (const name of themes) {
     }
   });
 }
+
+it('rejects missing assets and symlinks, including a linked theme directory', async t => {
+  const { mkdtempSync, copyFileSync, mkdirSync, symlinkSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { pathToFileURL } = await import('node:url');
+  const dir = mkdtempSync(join(tmpdir(), 'quizzy-themes-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  copyFileSync(new URL('../../../themes/build.js', import.meta.url), join(dir, 'build.mjs'));
+  writeFileSync(join(dir, 'installed.json'), '["campus","linked"]');
+  const fixture = await import(pathToFileURL(join(dir, 'build.mjs')));
+  const campus = join(dir, 'campus');
+  mkdirSync(campus);
+  writeFileSync(join(campus, 'theme.json'), '{"organization":"Campus","contact":"Test"}');
+  for (const file of ['hero.svg', 'theme.css']) writeFileSync(join(campus, file), '');
+  const logo = join(campus, 'logo.svg');
+  assert.throws(() => fixture.loadTheme('campus'), /Missing or invalid/);
+  symlinkSync(join(campus, 'hero.svg'), logo);
+  assert.throws(() => fixture.loadTheme('campus'), /Symlinks/);
+  rmSync(logo);
+  writeFileSync(logo, '');
+  assert.equal(fixture.loadTheme('campus').contact, 'Test');
+  symlinkSync(campus, join(dir, 'linked'), 'dir');
+  assert.throws(() => fixture.loadTheme('linked'), /Symlinks/);
+});

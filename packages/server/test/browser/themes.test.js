@@ -4,9 +4,8 @@ import { join } from 'node:path';
 import { build } from 'esbuild';
 import { createQuizServer } from '../../src/server.js';
 import { loopbackHost } from '../loopback.js';
-import { startStaticServer, launchBrowser, openPage, DEMO_QUIZZES_ROOT, LD_QUIZ_ROOT, WEB_ROOT } from './harness.js';
+import { theme, themeColor, startStaticServer, launchBrowser, openPage, DEMO_QUIZZES_ROOT, LD_QUIZ_ROOT, WEB_ROOT } from './harness.js';
 
-const branded = Boolean(process.env.QUIZZY_THEME && process.env.QUIZZY_THEME !== 'default');
 const demo = join(DEMO_QUIZZES_ROOT, 'solar-system-quiz.en.json');
 
 describe('Site design', () => {
@@ -48,10 +47,10 @@ describe('Site design', () => {
       await page.goto(site.origin + '/index.html');
       await page.locator('.quiz-file-label').waitFor();
       await fits();
-      assert.equal(await page.locator('.masthead').isVisible(), branded);
-      if (process.env.QUIZZY_THEME === 'dhbw') {
-        assert.equal(await page.locator('.footer').innerText(), 'Contact: Prof. Dr. Michael Eichberg - DHBW Mannheim');
-        assert.equal(await page.locator('.quiz-btn').evaluate(b => getComputedStyle(b).backgroundColor), 'rgb(53, 68, 76)');
+      assert.equal(await page.locator('.masthead').isVisible(), Boolean(theme));
+      if (theme) {
+        assert.equal(await page.locator('.footer').innerText(), theme.contact);
+        assert.equal(await page.locator('.quiz-btn').evaluate(b => getComputedStyle(b).backgroundColor), await themeColor(page, '--quiz-secondary-bg'));
       }
       await page.locator('#quiz-file').setInputFiles(demo);
       await page.locator('#presenter-name').waitFor();
@@ -68,7 +67,7 @@ describe('Site design', () => {
       });
       assert.deepEqual(colors, ['rgb(10, 20, 30)', 'rgb(1, 2, 3)']);
       await page.setViewportSize({ width: 360, height: 800 });
-      if (branded) {
+      if (theme) {
         await page.click('.masthead summary');
         await page.click('details a[href="/documentation.html"]');
       } else {

@@ -18,6 +18,23 @@ import { loopbackHost, hostForUrl, originFor } from '../loopback.js';
 import { PROTOCOL_VERSION } from '../../../ld-quiz/src/protocol.js';
 import { quizTokensStylesheet } from '../../../ld-quiz/src/quiz-styles.js';
 
+// Validate the installed name before using it in any screenshot cleanup path.
+const themeName = process.env.QUIZZY_THEME || 'default';
+export const theme = loadTheme(themeName);
+export const gallerySuffix = theme ? '-' + themeName : '';
+
+// Compare CSS colors after resolving inherited tokens and normalizing syntax.
+export function themeColor(page, property) {
+  return page.evaluate(name => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(' + name + ')';
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  }, property);
+}
+
 /** Handshake messages carry a version; see packages/ld-quiz/src/protocol.js. */
 const HANDSHAKE_TYPES = new Set([
   'create_room', 'join_room', 'rejoin_room', 'control_connect', 'room_status', 'start_practice'
@@ -71,7 +88,6 @@ const CONTENT_TYPES = {
  * @param {number|null} backendPort Port to proxy /ws to, or null for no proxy.
  */
 export async function startStaticServer(backendPort = null) {
-  const theme = loadTheme(process.env.QUIZZY_THEME || 'default');
   const server = createServer((req, res) => {
     let path = req.url.split('?')[0];
     if (backendPort !== null && path.startsWith('/api/')) {

@@ -32,7 +32,8 @@ A server hosting only `dist/app` serves the default.
    use out of the directory.
 4. Replace `logo.svg` and `hero.svg` with local, self-contained artwork you
    are allowed to publish. The logo links home and the banner is decorative.
-   The example logo comes from [DHBW](https://www.dhbw.de/). Use your own
+   The example logo is [DHBW](https://www.dhbw.de/)'s mark. The repository's
+   code licence grants no rights to use the DHBW mark. Use your own
    organization's mark for your deployment.
 5. Edit `theme.css`, rebuild, and start Caddy with `QUIZZY_THEME=campus`.
    Rebuild after editing static files, including in watch mode.
@@ -60,7 +61,8 @@ and the application. Omit an override to keep its default.
 | `--quiz-space-xs` through `--quiz-space-lg` | Spacing |
 
 DHBW uses its own `--quiz-brand` for accents. Its buttons stay grey and the
-last five seconds are marked on the timer. Preserve visible focus, clear
+last five seconds are marked on the timer. A green border confirms submission.
+A red border and a stop symbol mark actions that end a question or game. Preserve visible focus, clear
 selection, success and error messages and the distinction between a submitted
 and a changed answer. Guard hover effects with `@media (hover: hover)`.
 Keep question rendering independent of the theme. Reuse shared controls and
@@ -79,7 +81,8 @@ assets local, with no scripts, external references, trackers, imported fonts,
 inline page styles or changes to security policies. Do not hide privacy notices
 or consent controls. No theme should send data, add storage or change quiz JSON.
 
-Run `pnpm test`, `pnpm test:browser` and `QUIZZY_THEME=dhbw pnpm test:browser`.
+After `pnpm build`, run `node --test themes/check-build.js` to verify the
+published files for every installed theme. Run `pnpm test`, `pnpm test:browser` and `QUIZZY_THEME=dhbw pnpm test:browser`.
 Run the browser suite again with your own theme name. Check the phone galleries
 in `packages/server/test-results/`, the upload preview, demo and authoring
 pages, presenter controls and an external deck. Verify Caddy serves the expected

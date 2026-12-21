@@ -88,6 +88,9 @@ and rejects the old `recordNamedResults`. Other unknown properties such as
 | `hint` | yes (for you) | One short sentence for students; see section 5. |
 | `comment` | only where useful | A note for the lecturer, never shown to students; see section 5. |
 
+Use `options` only for multiple-choice and ordering questions. Omit it for
+estimation and short-answer questions, even if the list would be empty.
+
 ### 3.3 `multiple-choice`
 
 ```json

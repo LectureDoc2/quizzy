@@ -61,6 +61,23 @@ describe('Render worker', () => {
     assert.deepStrictEqual(reply, { ok: false, errors: prepareQuiz({ questions: 'none' }).errors });
   });
 
+  it('rejects misplaced options before rendering (quiz fuzz seed 170)', async () => {
+    const input = {
+      questions: [
+        { type: 'estimation', text: '', correctAnswer: 0, options: Number.MIN_VALUE },
+        { type: 'short-answer', text: 'Name a letter', acceptedAnswers: ['A'], options: ['A', 'B'] }
+      ]
+    };
+    const errors = [
+      'question 1: options only apply to multiple-choice and ordering questions.',
+      'question 2: options only apply to multiple-choice and ordering questions.'
+    ];
+    assert.deepStrictEqual(prepareQuiz(input), { valid: false, errors });
+    const { reply, stderr } = await render(JSON.stringify(input));
+    assert.deepStrictEqual(reply, { ok: false, errors });
+    assert.strictEqual(stderr, '');
+  });
+
   it('refuses a request larger than twice the server message limit', async () => {
     const { reply } = await render(Buffer.alloc(2 * 1024 * 1024 + 1, 0x20));
     assert.deepStrictEqual(reply, { ok: false, errors: ['The quiz is too large.'] });

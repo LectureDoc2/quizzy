@@ -210,6 +210,7 @@ scheduling a session.
 - `options`: Array of 2–26 strings (for multiple-choice), or for ordering 2–10
   distinct strings **in the correct order** — participants get them shuffled.
   Each at most 5,000 characters, rendered as HTML like `text`.
+  Omit `options` for estimation and short-answer questions.
 - `randomOrder`: Optional, for multiple-choice: `true` or `false` (default).
   `true` shuffles options independently for each participant and keeps that
   order on rejoin. With four distinct options, a given pair has a 1 in 24

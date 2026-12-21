@@ -43,6 +43,8 @@
     }
   }
 
+  .home .intro, .home .tasks { display: none; }
+
   /* The home page: one column of cards. */
   .home {
     max-width: 800px;

@@ -387,6 +387,7 @@ These are all the variables the Caddyfile reads:
 
 | Variable | Default | Meaning |
 |---|---|---|
+| `QUIZZY_THEME` | `default` | Installed site design. Set `dhbw` for the [example theme](THEMING.md) and restart Caddy |
 | `CADDY_HOST` | `localhost` | Site address: here the host name. `http://localhost:8080` serves plain HTTP on that port (DEVELOPMENT.md §3) |
 | `BACKEND_HOST` | `localhost` | Host of the backend; see the note below |
 | `BACKEND_PORT` | `3000` | Port of the backend; must match its `PORT` (§11a) |

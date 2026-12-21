@@ -6,6 +6,7 @@
  * and whether the CSP actually blocks what it claims to. Both depend on a real
  * HTML parser and a real policy engine.
  */
+import { assets, loadTheme, renderPage } from '../../../../themes/build.js';
 import { chromium, webkit } from 'playwright';
 import { createServer, request } from 'http';
 import { readFileSync } from 'fs';
@@ -70,6 +71,7 @@ const CONTENT_TYPES = {
  * @param {number|null} backendPort Port to proxy /ws to, or null for no proxy.
  */
 export async function startStaticServer(backendPort = null) {
+  const theme = loadTheme(process.env.QUIZZY_THEME || 'default');
   const server = createServer((req, res) => {
     let path = req.url.split('?')[0];
     if (backendPort !== null && path.startsWith('/api/')) {
@@ -87,6 +89,11 @@ export async function startStaticServer(backendPort = null) {
     // Written by build.js in production, from the component's tokens.
     if (path === '/styles/quiz-tokens.css') {
       res.writeHead(200, { 'Content-Type': 'text/css' }).end(quizTokensStylesheet);
+      return;
+    }
+    if (theme && path.startsWith('/theme/') && assets.includes(path.slice(7))) {
+      res.writeHead(200, { 'Content-Type': CONTENT_TYPES[extname(path)] });
+      res.end(readFileSync(new URL(path.slice(7), theme.dir)));
       return;
     }
     let root = WEB_ROOT;
@@ -110,7 +117,7 @@ export async function startStaticServer(backendPort = null) {
     try {
       const body = readFileSync(join(root, path));
       res.writeHead(200, { 'Content-Type': CONTENT_TYPES[extname(path)] || 'text/plain' });
-      res.end(body);
+      res.end(path.endsWith('.html') ? renderPage(body.toString(), path.slice(1), theme) : body);
     } catch {
       res.writeHead(404).end('not found');
     }

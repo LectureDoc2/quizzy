@@ -138,8 +138,11 @@ describe('Resubmitting a changed answer (browser, full stack)', () => {
     const changed = await button(page);
     assert.deepStrictEqual(
       { text: changed.text, disabled: changed.disabled, resubmit: changed.resubmit, background: changed.background },
-      { text: 'Resubmit', disabled: false, resubmit: true, background: ORANGE }
+      { text: 'Resubmit', disabled: false, resubmit: true, background: process.env.QUIZZY_THEME === 'dhbw' ? 'rgb(53, 68, 76)' : ORANGE }
     );
+    if (process.env.QUIZZY_THEME === 'dhbw') {
+      assert.ok((await page.$eval('#submit-btn', el => getComputedStyle(el).boxShadow)).includes(ORANGE));
+    }
     assert.notStrictEqual(changed.background, DANGER);
 
     // Back to what was sent: nothing to resubmit.

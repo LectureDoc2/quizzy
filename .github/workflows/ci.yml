@@ -49,6 +49,11 @@ jobs:
       - name: Browser tests
         run: pnpm test:browser
 
+      - name: Browser tests with the DHBW theme
+        env:
+          QUIZZY_THEME: dhbw
+        run: pnpm test:browser
+
       # Every student screen on every phone, in both engines; index.html shows
       # them side by side. Uploaded when the tests fail, too: that is when the
       # pictures are needed most.
@@ -57,7 +62,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: phone-layout-screenshots
-          path: packages/server/test-results/phone-layout/
+          path: packages/server/test-results/phone-layout*/
           retention-days: 14
 
       - name: Build the client bundles

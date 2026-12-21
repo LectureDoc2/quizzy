@@ -1,4 +1,7 @@
 {
+  "nav.practice": "Practice",
+  "nav.demo": "Demos",
+  "nav.documentation": "Documentation",
   "page.joinTitle": "Quizzy - Join Room",
   "page.practiceTitle": "Quizzy - Practice",
 

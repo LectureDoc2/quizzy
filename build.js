@@ -2,19 +2,10 @@
 /**
  * Assembles the static site served by Caddy into `dist/`.
  *
- * The output mirrors the public URL layout one-to-one, so the URLs used by
- * embedding pages are unchanged:
- *
  *   dist/
- *   ├── index.html, demo.html, join.html, practice.html, control.html,
- *   │   documentation.html (with the authoring tools), tools.html (a redirect),
- *   │   quizzy-system-prompt.md
- *   ├── client/         bundled ES modules (moving "latest" alias)
- *   ├── client/<ver>/   the same bundles, immutable and safe to pin
- *   ├── styles/         the pages' stylesheets, and quiz-tokens.css (written
- *   │                   from the component's design tokens, see writeTokens())
- *   ├── demo-quizzes/   the quizzes of demo.html, copied from quizzes/demo/
- *   └── katex/          vendored KaTeX distribution
+ *   ├── component/        moving bundle and immutable <version>/ copy
+ *   ├── app/              default HTML, shared scripts, styles and quizzes
+ *   └── themes/<name>/    generated HTML and local theme/ assets
  *
  * Bundling is required because the browser cannot resolve the bare specifier
  * `@lecturedoc2/libcrypto`; esbuild inlines it into each entry point.
@@ -35,6 +26,7 @@
  * Usage: node build.js [--watch] [--minify]
  */
 
+import { themes, assets, loadTheme, renderPage } from "./themes/build.js";
 import * as esbuild from "esbuild";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -54,14 +46,15 @@ const { version: CLIENT_VERSION } = JSON.parse(
 );
 
 /*
- * Two output trees, because two different people deploy them.
+ * The component and site are deployed independently.
  *
  *   dist/component/  the embeddable component, and nothing else. This is what
  *                    a slide deck on another site loads, and the only part an
  *                    external integrator ever has to think about.
  *   dist/app/        the Quizzy web application: the join, control, demo and
  *                    index pages with their styles and KaTeX. Served at the
- *                    root of the Quizzy server.
+ *                    root of the Quizzy server. Installed designs overlay the
+ *                    pages with HTML from dist/themes/<name>/.
  */
 const COMPONENT_DIR = join(DIST, "component");
 const VERSIONED_DIR = join(COMPONENT_DIR, CLIENT_VERSION);
@@ -130,6 +123,20 @@ async function copyStaticFiles() {
         await cp(join(ROOT, from), join(DIST, to), { recursive: true });
     }
     await writeTokens();
+    for (const name of themes) {
+        const theme = loadTheme(name);
+        if (!theme) continue; // dist/app already contains the default pages
+        const root = join(DIST, "themes", name);
+        await mkdir(join(root, "theme"), { recursive: true });
+        for (const asset of assets) {
+            await cp(new URL(asset, theme.dir), join(root, "theme", asset));
+        }
+        for (const file of await readdir(APP_DIR)) {
+            if (!file.endsWith(".html")) continue;
+            const source = await readFile(join(APP_DIR, file), "utf8");
+            await writeFile(join(root, file), renderPage(source, file, theme));
+        }
+    }
 }
 
 /**

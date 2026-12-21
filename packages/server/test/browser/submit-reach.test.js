@@ -261,7 +261,12 @@ describe('Question screen on a phone (browser, full stack)', () => {
       const { page } = await onQuestion(timed(5), PHONES['a 6.3" phone']);
       const now = await button(page);
       assert.strictEqual(now.urgent, true);
-      assert.strictEqual(now.background, 'rgb(220, 38, 38)');
+      if (process.env.QUIZZY_THEME === 'dhbw') {
+        assert.strictEqual(now.background, 'rgb(53, 68, 76)');
+        assert.strictEqual(await page.$eval('.submit__time', el => getComputedStyle(el).backgroundColor), 'rgb(185, 0, 23)');
+      } else {
+        assert.strictEqual(now.background, 'rgb(220, 38, 38)');
+      }
     });
 
     it('says just "Submit" without a time limit', async () => {

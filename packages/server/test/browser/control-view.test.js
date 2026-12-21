@@ -149,7 +149,18 @@ describe('Control view rendering (browser)', () => {
     await page.close();
   });
 
-  it('keeps End Game apart from Next Question, at the right', async () => {
+  it('keeps End Question and End Game at the right, apart from Next Question', async () => {
+    const question = { type: 'short-answer', text: 'Largest planet?', acceptedAnswers: ['Jupiter'], timeLimit: 30 };
+    const asking = await openControlPage({ state: 'question', question, timeRemainingMs: 20_000 });
+    for (const width of [1280, 360]) {
+      await asking.page.setViewportSize({ width, height: 700 });
+      assert.ok(await asking.page.evaluate(() => {
+        const row = document.getElementById('question-actions').getBoundingClientRect();
+        return Math.round(document.getElementById('btn-end').getBoundingClientRect().right) === Math.round(row.right);
+      }), `End Question at the right at ${width}px`);
+    }
+    await asking.page.close();
+
     const { page } = await openControlPage();
     for (const width of [1280, 768, 360, 320]) {
       await page.setViewportSize({ width, height: 700 });

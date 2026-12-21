@@ -94,9 +94,10 @@
         gap: var(--quiz-space-xs);
     }
 
-    /* Next Question and End Game. Ending sits apart, at the far right, so a
-       hurried click on Next Question does not land on it. Where the two do not
-       fit with that much room between them, End Game moves to its own line. */
+    /* End Question, and Next Question with End Game. Ending always sits at the
+       far right, so a hurried click on Next Question does not land on it. Where
+       the two do not fit with that much room between them, End Game moves to
+       its own line. */
     .actions-row {
         display: flex;
         flex-wrap: wrap;

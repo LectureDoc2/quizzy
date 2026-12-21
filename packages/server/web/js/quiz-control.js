@@ -314,7 +314,7 @@ class QuizControl {
             <div id="lobby-actions">
               <button class="btn btn--success" id="btn-start">Start Game</button>
             </div>
-            <div id="question-actions" hidden>
+            <div class="actions-row" id="question-actions" hidden>
               <button class="btn btn--danger" id="btn-end">End Question</button>
             </div>
             <div class="actions-row" id="results-actions" hidden>

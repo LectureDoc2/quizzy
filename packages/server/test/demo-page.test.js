@@ -23,10 +23,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { decryptAESGCMPBKDF } from '@lecturedoc2/libcrypto';
-import { validateQuiz } from '../src/quiz-validator.js';
+import { validateQuiz } from '@quizzy/core/quiz-validator.js';
 import { prepareQuiz } from '../src/quiz-pipeline.js';
-import { checkAuthoring } from '../src/quiz-authoring-advice.js';
-import { checkSecret } from '../src/quiz-secret-advice.js';
+import { checkAuthoring } from '@quizzy/core/quiz-authoring-advice.js';
+import { checkSecret } from '@quizzy/core/quiz-secret-advice.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..', '..');

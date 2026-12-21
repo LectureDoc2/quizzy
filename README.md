@@ -84,8 +84,9 @@ UTF-8 CSV with comma separators; LibreOffice and Excel open them directly.
 
 ## Project Structure
 
-The pnpm workspace contains [the component](packages/ld-quiz/) and
-[the server and pages](packages/server/). See the [build and URL map](docs/development/ARCHITECTURE.md#which-files-belong-to-which-part)
+The pnpm workspace contains [the component](packages/ld-quiz/),
+[the quiz logic it shares](packages/quiz-core/) with the pages and the tools,
+and [the server and pages](packages/server/). See the [build and URL map](docs/development/ARCHITECTURE.md#which-files-belong-to-which-part)
 for how source files become the site in `dist/`.
 
 ## Documentation

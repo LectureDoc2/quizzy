@@ -3,7 +3,7 @@ import { WebSocketServer } from 'ws';
 import { createServer } from 'http';
 import { pathToFileURL } from 'url';
 import { RoomManager } from './rooms.js';
-import { ignoreSpacesAroundOf, matchOf } from './short-answer.js';
+import { ignoreSpacesAroundOf, matchOf } from '@quizzy/core/short-answer.js';
 // Not quiz-pipeline.js: KaTeX and highlight.js never run in this process. See
 // render-sandbox.js.
 import { createRenderSandbox, renderOptionsFromEnv } from './render-sandbox.js';
@@ -21,7 +21,7 @@ import {
   PROTOCOL_MISMATCH,
   isCompatibleProtocol,
   protocolMismatchMessage
-} from '../../ld-quiz/src/protocol.js';
+} from '@lecturedoc2/quizzy/protocol';
 import { readFileSync } from 'fs';
 
 const MAX_QUIZ_SIZE = 1024 * 1024; // 1MB

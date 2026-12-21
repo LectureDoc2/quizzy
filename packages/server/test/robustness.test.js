@@ -16,7 +16,7 @@ import assert from 'node:assert';
 import { WebSocket } from 'ws';
 import { createHash } from 'crypto';
 import { createQuizServer, MAX_QUIZ_SIZE } from '../src/server.js';
-import { PROTOCOL_VERSION } from '../../ld-quiz/src/protocol.js';
+import { PROTOCOL_VERSION } from '@lecturedoc2/quizzy/protocol';
 import { loopbackHost, originFor } from './loopback.js';
 import { buildPracticeCatalog } from '../src/practice-catalog.js';
 import { prepareQuiz } from '../src/quiz-pipeline.js';

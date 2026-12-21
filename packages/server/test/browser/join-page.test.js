@@ -10,7 +10,7 @@ import assert from 'node:assert';
 import { createQuizServer } from '../../src/server.js';
 import { startStaticServer, launchBrowser, openPage, tokenFor, connectSocket } from './harness.js';
 import { loopbackHost, originFor } from '../loopback.js';
-import { NAME_MAX_LENGTH } from '../../src/name-rules.js';
+import { NAME_MAX_LENGTH } from '@quizzy/core/name-rules.js';
 import { pageIds, collidingMarkup, strayPictures, accessibleText } from './colliding-ids.js';
 
 const QUIZ = {

@@ -46,7 +46,7 @@ import { connect } from 'net';
 import { existsSync, realpathSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
-import { validateQuiz } from './quiz-validator.js';
+import { validateQuiz } from '@quizzy/core/quiz-validator.js';
 
 const SOURCE_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 const WORKER_PATH = join(SOURCE_DIRECTORY, 'render-worker.js');
@@ -132,7 +132,7 @@ function packagePaths(name) {
   for (let directory = SOURCE_DIRECTORY; ; directory = dirname(directory)) {
     const candidate = join(directory, 'node_modules', name);
     if (existsSync(candidate)) return [candidate, realpathSync(candidate)];
-    // coverage: katex and highlight.js are dependencies of this package; only a broken installation lacks them
+    // coverage: these packages are dependencies of this one; only a broken installation lacks them
     /* node:coverage ignore next 3 */
     if (dirname(directory) === directory) {
       throw new Error(`render sandbox: cannot locate the ${name} package`);
@@ -146,6 +146,7 @@ function workerArguments({ memoryMb, workerPath }) {
     SOURCE_DIRECTORY,
     workerPath,
     join(SOURCE_DIRECTORY, '..', 'package.json'), // "type": "module"
+    ...packagePaths('@quizzy/core'), // the validator, and code-fence.js for code-renderer.js
     ...packagePaths('katex'),
     ...packagePaths('highlight.js')
   ];

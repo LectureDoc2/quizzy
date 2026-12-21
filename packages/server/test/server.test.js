@@ -16,7 +16,7 @@ import {
   REJOIN_FAILED, SUPERSEDED_CLOSE_CODE
 } from '../src/server.js';
 import { ABSOLUTE_ROOM_TTL_MS } from '../src/rooms.js';
-import { PROTOCOL_VERSION } from '../../ld-quiz/src/protocol.js';
+import { PROTOCOL_VERSION } from '@lecturedoc2/quizzy/protocol';
 import { loopbackHost, originFor } from './loopback.js';
 
 /**

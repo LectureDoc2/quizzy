@@ -12,16 +12,18 @@
     "watch": "node build.js --watch",
     "start": "pnpm --filter ld-quiz-server start",
     "dev": "pnpm build && pnpm --filter ld-quiz-server start",
-    "test": "pnpm --filter ld-quiz-server test",
+    "test": "node scripts/coverage.js",
     "test:browser": "pnpm --filter ld-quiz-server test:browser",
     "test:fuzz": "pnpm --filter ld-quiz-server test:fuzz",
-    "test:all": "pnpm --filter ld-quiz-server test:all",
+    "test:all": "pnpm test && pnpm test:browser",
     "encrypt": "node tools/encrypt-quiz.js",
     "validate": "node tools/validate-quiz.js",
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@lecturedoc2/libcrypto": "^1.1.0"
+    "@lecturedoc2/libcrypto": "^1.1.0",
+    "@lecturedoc2/quizzy": "workspace:*",
+    "@quizzy/core": "workspace:*"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"

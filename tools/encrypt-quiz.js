@@ -12,12 +12,12 @@
  *     QUIZ_PASSWORD=… node tools/encrypt-quiz.js quiz.json quiz.txt
  *
  * The cipher and its parameters live in
- * `packages/server/src/quiz-encryption.js`, which the browser tools page
+ * `packages/quiz-core/src/quiz-encryption.js`, which the browser tools page
  * bundles as well, so both routes produce equally strong files.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { encryptQuiz } from '../packages/server/src/quiz-encryption.js';
-import { parseJson, formatJsonError } from '../packages/server/src/json-location.js';
+import { encryptQuiz } from '@quizzy/core/quiz-encryption.js';
+import { parseJson, formatJsonError } from '@quizzy/core/json-location.js';
 
 const [inputFile, outputFile, passwordArg] = process.argv.slice(2);
 const password = passwordArg ?? process.env.QUIZ_PASSWORD;

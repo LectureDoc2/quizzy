@@ -33,13 +33,13 @@
  * secret generation are unavailable there and say so up front. Validation is
  * pure JavaScript and keeps working.
  */
-import { validateQuiz, locateQuizMessages } from '../../src/quiz-validator.js';
-import { checkSecret, generateSecret } from '../../src/quiz-secret-advice.js';
-import { checkAuthoring } from '../../src/quiz-authoring-advice.js';
-import { encryptQuiz, PBKDF2_ITERATIONS } from '../../src/quiz-encryption.js';
-import { parseJson, formatJsonError } from '../../src/json-location.js';
-import { ALIASES, PLAIN_LANGUAGES, encodeCodeBlock, decodeCodeBlock } from '../../src/code-fence.js';
-import { encodeText, decodeText, adviseOnText } from '../../src/formula-escape.js';
+import { validateQuiz, locateQuizMessages } from '@quizzy/core/quiz-validator.js';
+import { checkSecret, generateSecret } from '@quizzy/core/quiz-secret-advice.js';
+import { checkAuthoring } from '@quizzy/core/quiz-authoring-advice.js';
+import { encryptQuiz, PBKDF2_ITERATIONS } from '@quizzy/core/quiz-encryption.js';
+import { parseJson, formatJsonError } from '@quizzy/core/json-location.js';
+import { ALIASES, PLAIN_LANGUAGES, encodeCodeBlock, decodeCodeBlock } from '@quizzy/core/code-fence.js';
+import { encodeText, decodeText, adviseOnText } from '@quizzy/core/formula-escape.js';
 import { $, el, copyText, download } from './dom.js';
 
 /**

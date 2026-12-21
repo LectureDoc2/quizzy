@@ -188,6 +188,12 @@ importers:
       '@lecturedoc2/libcrypto':
         specifier: ^1.1.0
         version: 1.1.0
+      '@lecturedoc2/quizzy':
+        specifier: workspace:*
+        version: link:packages/ld-quiz
+      '@quizzy/core':
+        specifier: workspace:*
+        version: link:packages/quiz-core
     devDependencies:
       esbuild:
         specifier: ^0.28.2
@@ -202,11 +208,23 @@ importers:
         specifier: ^2.0.4
         version: 2.0.4
 
+  packages/quiz-core:
+    dependencies:
+      '@lecturedoc2/libcrypto':
+        specifier: ^1.1.0
+        version: 1.1.0
+
   packages/server:
     dependencies:
       '@lecturedoc2/libcrypto':
         specifier: ^1.1.0
         version: 1.1.0
+      '@lecturedoc2/quizzy':
+        specifier: workspace:*
+        version: link:../ld-quiz
+      '@quizzy/core':
+        specifier: workspace:*
+        version: link:../quiz-core
       express:
         specifier: ^5.3.0
         version: 5.3.0

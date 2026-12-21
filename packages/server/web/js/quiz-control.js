@@ -1,5 +1,5 @@
-import { PROTOCOL_VERSION } from "../../../ld-quiz/src/protocol.js";
-import { groupAnswers } from "../../src/short-answer.js";
+import { PROTOCOL_VERSION } from "@lecturedoc2/quizzy/protocol";
+import { groupAnswers } from "@quizzy/core/short-answer.js";
 import { el, copyText, download, send, socketUrl } from "./dom.js";
 import { ariaReference, fillQuizMarkup, pageElement } from "./quiz-markup.js";
 

@@ -1,8 +1,8 @@
-import { PROTOCOL_VERSION, PROTOCOL_MISMATCH } from '../../../ld-quiz/src/protocol.js';
+import { PROTOCOL_VERSION, PROTOCOL_MISMATCH } from '@lecturedoc2/quizzy/protocol';
 import { createI18n, detectLocale, escapeHtml, translatePage } from './i18n.js';
 import { send, socketUrl } from './dom.js';
-import { measuredLength } from '../../src/short-answer.js';
-import { checkName } from '../../src/name-rules.js';
+import { measuredLength } from '@quizzy/core/short-answer.js';
+import { checkName } from '@quizzy/core/name-rules.js';
 import { attachSortable } from './sortable-list.js';
 import { ariaReference, pageElement, pageQuery, quizMarkupSlots } from './quiz-markup.js';
 

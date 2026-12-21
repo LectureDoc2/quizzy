@@ -16,9 +16,9 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateQuiz } from '../src/quiz-validator.js';
+import { validateQuiz } from '@quizzy/core/quiz-validator.js';
 import { prepareQuiz } from '../src/quiz-pipeline.js';
-import { checkAuthoring } from '../src/quiz-authoring-advice.js';
+import { checkAuthoring } from '@quizzy/core/quiz-authoring-advice.js';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
 const page = readFileSync(join(WEB, 'documentation.html'), 'utf8');

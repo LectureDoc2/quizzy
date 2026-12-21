@@ -1,7 +1,7 @@
 import { renderQuiz } from './math-renderer.js';
 import { renderCodeInQuiz } from './code-renderer.js';
 import { sanitizeQuiz } from './quiz-sanitizer.js';
-import { validateQuiz } from './quiz-validator.js';
+import { validateQuiz } from '@quizzy/core/quiz-validator.js';
 
 /**
  * Turn a quiz as authored into the quiz a room plays.

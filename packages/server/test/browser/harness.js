@@ -8,6 +8,7 @@
  */
 import { assets, loadTheme, renderPage } from '../../../../themes/build.js';
 import { chromium, webkit } from 'playwright';
+import { build } from 'esbuild';
 import { createServer, request } from 'http';
 import { readFileSync } from 'fs';
 import { extname, join, dirname } from 'path';
@@ -15,8 +16,8 @@ import { fileURLToPath } from 'url';
 import { WebSocket } from 'ws';
 import { createHash } from 'crypto';
 import { loopbackHost, hostForUrl, originFor } from '../loopback.js';
-import { PROTOCOL_VERSION } from '../../../ld-quiz/src/protocol.js';
-import { quizTokensStylesheet } from '../../../ld-quiz/src/quiz-styles.js';
+import { PROTOCOL_VERSION } from '@lecturedoc2/quizzy/protocol';
+import { quizTokensStylesheet } from '@lecturedoc2/quizzy/styles';
 
 // Validate the installed name before using it in any screenshot cleanup path.
 export const themeName = process.env.QUIZZY_THEME || 'default';
@@ -42,34 +43,34 @@ const HANDSHAKE_TYPES = new Set([
 
 export const WEB_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'web');
 
-/**
- * The component package, which the page scripts share the wire protocol with.
- *
- * Production bundles the two together, so the import is resolved at build time
- * and never becomes a request. This harness serves the sources unbundled, so it
- * has to answer for the specifier the browser actually asks for.
- */
+/** The component's sources, served unbundled under /component/. */
 export const LD_QUIZ_ROOT = join(
   dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'ld-quiz', 'src'
 );
-
-/**
- * The server's own modules that the pages share with it (short-answer.js),
- * imported as ../../src/ from /js/. Inlined by esbuild in production, like the
- * protocol.
- */
-export const SERVER_SRC_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
 
 /** The demo page's quizzes, which the build copies to /demo-quizzes/. */
 export const DEMO_QUIZZES_ROOT = join(
   dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'quizzes', 'demo'
 );
 
+/**
+ * A page script, bundled as build.js bundles it. The page scripts import
+ * @quizzy/core, @lecturedoc2/quizzy/protocol and @lecturedoc2/libcrypto by
+ * package name, which a browser cannot resolve, and the locales as JSON.
+ */
+const pageScripts = new Map();
+function pageScript(path) {
+  if (!pageScripts.has(path)) {
+    pageScripts.set(path, build({
+      entryPoints: [join(WEB_ROOT, path)], bundle: true, format: 'esm', write: false, logLevel: 'silent'
+    }).then((result) => result.outputFiles[0].text));
+  }
+  return pageScripts.get(path);
+}
+
 const CONTENT_TYPES = {
   '.html': 'text/html',
   '.js': 'text/javascript',
-  // The locale files, imported as JSON modules: the browser refuses one
-  // served as anything else. In production esbuild inlines them.
   '.json': 'application/json',
   '.css': 'text/css',
   '.woff2': 'font/woff2',
@@ -112,20 +113,19 @@ export async function startStaticServer(backendPort = null) {
       res.end(readFileSync(new URL(path.slice(7), theme.dir)));
       return;
     }
+    if (/^\/js\/[\w-]+\.js$/.test(path)) {
+      pageScript(path).then(
+        (code) => res.writeHead(200, { 'Content-Type': CONTENT_TYPES['.js'] }).end(code),
+        () => res.writeHead(404).end('not found')
+      );
+      return;
+    }
     let root = WEB_ROOT;
     if (path.startsWith('/component/')) {
       // The component is bundled into dist/component/ in production; the tests
-      // serve its source directly, which is why protocol.js resolves below.
+      // serve its source directly.
       root = LD_QUIZ_ROOT;
       path = path.slice('/component'.length);
-    } else if (path.startsWith('/ld-quiz/src/')) {
-      // Shared sources (protocol.js) resolve to here once the browser has
-      // walked the relative specifier up out of the component directory.
-      root = LD_QUIZ_ROOT;
-      path = path.slice('/ld-quiz/src'.length);
-    } else if (path.startsWith('/src/')) {
-      root = SERVER_SRC_ROOT;
-      path = path.slice('/src'.length);
     } else if (path.startsWith('/demo-quizzes/')) {
       root = DEMO_QUIZZES_ROOT;
       path = path.slice('/demo-quizzes'.length);

@@ -4,7 +4,7 @@
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import * as fc from 'fast-check';
-import { QUIZ_LIMITS } from '../src/quiz-validator.js';
+import { QUIZ_LIMITS } from '@quizzy/core/quiz-validator.js';
 
 const dir = new URL('../../../quizzes/demo/', import.meta.url);
 const demos = readdirSync(dir).filter(f => f.endsWith('.json')).sort()

@@ -7,7 +7,7 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { encodeCodeBlock, decodeCodeBlock, ALIASES, PLAIN_LANGUAGES } from '../src/code-fence.js';
+import { encodeCodeBlock, decodeCodeBlock, ALIASES, PLAIN_LANGUAGES } from '@quizzy/core/code-fence.js';
 import { renderCode, LANGUAGES } from '../src/code-renderer.js';
 
 const JAVA = 'int x = 7 / 2;\n\tSystem.out.println("x = " + x + "\\n");';

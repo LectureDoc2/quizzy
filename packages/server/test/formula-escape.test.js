@@ -5,9 +5,9 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { encodeText, decodeText, adviseOnText } from '../src/formula-escape.js';
+import { encodeText, decodeText, adviseOnText } from '@quizzy/core/formula-escape.js';
 import { renderMath } from '../src/math-renderer.js';
-import { checkAuthoring } from '../src/quiz-authoring-advice.js';
+import { checkAuthoring } from '@quizzy/core/quiz-authoring-advice.js';
 
 const LATEX = String.raw`What is $\frac{1}{2} + \sqrt{x} \neq \theta \cdot \beta$? Say "it".`;
 

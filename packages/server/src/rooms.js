@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt } from 'crypto';
-import { answerLengths, groupAnswers, ignoreSpacesAroundOf, matchesAcceptedAnswer, matchOf, measuredLength, normalizeAnswer, writtenOutAnswer } from './short-answer.js';
-import { invertOrder, isIdentity, isPermutation, randomPermutation, shuffledOrder } from './ordering.js';
+import { answerLengths, groupAnswers, ignoreSpacesAroundOf, matchesAcceptedAnswer, matchOf, measuredLength, normalizeAnswer, writtenOutAnswer } from '@quizzy/core/short-answer.js';
+import { invertOrder, isIdentity, isPermutation, randomPermutation, shuffledOrder } from '@quizzy/core/ordering.js';
 
 /**
  * Room identifiers are read aloud and typed in by hand, so the alphabet omits

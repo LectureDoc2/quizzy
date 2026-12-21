@@ -12,29 +12,34 @@
  *
  * Every exception is listed on each run, so they stay visible.
  *
- *   node test/coverage.js                   all tests, gate enforced
- *   node test/coverage.js test/x.test.js    only these tests; gaps are listed
- *                                           but do not fail the run
+ *   node scripts/coverage.js                     all tests, gate enforced
+ *   node scripts/coverage.js packages/x/test/y.test.js
+ *                                                only these tests; gaps are
+ *                                                listed but do not fail the run
+ *
+ * Paths are relative to the repository root, where the tests run.
  *
  * The report also goes to coverage/lcov.info (for genhtml or an editor).
  * Coverage is Node's built-in (V8) coverage: no dependency to vet.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SERVER = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const ROOT = resolve(SERVER, '../..');
-const LCOV = join(SERVER, 'coverage', 'lcov.info');
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const LCOV = join(ROOT, 'coverage', 'lcov.info');
+
+/** The unit and integration tests: every *.test.js directly in these directories. */
+const TEST_DIRECTORIES = ['packages/server/test', 'packages/quiz-core/test'];
 
 /**
  * What the gate covers, relative to the repository root: the server, the code
- * it shares with the pages (which lives in packages/server/src too), the one
+ * it shares with the pages and the tools (packages/quiz-core), the one
  * component module the server imports, and the command-line tools for quiz
  * authors. The pages and the component are tested in the browser suite.
  */
-const GATED_DIRECTORIES = ['packages/server/src'];
+const GATED_DIRECTORIES = ['packages/server/src', 'packages/quiz-core/src'];
 const GATED_FILES = [
   'packages/ld-quiz/src/protocol.js',
   'tools/validate-quiz.js',
@@ -53,7 +58,7 @@ function gatedFiles() {
 
 function runTests(testFiles) {
   mkdirSync(dirname(LCOV), { recursive: true });
-  const includes = gatedFiles().map((file) => `--test-coverage-include=${relative(SERVER, join(ROOT, file))}`);
+  const includes = gatedFiles().map((file) => `--test-coverage-include=${file}`);
   const { status, signal } = spawnSync(process.execPath, [
     '--test',
     '--experimental-test-coverage',
@@ -61,7 +66,7 @@ function runTests(testFiles) {
     '--test-reporter=spec', '--test-reporter-destination=stdout',
     '--test-reporter=lcov', `--test-reporter-destination=${LCOV}`,
     ...testFiles
-  ], { cwd: SERVER, stdio: 'inherit' });
+  ], { cwd: ROOT, stdio: 'inherit' });
   return signal ? 1 : status;
 }
 
@@ -73,7 +78,7 @@ function readLcov() {
     const [key, value = ''] = line.split(/:(.*)/s);
     if (key === 'SF') {
       current = { uncovered: [], lines: 0, hit: 0, branches: 0, branchesHit: 0, functions: 0, functionsHit: 0 };
-      records.set(resolve(SERVER, value), current);
+      records.set(resolve(ROOT, value), current);
     } else if (!current) {
       continue;
     } else if (key === 'DA') {
@@ -159,7 +164,8 @@ function check({ enforce }) {
 const selected = process.argv.slice(2);
 const testFiles = selected.length > 0
   ? selected
-  : readdirSync(join(SERVER, 'test')).filter((name) => name.endsWith('.test.js')).sort().map((name) => join('test', name));
+  : TEST_DIRECTORIES.flatMap((directory) => readdirSync(join(ROOT, directory))
+      .filter((name) => name.endsWith('.test.js')).sort().map((name) => join(directory, name)));
 
 const status = runTests(testFiles);
 if (status !== 0) process.exit(status);

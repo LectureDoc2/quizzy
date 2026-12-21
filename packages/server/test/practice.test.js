@@ -15,7 +15,7 @@ import { PracticeStats } from '../src/practice-stats.js';
 // In-process: these tests are about practice games, not rendering, and build
 // a catalog before every test. render-sandbox.test.js covers the sandbox.
 import { prepareQuiz } from '../src/quiz-pipeline.js';
-import { PROTOCOL_VERSION } from '../../ld-quiz/src/protocol.js';
+import { PROTOCOL_VERSION } from '@lecturedoc2/quizzy/protocol';
 import { loopbackHost, originFor } from './loopback.js';
 
 const HANDSHAKE_TYPES = new Set([

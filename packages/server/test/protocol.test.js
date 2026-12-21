@@ -12,7 +12,7 @@ import assert from 'node:assert';
 import { WebSocket } from 'ws';
 import { createHash } from 'crypto';
 import { createQuizServer } from '../src/server.js';
-import { PROTOCOL_VERSION, PROTOCOL_MISMATCH } from '../../ld-quiz/src/protocol.js';
+import { PROTOCOL_VERSION, PROTOCOL_MISMATCH } from '@lecturedoc2/quizzy/protocol';
 import { loopbackHost, originFor } from './loopback.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

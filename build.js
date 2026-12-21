@@ -31,7 +31,7 @@ import * as esbuild from "esbuild";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { quizTokensStylesheet } from "./packages/ld-quiz/src/quiz-styles.js";
+import { quizTokensStylesheet } from "@lecturedoc2/quizzy/styles";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const DIST = join(ROOT, "dist");

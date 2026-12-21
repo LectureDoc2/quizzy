@@ -15,10 +15,10 @@ import assert from 'node:assert';
 import * as fc from 'fast-check';
 import { Room, RoomManager, estimationBand } from '../src/rooms.js';
 import { validateName, nameLength, NAME_PATTERN, NAME_MIN_LENGTH, NAME_MAX_LENGTH } from '../src/name-validator.js';
-import { checkName } from '../src/name-rules.js';
+import { checkName } from '@quizzy/core/name-rules.js';
 import {
   answerLengths, measuredLength, matchesAcceptedAnswer, groupAnswers, normalizeAnswer, MATCH_MODES
-} from '../src/short-answer.js';
+} from '@quizzy/core/short-answer.js';
 import { nonFiniteNumbers } from './extreme-values.js';
 import './fuzz-settings.js';
 

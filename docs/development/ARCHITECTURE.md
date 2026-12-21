@@ -187,9 +187,9 @@ What that costs is one constraint and one duplication risk:
   `localhost`, so encryption is unavailable on a plain-HTTP deployment. The page
   detects this and says so; validation is pure JavaScript and keeps working.
 - **Two front ends, one implementation.** The page and the `tools/` CLI scripts
-  both import `packages/server/src/quiz-validator.js` (the very function the
-  server runs before it will create a room), `quiz-authoring-advice.js`,
-  `quiz-secret-advice.js` and `quiz-encryption.js`. The PBKDF2 iteration count in particular lives in one
+  both import `@quizzy/core` (`packages/quiz-core/`): `quiz-validator.js` (the
+  very function the server runs before it will create a room),
+  `quiz-authoring-advice.js`, `quiz-secret-advice.js` and `quiz-encryption.js`. The PBKDF2 iteration count in particular lives in one
   place on purpose: a browser path that quietly used a smaller number would
   produce files indistinguishable from the CLI's and cheaper to break.
 
@@ -220,8 +220,9 @@ sequenceDiagram
 One fetch per origin, shared by every `<ld-quiz>` on the page — a deck can carry
 a dozen. The response and the version gate are specified in the README, under
 "Service discovery" and "Protocol versioning". `PROTOCOL_VERSION` lives in
-`packages/ld-quiz/src/protocol.js`, which the API server imports through a
-relative path, so the two halves cannot disagree about it within one checkout.
+`packages/ld-quiz/src/protocol.js`, which the API server and the pages import as
+`@lecturedoc2/quizzy/protocol` from the workspace, so the two halves cannot
+disagree about it within one checkout.
 
 ---
 

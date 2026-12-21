@@ -39,7 +39,7 @@
 
 import hljs from 'highlight.js/lib/core';
 
-import { ALIASES, PLAIN_LANGUAGES, FENCE_PATTERN, languageLabel } from './code-fence.js';
+import { ALIASES, PLAIN_LANGUAGES, FENCE_PATTERN, languageLabel } from '@quizzy/core/code-fence.js';
 
 import bash from 'highlight.js/lib/languages/bash';
 import c from 'highlight.js/lib/languages/c';

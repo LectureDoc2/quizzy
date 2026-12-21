@@ -16,17 +16,17 @@
  * Exit codes: 0 all files usable, 1 something is invalid (or, with --strict, a
  * warning was raised), 2 the tool was invoked wrongly.
  *
- * The structural checks live in `packages/server/src/quiz-validator.js`, the
+ * The structural checks live in `packages/quiz-core/src/quiz-validator.js`, the
  * advice in `quiz-authoring-advice.js` and `quiz-secret-advice.js` next to it.
  * The tools on the browser documentation page bundle all three, so a quiz gets
  * the same verdict here and at /documentation.html#tools. What is left in this
  * file is the command line.
  */
 import { readFileSync } from 'node:fs';
-import { validateQuiz, locateQuizMessages } from '../packages/server/src/quiz-validator.js';
-import { checkSecret } from '../packages/server/src/quiz-secret-advice.js';
-import { checkAuthoring } from '../packages/server/src/quiz-authoring-advice.js';
-import { parseJson, formatJsonError } from '../packages/server/src/json-location.js';
+import { validateQuiz, locateQuizMessages } from '@quizzy/core/quiz-validator.js';
+import { checkSecret } from '@quizzy/core/quiz-secret-advice.js';
+import { checkAuthoring } from '@quizzy/core/quiz-authoring-advice.js';
+import { parseJson, formatJsonError } from '@quizzy/core/json-location.js';
 
 function describe(file) {
   let raw;

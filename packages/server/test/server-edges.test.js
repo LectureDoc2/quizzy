@@ -12,7 +12,7 @@ import { WebSocket } from 'ws';
 import { createQuizServer } from '../src/server.js';
 import { RoomManager } from '../src/rooms.js';
 import { prepareQuiz } from '../src/quiz-pipeline.js';
-import { PROTOCOL_VERSION } from '../../ld-quiz/src/protocol.js';
+import { PROTOCOL_VERSION } from '@lecturedoc2/quizzy/protocol';
 import { loopbackHost, originFor } from './loopback.js';
 
 const host = loopbackHost();

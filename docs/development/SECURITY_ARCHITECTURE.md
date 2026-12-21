@@ -96,7 +96,7 @@ including `secret`. Even if someone guesses the name and knows every other
 field, deriving the token is practically impossible while the generated
 secret remains private.
 
-Quizzy [generates the secret](../../packages/server/src/quiz-secret-advice.js)
+Quizzy [generates the secret](../../packages/quiz-core/src/quiz-secret-advice.js)
 from 24 random bytes. The browser checker and CLI warn about missing, short or placeholder
 secrets.
 
@@ -126,7 +126,7 @@ one.
 a copy of the deck can try passwords offline. The component decrypts the
 quiz in the presenter’s browser.
 
-The browser tools and CLI share [the same encryption settings](../../packages/server/src/quiz-encryption.js).
+The browser tools and CLI share [the same encryption settings](../../packages/quiz-core/src/quiz-encryption.js).
 They use AES-GCM with a key derived by PBKDF2-HMAC-SHA256. New files use
 600,000 iterations. Each file stores its own count.
 
@@ -195,7 +195,7 @@ so whatever happens to one worker cannot affect the next quiz.
 | | Child mode (default) | Socket mode (`RENDER_SOCKET`, DEPLOY.md §11c) |
 |---|---|---|
 | Started by | The API server, `child_process.spawn` | systemd, one instance per connection |
-| File system | Node permission model: read access to the worker's sources and the two packages only; no writes | Only the server package and `node_modules` exist in its mount namespace; plus the same Node flags |
+| File system | Node permission model: read access to the worker's sources, the shared quiz code and the two rendering packages only; no writes | Only the server package, the shared quiz code (`packages/quiz-core`) and `node_modules` exist in its mount namespace; plus the same Node flags |
 | Processes, workers, addons | Denied by the permission model | Denied by the permission model; no capabilities |
 | Network | Denied by the permission model (Node 26, no `--allow-net`). Under the hardened backend unit: loopback only, should that fail | None (`PrivateNetwork`); the permission model denies it too |
 | Prototype pollution | Impossible: `--frozen-intrinsics` | The same |

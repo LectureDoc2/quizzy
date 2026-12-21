@@ -603,7 +603,7 @@ quiz files included.
 
 These two units move rendering into a service of its own, started fresh for every
 quiz: a throwaway user, no network whatsoever, and a file system that contains
-nothing but the server package and its dependencies.
+nothing but the server package, the shared quiz code and their dependencies.
 
 ```bash
 sudo tee /etc/systemd/system/quizzy-render.socket >/dev/null <<'EOF'
@@ -630,7 +630,8 @@ Description=Quizzy quiz renderer (one quiz)
 
 [Service]
 ExecStart=/usr/bin/node --permission \
-  --allow-fs-read=/srv/quizzy/packages/server --allow-fs-read=/srv/quizzy/node_modules \
+  --allow-fs-read=/srv/quizzy/packages/server --allow-fs-read=/srv/quizzy/packages/quiz-core \
+  --allow-fs-read=/srv/quizzy/node_modules \
   --frozen-intrinsics --disallow-code-generation-from-strings \
   --max-old-space-size=128 --disable-warning=ExperimentalWarning \
   /srv/quizzy/packages/server/src/render-worker.js
@@ -650,7 +651,7 @@ IPAddressDeny=any
 RestrictAddressFamilies=AF_UNIX
 # Of /srv, only the code: no quizzes, no dist/, no .git.
 TemporaryFileSystem=/srv:ro
-BindReadOnlyPaths=/srv/quizzy/packages/server /srv/quizzy/node_modules
+BindReadOnlyPaths=/srv/quizzy/packages/server /srv/quizzy/packages/quiz-core /srv/quizzy/node_modules
 InaccessiblePaths=-/etc/caddy -/var/lib/caddy -/run/caddy
 ProtectSystem=strict
 ProtectHome=true

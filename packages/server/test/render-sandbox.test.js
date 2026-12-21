@@ -20,7 +20,7 @@ import {
 } from '../src/render-sandbox.js';
 import { prepareQuiz } from '../src/quiz-pipeline.js';
 import { createQuizServer } from '../src/server.js';
-import { PROTOCOL_VERSION } from '../../ld-quiz/src/protocol.js';
+import { PROTOCOL_VERSION } from '@lecturedoc2/quizzy/protocol';
 import { loopbackHost, originFor } from './loopback.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -242,7 +242,11 @@ describe('The API server process', () => {
       ].map((match) => match[1]);
       for (const specifier of specifiers) {
         if (specifier.startsWith('.')) visit(resolve(dirname(file), specifier));
-        else packages.add(specifier);
+        else {
+          packages.add(specifier);
+          // The shared quiz code is part of the server process too.
+          if (specifier.startsWith('@quizzy/')) visit(fileURLToPath(import.meta.resolve(specifier)));
+        }
       }
     };
     visit(entry);
@@ -254,7 +258,7 @@ describe('The API server process', () => {
 
     // The walk works: it found what server.js does need.
     assert.ok(files.has(join(SOURCES, 'render-sandbox.js')));
-    assert.ok(files.has(join(SOURCES, 'quiz-validator.js')));
+    assert.ok(files.has(fileURLToPath(import.meta.resolve('@quizzy/core/quiz-validator.js'))));
     assert.ok(packages.has('express'));
 
     for (const name of ['quiz-pipeline.js', 'math-renderer.js', 'code-renderer.js', 'quiz-sanitizer.js']) {

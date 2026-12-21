@@ -349,6 +349,17 @@ moved to `deploy/caddy/tls/`.
    `caddy/tls-dns01.txt` to `tls/tls-dns01.txt` there.
 3. Make your `email` change again, if you had one (DEPLOY.md §10b).
 4. Validate and reload as in [§2](#2-when-the-caddyfile-or-a-tls-snippet-changed).
+5. The quiz logic shared by the server, the pages and the tools moved to
+   `packages/quiz-core/`, and the render worker has to read it. Write
+   `/etc/systemd/system/quizzy-render@.service` again from
+   [DEPLOY.md §11c](DEPLOY.md#11c-render-worker-service-recommended) (it
+   names the new directory twice), then:
+
+   ```bash
+   sudo systemctl daemon-reload
+   cd /srv/quizzy && sudo pnpm install --frozen-lockfile && sudo pnpm build
+   sudo systemctl restart quizzy-backend
+   ```
 
 ---
 

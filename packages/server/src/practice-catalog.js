@@ -3,8 +3,8 @@ import { dirname, isAbsolute, relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { createRenderSandbox } from './render-sandbox.js';
 import { questionExcerpt } from './practice-stats.js';
-import { parseJson, formatJsonError, JsonSyntaxError } from './json-location.js';
-import { locateQuizMessages } from './quiz-validator.js';
+import { parseJson, formatJsonError, JsonSyntaxError } from '@quizzy/core/json-location.js';
+import { locateQuizMessages } from '@quizzy/core/quiz-validator.js';
 
 /**
  * The quizzes a student may play on their own, without a presenter.

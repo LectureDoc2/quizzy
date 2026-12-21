@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { NAME_PATTERN, NAME_MIN_LENGTH, NAME_MAX_LENGTH, checkName, nameLength } from './name-rules.js';
+import { NAME_PATTERN, NAME_MIN_LENGTH, NAME_MAX_LENGTH, checkName, nameLength } from '@quizzy/core/name-rules.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 

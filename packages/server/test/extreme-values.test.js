@@ -15,7 +15,7 @@ import assert from 'node:assert';
 import { Room, RoomManager, PRACTICE_ESTIMATION_BANDS, estimationBand } from '../src/rooms.js';
 import { validateName, nameLength, NAME_PATTERN, NAME_MIN_LENGTH, NAME_MAX_LENGTH } from '../src/name-validator.js';
 import { PracticeCatalog } from '../src/practice-catalog.js';
-import { answerLengths, measuredLength, matchesAcceptedAnswer, groupAnswers } from '../src/short-answer.js';
+import { answerLengths, measuredLength, matchesAcceptedAnswer, groupAnswers } from '@quizzy/core/short-answer.js';
 import {
   EXTREME_NUMBERS, FINITE_EXTREME_NUMBERS, EXTREME_STRINGS, EXTREME_JSON, nonFiniteNumbers, label
 } from './extreme-values.js';

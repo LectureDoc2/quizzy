@@ -108,7 +108,7 @@ screenshots of the questions you changed, in
 ## Keep statement coverage at 100 %
 
 `pnpm test` measures coverage and fails unless every line of
-`packages/server/src`, `packages/ld-quiz/src/protocol.js`,
+`packages/server/src`, `packages/quiz-core/src`, `packages/ld-quiz/src/protocol.js`,
 `tools/validate-quiz.js` and `tools/encrypt-quiz.js` is run by some test. The
 pages and the rest of the component are not part of this check. At the end, it
 prints each line no test reached as `file:lines`, and a file no test loads at
@@ -134,7 +134,7 @@ all as "never loaded".
   never runs as uncovered lines.
 - **Delete dead code** instead of marking it.
 - **Never weaken the check** (its file list, its threshold, the directive
-  rule in `packages/server/test/coverage.js`) without asking first.
+  rule in `scripts/coverage.js`) without asking first.
 
 ## Check the student pages on phones
 

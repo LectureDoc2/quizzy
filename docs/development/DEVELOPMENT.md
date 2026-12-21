@@ -310,24 +310,25 @@ small example of every failure as a routine test.
 
 ### Coverage
 
-`pnpm test` runs the unit and integration tests with Node's built-in coverage
-(`packages/server/test/coverage.js`). It fails unless every line of the server
-(`packages/server/src`), of `packages/ld-quiz/src/protocol.js` and of the two
+`pnpm test` runs the unit and integration tests of every package with Node's
+built-in coverage (`scripts/coverage.js`). It fails unless every line of the server
+(`packages/server/src`), of the shared quiz code (`packages/quiz-core/src`), of
+`packages/ld-quiz/src/protocol.js` and of the two
 command-line tools in `tools/` was run. The summary at the end lists the lines
 no test reached, and every line that is marked as an exception, with its reason
 (see AGENTS.md, "Keep statement coverage at 100 %"). The browser tests do not
 count towards it.
 
 ```bash
-pnpm --filter ld-quiz-server exec node test/coverage.js test/rooms.test.js
+node scripts/coverage.js packages/server/test/rooms.test.js
 ```
 
 runs only the given test files. It lists what they leave uncovered without
-failing. The full report is written to `packages/server/coverage/lcov.info`,
+failing. The full report is written to `coverage/lcov.info`,
 which editors and `genhtml` can show line by line:
 
 ```bash
-genhtml packages/server/coverage/lcov.info -o packages/server/coverage/html
+genhtml coverage/lcov.info -o coverage/html
 ```
 
 ---

@@ -8,7 +8,7 @@ import { after, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { Worker } from 'node:worker_threads';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import './fuzz-settings.js';
 import { generated, invalid, mutated, unknown } from './quiz-cases.js';
 
@@ -61,6 +61,6 @@ for (const [name, cases, expected] of [
   ['unknown', unknown, undefined]
 ]) {
   it(`${name} quizzes`, async () => {
-    await fc.assert(fc.asyncProperty(cases, async quiz => check(quiz, await render(quiz), expected)));
+    await fc.assert(fc.property(cases, async quiz => check(quiz, await render(quiz), expected)));
   });
 }

@@ -6,7 +6,7 @@
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { intensive, seed } from '../fuzz-settings.js';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +25,7 @@ const oversized = {
 };
 const phones = intensive ? Object.keys(PHONES) : ['Android phone'];
 // Replay the same quiz for a given viewport in both modes and engines.
-const samples = intensive ? fc.sample(generatedPhoneQuiz, { seed, numRuns: phones.length }) : [];
+const samples = intensive ? await fc.sample(generatedPhoneQuiz, { seed, numRuns: phones.length }) : [];
 
 async function checkLayout(page, screen, quiz, errors) {
   assert.deepEqual(await phoneProblems(page, screen), []);

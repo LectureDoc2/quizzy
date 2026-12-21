@@ -3,7 +3,7 @@
  * browser version plays on phones.
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { QUIZ_LIMITS } from '../src/quiz-validator.js';
 
 const dir = new URL('../../../quizzes/demo/', import.meta.url);

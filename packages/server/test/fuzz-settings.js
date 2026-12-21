@@ -3,7 +3,7 @@
  * test file prints its own seed. Pass FUZZ_SEED to replay that file.
  */
 import { randomInt } from 'node:crypto';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 
 export const intensive = process.env.QUIZ_INTENSIVE === '1';
 export const seed = Number(process.env.FUZZ_SEED ?? (intensive ? randomInt(2 ** 31) : 261218));

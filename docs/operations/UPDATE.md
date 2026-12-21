@@ -337,20 +337,22 @@ restart of the backend fails, because its start line names a file that moved.
 the TLS snippets in `caddy/` moved to `deploy/caddy/tls/`, and the backend to
 `apps/server/`.
 
-1. Install the Caddyfile and the snippets from their new place, and remove the
-   old snippets directory:
+1. Install the Caddyfile and the snippets from their new place:
 
    ```bash
    sudo cp /srv/quizzy/deploy/caddy/Caddyfile /etc/caddy/Caddyfile
    sudo cp -r /srv/quizzy/deploy/caddy/tls /etc/caddy/
-   sudo rm -r /etc/caddy/caddy
    ```
 
+   Leave the old snippets in `/etc/caddy/caddy/` for now: until the new
+   configuration runs, they are what you go back to (step 6).
 2. If `/etc/caddy/quizzy.env` sets `TLS_CONFIG` (the DNS-01 profile,
    [DEPLOY.md §10d](DEPLOY.md#10d-dns-01-credentials--profile_cert--dns-01-only)), change
    `caddy/tls-dns01.txt` to `tls/tls-dns01.txt` there.
 3. Make your `email` change again, if you had one (DEPLOY.md §10b).
-4. Validate and reload as in [§2](#2-when-the-caddyfile-or-a-tls-snippet-changed).
+4. Validate, apply and check the site as in
+   [§2](#2-when-the-caddyfile-or-a-tls-snippet-changed), steps 3–5. If step 2
+   changed `quizzy.env`, restart Caddy instead of reloading it.
 5. The backend moved from `packages/server/` to `apps/server/`, and the quiz
    logic it shares with the pages and the tools to `packages/quiz-core/`. In
    `/etc/systemd/system/quizzy-backend.service`, change the start line to
@@ -372,6 +374,16 @@ the TLS snippets in `caddy/` moved to `deploy/caddy/tls/`, and the backend to
 
    `pnpm build` still writes `dist/` at the repository root, so the Caddy
    roots do not change.
+6. Once the site answers, compare the old snippets with the new ones:
+
+   ```bash
+   sudo diff -r /etc/caddy/caddy /etc/caddy/tls
+   ```
+
+   No output means the old directory holds nothing that is not in the new one,
+   and you can remove it with `sudo rm -r /etc/caddy/caddy`. If the comparison
+   lists a file of your own, or one you changed, move it to `/etc/caddy/tls/`
+   (and point `TLS_CONFIG` at it) before you remove the rest.
 
 ---
 

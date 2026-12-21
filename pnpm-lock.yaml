@@ -234,12 +234,6 @@ importers:
       fast-check:
         specifier: ^5.0.1
         version: 5.0.1
-      highlight.js:
-        specifier: ^11.13.0
-        version: 11.13.0
-      katex:
-        specifier: ^0.19.1
-        version: 0.19.1
       playwright:
         specifier: ^1.66.1
         version: 1.66.1

@@ -6,6 +6,9 @@
  * KaTeX renames its CSS classes between releases: markup rendered by one
  * version, styled by another's stylesheet, lays out wrong. These tests fail
  * until the copies are refreshed together with the package.
+ *
+ * The packages are the server's: its render worker produces the markup these
+ * stylesheets style, so an update of the server's KaTeX has to fail here.
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
@@ -14,7 +17,7 @@ import { createRequire } from 'module';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 
-const require = createRequire(import.meta.url);
+const require = createRequire(import.meta.resolve('@quizzy/server/package.json'));
 const VENDOR = join(dirname(fileURLToPath(import.meta.url)), '..', 'vendor');
 
 const packageDirectory = (name) => dirname(require.resolve(`${name}/package.json`));

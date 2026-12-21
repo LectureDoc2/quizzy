@@ -22,8 +22,6 @@
     "@quizzy/server": "workspace:*",
     "esbuild": "^0.28.2",
     "fast-check": "^5.0.1",
-    "highlight.js": "^11.13.0",
-    "katex": "^0.19.1",
     "playwright": "^1.66.1",
     "ws": "^8.23.3"
   }

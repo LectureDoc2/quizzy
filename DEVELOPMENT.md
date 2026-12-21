@@ -41,11 +41,11 @@ pnpm build            # writes dist/
 | `pnpm clean` | Removes `dist/` |
 
 Watch mode rebuilds bundled JavaScript. Restart it after editing copied
-files, including HTML, styles, the AI prompt and demo quizzes, and after
-changing the design tokens in `packages/ld-quiz/src/quiz-styles.js`, which the
-build writes to `/styles/quiz-tokens.css` for the pages. It clears `dist/` and
-writes only the moving component URL. Use `pnpm build` for
-a [versioned bundle](ARCHITECTURE.md#which-files-belong-to-which-part).
+files, including HTML, styles, the [theme](THEMING.md) files in `themes/`, the
+AI prompt and demo quizzes, and after changing the design tokens in
+`packages/ld-quiz/src/quiz-styles.js`, which the build writes to
+`/styles/quiz-tokens.css` for the pages. It clears `dist/` and writes only the
+moving component URL. Use `pnpm build` for a [versioned bundle](ARCHITECTURE.md#which-files-belong-to-which-part).
 
 ---
 
@@ -71,6 +71,19 @@ CADDY_HOST=http://localhost:8080 HTTP_PORT=8080 caddy run --config Caddyfile
 ```
 
 Open <http://localhost:8080/demo.html>.
+
+**With a theme.** Caddy picks the [design](THEMING.md) from `QUIZZY_THEME` when
+it starts. `pnpm build` generates the pages of every installed theme, so build
+first and then start Caddy with the theme's name:
+
+```bash
+QUIZZY_THEME=dhbw CADDY_HOST=http://localhost:8080 HTTP_PORT=8080 caddy run --config Caddyfile
+```
+
+Restart Caddy to switch designs; unset or `default` serves the original one.
+Rebuild after editing a file in `themes/`, since Caddy serves the copies in
+`dist/themes/<name>/`. A name that is not installed and built gives a 404 for
+every page.
 
 The two configurations in `.claude/launch.json` run the same setup, with the
 backend on port 3100 instead (`PORT=3100` for the backend, `BACKEND_PORT=3100` for
@@ -216,6 +229,36 @@ block needs scrolling, and saves every question as a screenshot in
 Neither suite needs Caddy or a running backend; the tests start their own servers.
 CI (`.github/workflows/ci.yml`) runs both suites and the build on every push to
 `main` and on every pull request.
+
+### Themes
+
+`QUIZZY_THEME` selects the design for the browser tests, as it does for Caddy.
+The tests read the theme straight from `themes/<name>/`, so they need no build.
+A name missing from `themes/installed.json` stops the run at once.
+
+```bash
+QUIZZY_THEME=dhbw pnpm test:browser
+```
+
+This runs the whole browser suite in that design, including
+`test/browser/themes.test.js`: the homepage, the upload preview and the
+documentation page from 320 to 1280 px, with no request to another host. The
+screenshots go to `phone-layout-<name>/` and `demo-quizzes-<name>/` next to the
+default ones; look at the screens your theme changes. CI runs the suite for the
+default design and for DHBW.
+
+`pnpm test` includes `test/themes.test.js`, which checks every installed theme:
+the generated pages keep their scripts, security policies and privacy notices,
+and the theme's CSS and pictures contain no scripts and load nothing but its
+own two pictures. After `pnpm build`, check what Caddy will serve:
+
+```bash
+node --test themes/check-build.js
+```
+
+It compares `dist/themes/<name>/` with the sources: the same generated pages
+and exactly the theme's three public files. [THEMING.md](THEMING.md#review-and-test)
+lists what to review by hand.
 
 ### Extreme values and fuzzing
 

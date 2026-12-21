@@ -14,8 +14,9 @@ import { locateQuizMessages } from '@quizzy/core/quiz-validator.js';
  *   {
  *     "resultsSeconds": 120,
  *     "quizzes": [
- *       { "id": "solar-system", "category": "Astronomy", "file": "demo/solar-system-quiz.en.json",
- *         "description": "Warm-up" }
+ *       { "id": "analysis", "category": "Mathematics",
+ *         "file": "practice/mathematics/analysis-quiz.de.json",
+ *         "description": "Funktionen, Differential- und Integralrechnung." }
  *     ]
  *   }
  *

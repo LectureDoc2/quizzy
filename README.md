@@ -38,8 +38,9 @@ The catalog is a JSON file on the server, `quizzes/practice.json` by default
 {
   "resultsSeconds": 120,
   "quizzes": [
-    { "id": "solar-system", "category": "Astronomy", "file": "demo/solar-system-quiz.en.json",
-      "description": "The planets and the Sun." },
+    { "id": "analysis", "category": "Mathematics",
+      "file": "practice/mathematics/analysis-quiz.de.json",
+      "description": "Funktionen, Differential- und Integralrechnung." },
     { "id": "tor", "category": "IT Security",
       "file": "practice/it_security/tor-quiz.en.json" }
   ]

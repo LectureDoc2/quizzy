@@ -1,6 +1,6 @@
 /**
  * The command-line tools for quiz authors, run the way an author runs them:
- * `node tools/validate-quiz.js` and `node tools/encrypt-quiz.js`.
+ * `pnpm validate` and `pnpm encrypt`, which run the files in packages/cli/src.
  *
  * What they check and how they encrypt is tested with the modules they share
  * with the server and the documentation page; this is about the command line:
@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decryptAESGCMPBKDF } from '@lecturedoc2/libcrypto';
 
-const TOOLS = resolve(dirname(fileURLToPath(import.meta.url)), '../../../tools');
+const TOOLS = resolve(dirname(fileURLToPath(import.meta.url)), '../src');
 
 /** Runs a tool; `env` replaces QUIZ_PASSWORD and friends, nothing else of ours leaks in. */
 function run(tool, args, env = {}) {
@@ -44,7 +44,7 @@ describe('validate-quiz', () => {
   it('explains its usage when no file is given', () => {
     const { status, stderr } = run('validate-quiz.js', ['--strict']);
     assert.strictEqual(status, 2);
-    assert.match(stderr, /^Usage: node tools\/validate-quiz\.js/);
+    assert.match(stderr, /^Usage: pnpm validate /);
   });
 
   it('accepts a quiz without warnings and summarizes it', () => {
@@ -92,7 +92,7 @@ describe('encrypt-quiz', () => {
     for (const args of [[], ['in.json'], ['in.json', 'out.txt']]) {
       const { status, stderr } = run('encrypt-quiz.js', args);
       assert.strictEqual(status, 2, args.join(' '));
-      assert.match(stderr, /^Usage: node tools\/encrypt-quiz\.js/);
+      assert.match(stderr, /^Usage: pnpm encrypt /);
     }
   });
 

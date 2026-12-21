@@ -1,0 +1,24 @@
+{
+  "name": "@quizzy/cli",
+  "version": "1.0.0",
+  "description": "The command-line tools for quiz authors: check a quiz file and encrypt it",
+  "type": "module",
+  "private": true,
+  "license": "BSD-3-Clause",
+  "bin": {
+    "quizzy-validate": "src/validate-quiz.js",
+    "quizzy-encrypt": "src/encrypt-quiz.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@quizzy/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@lecturedoc2/libcrypto": "^1.1.0"
+  }
+}

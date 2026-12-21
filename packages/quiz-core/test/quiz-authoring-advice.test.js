@@ -1,6 +1,6 @@
 /**
  * The advice on how a quiz is written, shared by the tools page and
- * `tools/validate-quiz.js`.
+ * `packages/cli/src/validate-quiz.js`.
  *
  * Every check here comes from a quiz that was really written that way, and
  * every one is a warning, never an error. The tests pin down both halves: that

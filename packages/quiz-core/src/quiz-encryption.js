@@ -1,7 +1,7 @@
 /**
  * Encrypting a quiz for publication -- the parameters, in one place.
  *
- * Two front ends encrypt: `tools/encrypt-quiz.js` on the command line, and the
+ * Two front ends encrypt: `packages/cli/src/encrypt-quiz.js` on the command line, and the
  * browser tools page. They must agree, and not loosely. The iteration count is
  * the entire cost of an offline attack on the published blob, so a browser path
  * that quietly used a smaller number would produce files that *look* identical

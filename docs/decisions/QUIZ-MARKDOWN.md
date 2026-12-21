@@ -509,14 +509,14 @@ Some of the compiler's own messages:
 
 ## 11. Proposed tools
 
-- **`node tools/compile-quiz.js <file.quiz.md> [more …] [--check]`** writes the
+- **`node packages/cli/src/compile-quiz.js <file.quiz.md> [more …] [--check]`** writes the
   `.json` next to each source. `--check` compiles and validates without writing,
   for CI. Exit codes as in `validate-quiz.js`: 0 usable, 1 invalid, 2 wrong
   invocation.
 - **`validate-quiz.js` and `encrypt-quiz.js`** accept a `.quiz.md` directly and
   compile it in memory, so encrypting needs no intermediate JSON file.
 - The compiler is **one module without Node imports**,
-  `apps/server/src/quiz-markdown.js`, like `short-answer.js` and
+  `packages/quiz-core/src/quiz-markdown.js`, like `short-answer.js` and
   `quiz-validator.js`, so that the tools on `/documentation.html` can bundle it
   too.
 - **Dependency:** `markdown-it`, for the Markdown inside question text and
@@ -549,7 +549,7 @@ this specification.
 
 ## 13. Migrating existing quizzes
 
-**`node tools/quiz-to-markdown.js <quiz.json>`** writes `<name>.quiz.md` next to
+**`node packages/cli/src/quiz-to-markdown.js <quiz.json>`** writes `<name>.quiz.md` next to
 the JSON file:
 
 - JSON escaping is undone; math is carried over unchanged, delimiters included.

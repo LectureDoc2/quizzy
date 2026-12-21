@@ -2,7 +2,7 @@
 /**
  * Checks the structure of a quiz file as done by the server.
  *
- * Usage:  node tools/validate-quiz.js <quiz.json> [more.json ...] [--strict]
+ * Usage:  pnpm validate <quiz.json> [more.json ...] [--strict]
  *
  * This tool additionally gives advice the server deliberately does not:
  *   - whether the quiz carries a `secret`. The server cannot require it,
@@ -63,7 +63,7 @@ const strict = args.includes('--strict');
 const files = args.filter((a) => !a.startsWith('--'));
 
 if (files.length === 0) {
-  console.error('Usage: node tools/validate-quiz.js <quiz.json> [more.json ...] [--strict]');
+  console.error('Usage: pnpm validate <quiz.json> [more.json ...] [--strict]');
   console.error('       --strict  treat warnings as failures, for use in CI');
   process.exit(2);
 }

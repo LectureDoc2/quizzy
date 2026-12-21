@@ -78,7 +78,7 @@ Keep to these rules:
   For example, for the bonus-points demo run
 
   ```bash
-  QUIZ_PASSWORD=test123 node tools/encrypt-quiz.js \
+  QUIZ_PASSWORD=test123 node packages/cli/src/encrypt-quiz.js \
     apps/web/demo-quizzes/internet-bonus-quiz.en.json \
     apps/web/demo-quizzes/internet-bonus-quiz.en.encrypted.txt
   ```
@@ -108,8 +108,8 @@ screenshots of the questions you changed, in
 ## Keep statement coverage at 100 %
 
 `pnpm test` measures coverage and fails unless every line of
-`apps/server/src`, `packages/quiz-core/src`, `packages/ld-quiz/src/protocol.js`,
-`tools/validate-quiz.js` and `tools/encrypt-quiz.js` is run by some test. The
+`apps/server/src`, `packages/quiz-core/src`, `packages/cli/src` (the command-line
+tools) and `packages/ld-quiz/src/protocol.js` is run by some test. The
 pages and the rest of the component are not part of this check. At the end, it
 prints each line no test reached as `file:lines`, and a file no test loads at
 all as "never loaded".
@@ -118,7 +118,7 @@ all as "never loaded".
   configuring `createQuizServer()` (limits, intervals, an injected
   `roomManager` or `prepareQuiz`), by mocking with `t.mock`, or by running a
   file as a child process (`apps/server/test/server-process.test.js`,
-  `apps/server/test/cli-tools.test.js`).
+  `packages/cli/test/cli-tools.test.js`).
 - **Exceptions are for crude failure cases only**: a race no test can time, a
   broken installation, a catch that only a bug elsewhere reaches. Mark one with
   Node's directive. The line directly above it gives the reason:

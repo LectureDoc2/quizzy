@@ -10,7 +10,7 @@
  * answer is usually option 1". The author, at the desk, can.
  *
  * Like `quiz-secret-advice.js` it has two front ends, the tools on
- * /documentation.html#tools and `tools/validate-quiz.js`, and one
+ * /documentation.html#tools and `packages/cli/src/validate-quiz.js`, and one
  * implementation, so the advice does not depend on which one an author used.
  * Deliberately free of any Node API: esbuild bundles it into the browser page.
  *

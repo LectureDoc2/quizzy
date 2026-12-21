@@ -98,7 +98,8 @@ packages/
   ld-quiz/       @lecturedoc2/quizzy: the <ld-quiz> component, published on npm
   quiz-core/     @quizzy/core: the quiz logic shared by the server, the pages
                  and the tools (validation, advice, encryption, short answers)
-tools/           the command-line tools for quiz authors (validate, encrypt)
+  cli/           @quizzy/cli: the command-line tools for quiz authors
+                 (pnpm validate, pnpm encrypt)
 quizzes/         the practice catalog and its quizzes
 deploy/caddy/    the Caddyfile and its TLS snippets
 docs/            operations, development, and design notes and decisions

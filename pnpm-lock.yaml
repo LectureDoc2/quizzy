@@ -183,14 +183,7 @@ settings:
 
 importers:
 
-  .:
-    dependencies:
-      '@lecturedoc2/libcrypto':
-        specifier: ^1.1.0
-        version: 1.1.0
-      '@quizzy/core':
-        specifier: workspace:*
-        version: link:packages/quiz-core
+  .: {}
 
   apps/server:
     dependencies:
@@ -253,6 +246,16 @@ importers:
       ws:
         specifier: ^8.23.3
         version: 8.23.3
+
+  packages/cli:
+    dependencies:
+      '@quizzy/core':
+        specifier: workspace:*
+        version: link:../quiz-core
+    devDependencies:
+      '@lecturedoc2/libcrypto':
+        specifier: ^1.1.0
+        version: 1.1.0
 
   packages/ld-quiz:
     dependencies:

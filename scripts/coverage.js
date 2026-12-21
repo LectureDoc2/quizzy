@@ -31,7 +31,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LCOV = join(ROOT, 'coverage', 'lcov.info');
 
 /** The unit and integration tests: every *.test.js directly in these directories. */
-const TEST_DIRECTORIES = ['apps/server/test', 'apps/web/test', 'packages/quiz-core/test'];
+const TEST_DIRECTORIES = ['apps/server/test', 'apps/web/test', 'packages/cli/test', 'packages/quiz-core/test'];
 
 /**
  * What the gate covers, relative to the repository root: the server, the code
@@ -39,12 +39,8 @@ const TEST_DIRECTORIES = ['apps/server/test', 'apps/web/test', 'packages/quiz-co
  * component module the server imports, and the command-line tools for quiz
  * authors. The pages and the component are tested in the browser suite.
  */
-const GATED_DIRECTORIES = ['apps/server/src', 'packages/quiz-core/src'];
-const GATED_FILES = [
-  'packages/ld-quiz/src/protocol.js',
-  'tools/validate-quiz.js',
-  'tools/encrypt-quiz.js'
-];
+const GATED_DIRECTORIES = ['apps/server/src', 'packages/cli/src', 'packages/quiz-core/src'];
+const GATED_FILES = ['packages/ld-quiz/src/protocol.js'];
 
 function gatedFiles() {
   const files = [...GATED_FILES];

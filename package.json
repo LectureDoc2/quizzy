@@ -16,12 +16,8 @@
     "test:browser": "pnpm --filter @quizzy/web test:browser",
     "test:fuzz": "pnpm --filter @quizzy/server test:fuzz && pnpm --filter @quizzy/web test:fuzz",
     "test:all": "pnpm test && pnpm test:browser",
-    "encrypt": "node tools/encrypt-quiz.js",
-    "validate": "node tools/validate-quiz.js",
+    "encrypt": "node packages/cli/src/encrypt-quiz.js",
+    "validate": "node packages/cli/src/validate-quiz.js",
     "clean": "rm -rf dist"
-  },
-  "dependencies": {
-    "@lecturedoc2/libcrypto": "^1.1.0",
-    "@quizzy/core": "workspace:*"
   }
 }

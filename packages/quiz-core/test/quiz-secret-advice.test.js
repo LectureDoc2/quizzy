@@ -1,7 +1,7 @@
 /**
  * The `secret` advice, which two front ends now share.
  *
- * It used to live inside `tools/validate-quiz.js`, where it was only ever
+ * It used to live inside `packages/cli/src/validate-quiz.js`, where it was only ever
  * exercised by running the CLI by hand. Now that the browser tools page gives
  * the same verdicts, "the same" is a property worth pinning: these tests are
  * what stop the two from quietly diverging.

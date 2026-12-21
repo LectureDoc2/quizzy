@@ -21,7 +21,7 @@
  * ## Why it imports the server's modules
  *
  * `validateQuiz` is the function the server runs before it will create a room,
- * and `checkAuthoring` and `checkSecret` are the ones `tools/validate-quiz.js`
+ * and `checkAuthoring` and `checkSecret` are the ones `pnpm validate` (packages/cli)
  * runs on the command line. All are imported here rather than reimplemented,
  * so "valid on the tools page" cannot come to mean something different from
  * "valid at `create_room`". esbuild inlines them, and `@lecturedoc2/libcrypto` with them,
@@ -124,7 +124,7 @@ async function runValidation() {
     const result = el('div', 'result');
     const { errors, warnings, summary } = inspect(await file.text());
 
-    // The three verdicts, and the three markers, of tools/validate-quiz.js.
+    // The three verdicts, and the three markers, of packages/cli/src/validate-quiz.js.
     if (errors.length > 0) {
       result.appendChild(el('h3', 'result__name result__name--error', `✗ ${file.name}`));
       for (const error of errors) renderMessage(result, 'error', error);

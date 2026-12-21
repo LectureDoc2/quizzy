@@ -9,7 +9,7 @@
  * would be wrong. An author, though, almost always wants to be told.
  *
  * It lives here, next to the validator, because two front ends now ask it:
- * `tools/validate-quiz.js` on the command line and the browser tools page. The
+ * `packages/cli/src/validate-quiz.js` on the command line and the browser tools page. The
  * advice a lecturer gets must not depend on which one they happened to use, so
  * there is one implementation and no second copy to drift.
  *

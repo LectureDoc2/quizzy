@@ -147,6 +147,20 @@
     "one": "{count} Quiz",
     "other": "{count} Quizze"
   },
+  "practiceList.search": "Suche",
+  "practiceList.searchHint": "Thema, Stichwort, Einheit …",
+  "practiceList.lecture": "Vorlesung",
+  "practiceList.lecture.all": "Alle Vorlesungen",
+  "practiceList.lecturer": "Dozent/in",
+  "practiceList.lecturer.all": "Alle Dozierenden",
+  "practiceList.language": "Sprache",
+  "practiceList.language.all": "Alle Sprachen",
+  "practiceList.matches": {
+    "one": "{count} von {total} Quizzen",
+    "other": "{count} von {total} Quizzen"
+  },
+  "practiceList.noMatch": "Kein Quiz passt dazu. Versuchen Sie es mit weniger Wörtern, oder lassen Sie sich alle Quizze anzeigen.",
+  "practiceList.reset": "Alle Quizze anzeigen",
   "practiceList.loadFailed": "Die Übungsquizze konnten nicht geladen werden. Bitte versuchen Sie es später erneut.",
   "practiceList.empty": "Auf diesem Server gibt es noch keine Übungsquizze.",
 

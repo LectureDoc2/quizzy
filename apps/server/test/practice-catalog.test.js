@@ -21,6 +21,9 @@ const QUIZ = {
   ]
 };
 
+/** What the list says about a quiz whose entry says nothing. */
+const NO_METADATA = { lecturer: [], lecture: [], unit: null, keywords: [], language: null };
+
 describe('Practice catalog', () => {
   let dir;
   const write = (name, value) =>
@@ -51,8 +54,8 @@ describe('Practice catalog', () => {
     });
     assert.deepStrictEqual(errors, []);
     assert.deepStrictEqual(catalog.publicList(), [
-      { id: 'b', category: 'Security', title: 'Catalog Quiz', description: 'Second', questionCount: 2 },
-      { id: 'a', category: null, title: 'Nested', description: null, questionCount: 2 }
+      { id: 'b', category: 'Security', title: 'Catalog Quiz', description: 'Second', ...NO_METADATA, questionCount: 2 },
+      { id: 'a', category: null, title: 'Nested', description: null, ...NO_METADATA, questionCount: 2 }
     ]);
     assert.strictEqual(catalog.resultsMs, DEFAULT_RESULTS_SECONDS * 1000);
   });
@@ -304,6 +307,103 @@ describe('Practice catalog', () => {
     it('includes nothing when it was not loaded from a file', async () => {
       const { errors } = await buildPracticeCatalog({ include: ['a.json'] }, () => QUIZ);
       assert.deepStrictEqual(errors, ['cannot read a.json: this catalog cannot include others']);
+    });
+  });
+
+  describe('with metadata to find a quiz by', () => {
+    /** The listed quizzes, without what every entry has. */
+    const listed = (catalog) => catalog.publicList().map(
+      ({ category, lecturer, lecture, unit, keywords, language }) =>
+        ({ category, lecturer, lecture, unit, keywords, language })
+    );
+
+    it('lists one lecturer or lecture and several alike, tidied and without repetitions', async () => {
+      const { catalog, errors, warnings } = await load({
+        quizzes: [
+          { id: 'a', file: 'quiz.json', category: ' Programming ', lecturer: 'Prof. Dr.  Ada Lovelace ',
+            lecture: ['Programming 1', 'Programming 2', 'Programming 1 '], unit: 'Arrays',
+            keywords: ['Java', 'loops'], language: 'en' },
+          { id: 'b', file: 'quiz.json', lecturer: ['Ada Lovelace', 'Alan Turing'], keywords: 'one' }
+        ]
+      });
+      assert.deepStrictEqual(errors, []);
+      assert.deepStrictEqual(listed(catalog), [
+        { category: 'Programming', lecturer: ['Prof. Dr. Ada Lovelace'], lecture: ['Programming 1', 'Programming 2'],
+          unit: 'Arrays', keywords: ['Java', 'loops'], language: 'en' },
+        { ...NO_METADATA, category: null, lecturer: ['Ada Lovelace', 'Alan Turing'], keywords: ['one'] }
+      ]);
+      assert.strictEqual(warnings.length, 1, '"Ada Lovelace" without the titles');
+    });
+
+    it('skips an entry whose metadata makes no sense, and says which', async () => {
+      const wrong = [
+        { lecturer: 7 }, { lecturer: ['Ada', ''] }, { lecture: 'x'.repeat(151) }, { unit: ['a'] },
+        { keywords: Array(21).fill('k') }, { language: 'German' }, { language: 7 }, { unit: ' ', language: 'x' }
+      ];
+      const { catalog, errors } = await load({
+        quizzes: wrong.map((metadata, i) => ({ id: `q${i}`, file: 'quiz.json', ...metadata }))
+      });
+      assert.strictEqual(catalog.size, 0);
+      assert.deepStrictEqual(errors.map((e) => /: (\w+) must be/.exec(e)[1]),
+        ['lecturer', 'lecturer', 'lecture', 'unit', 'keywords', 'language', 'language', 'unit']);
+    });
+
+    it('takes what an entry leaves out from the defaults of its own catalog', async () => {
+      mkdirSync(join(dir, 'defaults'));
+      write('defaults/quiz.json', QUIZ);
+      write('defaults/catalog.json', {
+        defaults: { category: 'Programming', lecturer: 'Ada Lovelace', lecture: ['P1', 'P2'], language: 'en' },
+        quizzes: [
+          { id: 'all', file: 'quiz.json' },
+          { id: 'some', file: 'quiz.json', lecture: 'P3', language: 'de' },
+          { id: 'none', file: 'quiz.json', category: null, lecturer: null, lecture: null, language: null }
+        ]
+      });
+      const { catalog, errors, warnings } = await load({
+        quizzes: [{ id: 'main', file: 'quiz.json' }], include: ['defaults/catalog.json']
+      });
+      assert.deepStrictEqual([errors, warnings], [[], []]);
+      const nothing = { ...NO_METADATA, category: null };
+      const all = { ...nothing, category: 'Programming', lecturer: ['Ada Lovelace'], lecture: ['P1', 'P2'], language: 'en' };
+      assert.deepStrictEqual(listed(catalog), [nothing, all, { ...all, lecture: ['P3'], language: 'de' }, nothing]);
+    });
+
+    it('reports a default that makes no sense once, and does without it', async () => {
+      const quizzes = [{ id: 'a', file: 'quiz.json' }, { id: 'b', file: 'quiz.json' }];
+      const { catalog, errors, warnings } = await load({ defaults: { language: 'English', unit: 'Arrays' }, quizzes });
+      assert.strictEqual(catalog.size, 2);
+      assert.deepStrictEqual(errors,
+        ['defaults: language must be a two-letter language code such as "en" or "de"; ignored.']);
+      assert.deepStrictEqual(warnings, ['defaults: unknown property "unit".']);
+      assert.deepStrictEqual((await load({ defaults: 'en', quizzes })).errors, ['defaults must be a JSON object; ignored.']);
+    });
+
+    it('warns about properties that do nothing', async () => {
+      write('math/typos.json', {
+        $schema: 'x', '//': 'a note', title: 'Math', quizzes: [{ id: 'q', file: 'quiz.json', tags: ['a'], level: 1 }]
+      });
+      const { warnings } = await load({ include: ['math/typos.json'] });
+      assert.deepStrictEqual(warnings, [
+        'math/typos.json: unknown property "title".',
+        'math/typos.json, entry 1 ("q"): unknown property "tags"; did you mean "keywords"?',
+        'math/typos.json, entry 1 ("q"): unknown property "level".'
+      ]);
+    });
+
+    it('warns once about a second spelling of the same name', async () => {
+      const { warnings } = await load({
+        quizzes: [
+          { category: 'IT Security', lecture: 'Web-Programmierung', lecturer: 'Prof. Dr. Ada Lovelace' },
+          { category: 'IT-Security', lecture: 'Webprogrammierung', lecturer: 'Ada Lovelace' },
+          { category: 'IT-Security', lecture: 'Web-Engineering', lecturer: 'Dr. Bob Lovelace' },
+          { lecturer: 'A. Lovelace' }, { lecturer: 'B. Lovelace' }
+        ].map((entry, i) => ({ id: `q${i}`, file: 'quiz.json', ...entry }))
+      });
+      assert.deepStrictEqual(warnings.map((w) => w.split('; ')[0]), [
+        'entry 2 ("q1"): category "IT-Security" is also written "IT Security"',
+        'entry 2 ("q1"): lecturer "Ada Lovelace" is also written "Prof. Dr. Ada Lovelace"',
+        'entry 2 ("q1"): lecture "Webprogrammierung" is also written "Web-Programmierung"'
+      ]);
     });
   });
 

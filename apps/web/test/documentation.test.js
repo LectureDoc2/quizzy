@@ -18,6 +18,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateQuiz } from '@quizzy/core/quiz-validator.js';
 import { prepareQuiz } from '@quizzy/server/quiz-pipeline.js';
+import { buildPracticeCatalog } from '@quizzy/server/practice-catalog.js';
 import { checkAuthoring } from '@quizzy/core/quiz-authoring-advice.js';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
@@ -54,6 +55,19 @@ function assertUsable(quiz, where) {
   assert.deepStrictEqual(checkAuthoring(quiz), [], `${where}: the check gives advice`);
 }
 
+/** An entry of the practice catalog, which describes a quiz, is not one itself. */
+const isCatalogEntry = (value) => 'file' in value;
+
+/** The server takes it and warns about nothing, and it shows every property there is. */
+async function assertUsableEntry(entry, where) {
+  const quiz = { title: 'T', questions: [{ type: 'estimation', text: 'How many?', correctAnswer: 4 }] };
+  const { catalog, errors, warnings } = await buildPracticeCatalog({ quizzes: [entry] }, () => quiz, { prepareQuiz });
+  assert.deepStrictEqual([errors, warnings], [[], []], where);
+  for (const [name, value] of Object.entries(catalog.publicList()[0])) {
+    assert.ok(value !== null && value.length !== 0, `${where}: does not show ${name}`);
+  }
+}
+
 test('the page has examples of every kind it renders', () => {
   assert.ok(snippets.length >= 8, `only ${snippets.length} examples found`);
   for (const { kind, label } of snippets) {
@@ -62,10 +76,11 @@ test('the page has examples of every kind it renders', () => {
   assert.ok(snippets.some(({ kind }) => kind === 'quiz'), 'no complete quiz');
 });
 
-test('every example on the page works as written', () => {
+test('every example on the page works as written', async () => {
   for (const { kind, label, text } of snippets) {
     let value;
     assert.doesNotThrow(() => { value = JSON.parse(text); }, `${label}: not valid JSON`);
+    if (isCatalogEntry(value)) await assertUsableEntry(value, label);
     if (kind === 'fragment') continue;
     if (kind === 'quiz') assert.ok(Array.isArray(value.questions), `${label}: a quiz needs questions`);
     else assert.ok(!('questions' in value), `${label}: a question, not a quiz`);
@@ -80,14 +95,16 @@ test('the picture example keeps its drawing', () => {
   assert.match(prepared.quiz.questions[0].text, /<svg [^>]*viewBox='0 0 130 100'[\s\S]*<\/svg>/);
 });
 
-test('every example in the system prompt works as written', () => {
+test('every example in the system prompt works as written', async () => {
   assert.ok(promptBlocks.length >= 5, `only ${promptBlocks.length} json blocks found`);
-  promptBlocks.forEach((text, index) => {
+  for (const [index, text] of promptBlocks.entries()) {
     const where = `quizzy-system-prompt.md, json block ${index + 1}`;
     let value;
     assert.doesNotThrow(() => { value = JSON.parse(text); }, `${where}: not valid JSON`);
-    assertUsable(asQuiz(value), where);
-  });
+    if (isCatalogEntry(value)) await assertUsableEntry(value, where);
+    else assertUsable(asQuiz(value), where);
+  }
+  assert.ok(promptBlocks.some((text) => isCatalogEntry(JSON.parse(text))), 'no catalog entry');
 });
 
 test('every link within the page has a target', () => {

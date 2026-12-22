@@ -79,6 +79,7 @@
         </li>
         <li><a href="#slides">Quizzes in your slides</a></li>
         <li><a href="#running">Running a live quiz</a></li>
+        <li><a href="#self-study">Quizzes for self-study</a></li>
         <li><a href="#privacy">Privacy</a></li>
       </ol>
     </nav>
@@ -130,8 +131,8 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           </li>
           <li>
             For a lecture, run the file again or <a href="#slides">embed it in
-            your slides</a>. For self-study, send the plain JSON to your Quizzy
-            administrator for the <a href="/practice.html">practice page</a>.
+            your slides</a>. For self-study, put it on the
+            <a href="#self-study">practice page</a>.
           </li>
         </ol>
       </section>
@@ -839,7 +840,7 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           </li>
         </ul>
         <p>
-          For self-study, follow the <a href="#tutorial">practice page instructions</a>.
+          For self-study, see <a href="#self-study">the practice page</a>.
         </p>
       </section>
 
@@ -885,6 +886,57 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         </ul>
       </section>
 
+      <!-- ========================================================== self-study -->
+      <section class="section" id="self-study">
+        <h2>Quizzes for self-study</h2>
+        <p>
+          On the <a href="/practice.html">practice page</a>, students play quizzes
+          alone. To add yours, hand in two things: the quiz file, <b>not
+          encrypted</b>, and a short entry that describes it. Your Quizzy
+          administrator tells you how: by sending both, or by adding them
+          yourself to a shared folder of quizzes.
+        </p>
+        <script type="application/json" class="snippet" data-kind="fragment" data-label="The entry for a practice quiz">
+{
+  "id": "block-ciphers",
+  "file": "block-ciphers-quiz.en.json",
+  "category": "IT Security",
+  "description": "Block ciphers and their modes of operation.",
+  "lecturer": "Prof. Dr. Jane Doe",
+  "lecture": ["Applied Cryptography", "IT Security 1"],
+  "unit": "Block Ciphers",
+  "keywords": ["AES", "DES", "CBC", "padding"],
+  "language": "en"
+}
+        </script>
+        <p>
+          Only <code>id</code> and <code>file</code> are required. The rest is how
+          students find your quiz: they can search for every word of it, and
+          choose a lecture, a lecturer or a language from a list.
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Name</th><th>What to write</th></tr></thead>
+            <tbody>
+              <tr><td><code>id</code></td><td>A short name nobody else uses: lowercase letters, digits and hyphens. It is part of the quiz's address, so do not change it later.</td></tr>
+              <tr><td><code>file</code></td><td>The name of the quiz file: letters without accents, digits, <code>-</code>, <code>_</code> and <code>.</code>, no spaces. At most 1 MB.</td></tr>
+              <tr><td><code>category</code></td><td>The subject. The page groups the quizzes by it.</td></tr>
+              <tr><td><code>description</code></td><td>One sentence, shown under the title. At most 500 characters.</td></tr>
+              <tr><td><code>lecturer</code></td><td>Title, forename and surname, always written the same way.</td></tr>
+              <tr><td><code>lecture</code></td><td>The official name of the lecture. For several, a list in square brackets, as above.</td></tr>
+              <tr><td><code>unit</code></td><td>The part of the lecture, for example the title of the slides.</td></tr>
+              <tr><td><code>keywords</code></td><td>Up to 20 words students might search for.</td></tr>
+              <tr><td><code>language</code></td><td>The language of the quiz: <code>"en"</code>, <code>"de"</code> and so on.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <b>Link to your quizzes</b> from your slides or course page: choose your
+          lecture on the practice page and copy the address. It opens the same
+          choice again.
+        </p>
+      </section>
+
       <!-- ============================================================= privacy -->
       <section class="section" id="privacy">
         <h2>Privacy</h2>
@@ -914,7 +966,9 @@ My name, for the author note: [Prof. Jane Doe]</pre>
             without names.
           </li>
           <li>
-            <b>On the practice page</b> students play anonymously. If enabled,
+            <b>On the practice page</b> students play anonymously. What they
+            search for stays in their browser; a chosen lecture, lecturer or
+            language becomes part of the page's address. If enabled,
             daily statistics count games, score ranges, and how often each
             question was shown, answered and answered correctly.
           </li>
@@ -930,7 +984,10 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           </li>
           <li>
             <b>Your name</b> appears in the quiz's <code>author</code> note.
-            Anybody who has the unencrypted file can read it.
+            Anybody who has the unencrypted file can read it. A
+            <code>lecturer</code> named in a <a href="#self-study">self-study
+            entry</a> is shown to everybody on the practice page. Name only
+            yourself, or colleagues who agreed.
           </li>
         </ul>
       </section>

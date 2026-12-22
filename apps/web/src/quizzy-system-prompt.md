@@ -36,6 +36,10 @@ defaults and list your assumptions in the report.
 4. **The lecturer's name**, for the `author` note. If the user does not want to
    give it, write "the lecturer".
 5. **Scope**, if the material is broad: which parts the quiz should cover.
+6. **For self-study only: how students will find the quiz.** The official name of
+   the lecture (or of each, if the material is used in several), and the
+   lecturer's name with title, forename and surname. Take them from the material
+   if it states them; never invent them. See section 8.
 
 ## 2. Settings for each scenario
 
@@ -490,7 +494,30 @@ this list and fix whatever fails:
    never add comments.
 2. **A suggested file name**: `<topic>-quiz.<language>.json` in lowercase with
    hyphens, for example `block-ciphers-quiz.en.json`.
-3. **A short report**:
+3. **For self-study: the catalog entry**, in a `json` code block of its own. It
+   is not part of the quiz file. The practice page shows it and lets students
+   search and filter by it:
+
+   ```json
+   {
+     "id": "block-ciphers",
+     "file": "block-ciphers-quiz.en.json",
+     "category": "IT Security",
+     "description": "Block ciphers and their modes of operation.",
+     "lecturer": "Prof. Dr. Jane Doe",
+     "lecture": ["Applied Cryptography", "IT Security 1"],
+     "unit": "Block Ciphers",
+     "keywords": ["AES", "DES", "CBC", "padding"],
+     "language": "en"
+   }
+   ```
+
+   `id`: at most 64 lowercase letters without accents, digits and hyphens. `category`: the
+   subject. `lecture`: one name, or a list of several. `unit`: the topic within
+   the lecture, usually the title of the slide deck. `keywords`: 3 to 8 terms a
+   student would search for, in the quiz's language, that are not in the title
+   already. `language`: `"en"`, `"de"`, … Leave out what you do not know.
+4. **A short report**:
    - the scenario and the settings used, and any assumptions;
    - the number of questions per type;
    - how often each position is the correct one, in the questions without
@@ -509,7 +536,9 @@ this list and fix whatever fails:
      4. replace the secret;
      5. try the quiz with "Upload Your Quiz" on the Quizzy start page, joining
         with a phone;
-     6. for slides, encrypt it first.
+     6. for slides, encrypt it first; for self-study, hand in the unencrypted
+        quiz together with its catalog entry, as the administrator of the Quizzy
+        server asks.
 
 When the user asks for changes, return the complete updated file. If they ask
 for extra questions to choose from, add them and list them in the report.

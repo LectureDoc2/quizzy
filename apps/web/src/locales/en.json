@@ -147,6 +147,20 @@
     "one": "{count} quiz",
     "other": "{count} quizzes"
   },
+  "practiceList.search": "Search",
+  "practiceList.searchHint": "Topic, keyword, unit …",
+  "practiceList.lecture": "Lecture",
+  "practiceList.lecture.all": "All lectures",
+  "practiceList.lecturer": "Lecturer",
+  "practiceList.lecturer.all": "All lecturers",
+  "practiceList.language": "Language",
+  "practiceList.language.all": "All languages",
+  "practiceList.matches": {
+    "one": "{count} of {total} quizzes",
+    "other": "{count} of {total} quizzes"
+  },
+  "practiceList.noMatch": "No quiz matches. Try fewer words, or show all quizzes.",
+  "practiceList.reset": "Show all quizzes",
   "practiceList.loadFailed": "The practice quizzes could not be loaded. Please try again later.",
   "practiceList.empty": "There are no practice quizzes on this server yet.",
 

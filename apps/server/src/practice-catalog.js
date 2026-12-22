@@ -23,6 +23,8 @@ import { MAX_PRACTICE_FILE_BYTES } from '@quizzy/core/practice-files.js';
  *
  * It may also name further catalog files, one per directory, so that several
  * people can each keep their own (`"include": ["mathematics/catalog.json"]`).
+ * An entry's metadata -- lecturer, lecture, unit, keywords, language -- is what
+ * students find a quiz by; see METADATA.
  *
  * Every quiz goes through the same pipeline as an uploaded one, in the same
  * render sandbox (see render-sandbox.js), once, when the catalog is loaded --
@@ -46,7 +48,6 @@ const MAX_RESULTS_SECONDS = 600;
 
 /** Ids end up in URLs (`join.html?practice=<id>`), so they are kept plain. */
 const ID_PATTERN = /^[a-z0-9-]{1,64}$/;
-const MAX_CATEGORY_LENGTH = 100;
 const MAX_DESCRIPTION_LENGTH = 500;
 const MAX_ENTRIES = 500;
 const MAX_INCLUDES = 100;
@@ -59,6 +60,95 @@ const COMMIT_FILE = '.commit';
 
 const isPlainObject = (value) =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isText = (value, maxLength) =>
+  typeof value === 'string' && value.trim() !== '' && value.length <= maxLength;
+/** Values are compared to filter by them, so a stray space must not count. */
+const tidy = (text) => text.trim().replace(/\s+/g, ' ');
+
+/** Reads one text. Throws what is wrong with any other value. */
+const oneText = (maxLength) => (value) => {
+  if (!isText(value, maxLength)) throw new Error(`must be a non-empty string of at most ${maxLength} characters`);
+  return tidy(value);
+};
+
+/** Reads one text or a list of them, always as a list and without repetitions. */
+const textList = (maxLength, maxItems) => (value) => {
+  const items = Array.isArray(value) ? value : [value];
+  if (items.length > maxItems || !items.every((item) => isText(item, maxLength))) {
+    throw new Error(`must be a non-empty string of at most ${maxLength} characters, ` +
+      `or a list of at most ${maxItems} of them`);
+  }
+  return [...new Set(items.map(tidy))];
+};
+
+/**
+ * What an entry may say about its quiz, all of it optional: how each value is
+ * read, and what the entry has without it.
+ */
+const METADATA = {
+  category: { read: oneText(100), none: null },
+  lecturer: { read: textList(100, 10), none: [] },
+  lecture: { read: textList(150, 10), none: [] },
+  unit: { read: oneText(150), none: null },
+  keywords: { read: textList(50, 20), none: [] },
+  language: {
+    read: (value) => {
+      if (typeof value !== 'string' || !/^[a-z]{2}$/.test(value)) {
+        throw new Error('must be a two-letter language code such as "en" or "de"');
+      }
+      return value;
+    },
+    none: null
+  }
+};
+
+/** What a catalog's `defaults` may set: the metadata its quizzes tend to share. */
+const DEFAULTABLE = ['category', 'lecturer', 'lecture', 'language'];
+
+const ENTRY_PROPERTIES = ['id', 'file', 'description', ...Object.keys(METADATA)];
+const CATALOG_PROPERTIES = ['quizzes', 'defaults', 'include', 'resultsSeconds'];
+
+/** Names people try for a property, with the one they mean. */
+const MEANT = {
+  lecturers: 'lecturer', author: 'lecturer', lectures: 'lecture', course: 'lecture', courses: 'lecture',
+  units: 'unit', keyword: 'keywords', tags: 'keywords', lang: 'language', languages: 'language'
+};
+
+/** One warning per property that does nothing. `$schema` and `//` notes are fine. */
+function unknownProperties(value, known) {
+  return Object.keys(value)
+    .filter((name) => !known.includes(name) && !/^[$/]/.test(name))
+    .map((name) => {
+      const meant = known.includes(MEANT[name]) ? `; did you mean "${MEANT[name]}"?` : '.';
+      return `unknown property ${JSON.stringify(name)}${meant}`;
+    });
+}
+
+/**
+ * Students filter by these, so two spellings of one name are two choices, each
+ * with half of the quizzes. Finds a value that differs from an earlier one only
+ * in case, accents, spaces or punctuation -- or, for a person, in the titles.
+ */
+function createSpellingCheck() {
+  const seen = new Map();
+  const reported = new Set();
+  const keyOf = (field, value) => {
+    const words = value.split(' ');
+    const name = words.filter((word) => !word.endsWith('.'));
+    const compared = field === 'lecturer' && name.length >= 2 ? name.join(' ') : value;
+    return `${field} ${compared.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')}`;
+  };
+  return (field, value) => {
+    const key = keyOf(field, value);
+    const first = seen.get(key) ?? value;
+    seen.set(key, first);
+    if (first === value || reported.has(`${field} ${value}`)) return null;
+    reported.add(`${field} ${value}`);
+    return `${field} ${JSON.stringify(value)} is also written ${JSON.stringify(first)}; ` +
+      'students would see two different choices.';
+  };
+}
 
 /** Shared by every room playing the quiz, so nothing may write to it. */
 function deepFreeze(value) {
@@ -96,8 +186,10 @@ class PracticeCatalog {
    * page's job; the order here is what lets the operator control it.
    */
   publicList() {
-    return Array.from(this.entries.values(), ({ id, category, title, description, questionCount }) => ({
-      id, category, title, description, questionCount
+    return Array.from(this.entries.values(), ({
+      id, category, title, description, lecturer, lecture, unit, keywords, language, questionCount
+    }) => ({
+      id, category, title, description, lecturer, lecture, unit, keywords, language, questionCount
     }));
   }
 }
@@ -158,20 +250,21 @@ async function buildPracticeCatalog(definition, loadQuiz, {
 
   /* The catalog's own quizzes first, then each included catalog's, in the
      order of `include`. */
-  const listed = (definition.quizzes ?? []).map((entry, index) => ({ entry, index, from: '', loadQuiz, sourceOf }));
-  listed.push(...readIncludes(definition.include ?? [], loadInclude, errors));
+  const listed = entriesOf(definition, { from: '', loadQuiz, sourceOf }, errors, warnings);
+  listed.push(...readIncludes(definition.include ?? [], loadInclude, errors, warnings));
 
   if (listed.length > MAX_ENTRIES) {
     errors.push(`only the first ${MAX_ENTRIES} of ${listed.length} quizzes are loaded.`);
   }
 
   const entries = new Map();
+  const checkSpelling = createSpellingCheck();
   /* One entry after the other, in file order: whether an id is a duplicate
      depends on whether the entry before it made it in. A quiz renders in a
      tenth of a second, so this costs a catalog of ordinary size about a second
      at startup -- spent before the server listens, or, on reload, while the
      old catalog is still in service. */
-  for (const { entry, index, from, loadQuiz, sourceOf } of listed.slice(0, MAX_ENTRIES)) {
+  for (const { entry, index, from, defaults, loadQuiz, sourceOf } of listed.slice(0, MAX_ENTRIES)) {
     const at = isPlainObject(entry) && typeof entry.id === 'string'
       ? `${from}entry ${index + 1} ("${entry.id}")`
       : `${from}entry ${index + 1}`;
@@ -190,15 +283,18 @@ async function buildPracticeCatalog(definition, loadQuiz, {
     if (entries.has(entry.id)) { skip('id is already used by an earlier entry'); continue; }
     if (typeof entry.file !== 'string' || entry.file === '') { skip('file must be a path'); continue; }
 
-    let category = null;
-    if (entry.category !== undefined && entry.category !== null) {
-      if (typeof entry.category !== 'string' || entry.category.trim() === '' ||
-          entry.category.length > MAX_CATEGORY_LENGTH) {
-        skip(`category must be a non-empty string of at most ${MAX_CATEGORY_LENGTH} characters`);
-        continue;
+    const metadata = {};
+    let refused = null;
+    for (const [name, { read, none }] of Object.entries(METADATA)) {
+      // An explicit null is a way to say "not the default".
+      const value = entry[name] === undefined ? defaults[name] : entry[name];
+      try {
+        metadata[name] = value === undefined || value === null ? none : read(value);
+      } catch (err) {
+        refused ??= `${name} ${err.message}`;
       }
-      category = entry.category.trim();
     }
+    if (refused) { skip(refused); continue; }
 
     let description = null;
     if (entry.description !== undefined && entry.description !== null) {
@@ -225,14 +321,17 @@ async function buildPracticeCatalog(definition, loadQuiz, {
         : `the quiz is invalid\n${locateQuizMessages(source, prepared.errors).join('\n').replace(/^/gm, '    ')}`);
       continue;
     }
-    warnings.push(...prepared.warnings.map((w) => `${at}: ${w}`));
+    const misspelt = ['category', 'lecturer', 'lecture'].flatMap((field) =>
+      [metadata[field] ?? []].flat().map((value) => checkSpelling(field, value)).filter(Boolean));
+    warnings.push(...[...unknownProperties(entry, ENTRY_PROPERTIES), ...misspelt, ...prepared.warnings]
+      .map((w) => `${at}: ${w}`));
 
     // The presenter-token secret is of no use to a game nobody presents, so
     // it is not kept in memory at all.
     const { secret: _secret, ...playable } = prepared.quiz;
     entries.set(entry.id, {
       id: entry.id,
-      category,
+      ...metadata,
       title: typeof playable.title === 'string' && playable.title !== '' ? playable.title : entry.id,
       description,
       questionCount: playable.questions.length,
@@ -251,11 +350,38 @@ async function buildPracticeCatalog(definition, loadQuiz, {
 }
 
 /**
+ * The entries of one catalog, each with what is needed to load it: `source`,
+ * and the catalog's `defaults`. A default that makes no sense is reported once
+ * and left out, rather than taking every quiz of the catalog with it.
+ */
+function entriesOf(definition, source, errors, warnings) {
+  const { from } = source;
+  const prefix = from === '' ? '' : `${from.slice(0, -2)}: `;
+  warnings.push(...unknownProperties(definition, CATALOG_PROPERTIES).map((w) => `${prefix}${w}`));
+
+  const defaults = {};
+  if (definition.defaults !== undefined && !isPlainObject(definition.defaults)) {
+    errors.push(`${prefix}defaults must be a JSON object; ignored.`);
+  } else if (definition.defaults) {
+    warnings.push(...unknownProperties(definition.defaults, DEFAULTABLE).map((w) => `${prefix}defaults: ${w}`));
+    for (const name of DEFAULTABLE) {
+      if (definition.defaults[name] === undefined) continue;
+      try {
+        defaults[name] = METADATA[name].read(definition.defaults[name]);
+      } catch (err) {
+        errors.push(`${prefix}defaults: ${name} ${err.message}; ignored.`);
+      }
+    }
+  }
+  return (definition.quizzes ?? []).map((entry, index) => ({ entry, index, defaults, ...source }));
+}
+
+/**
  * The entries of every catalog named in `include`, each with where it is from.
  * A catalog that cannot be used costs its own quizzes only: it is typically
  * one author's, and the others' must not depend on it.
  */
-function readIncludes(include, loadInclude, errors) {
+function readIncludes(include, loadInclude, errors, warnings) {
   if (include.length > MAX_INCLUDES) {
     errors.push(`only the first ${MAX_INCLUDES} of ${include.length} included catalogs are loaded.`);
   }
@@ -282,9 +408,7 @@ function readIncludes(include, loadInclude, errors) {
         errors.push(`${file}: "${property}" only works in the main catalog; ignored here.`);
       }
     }
-    listed.push(...definition.quizzes.map((entry, index) => (
-      { entry, index, from: `${file}, `, loadQuiz, sourceOf }
-    )));
+    listed.push(...entriesOf(definition, { from: `${file}, `, loadQuiz, sourceOf }, errors, warnings));
   }
   return listed;
 }

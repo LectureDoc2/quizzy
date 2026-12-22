@@ -316,7 +316,7 @@ sequenceDiagram
     participant S as Student (join page)
     participant A as API server
 
-    Note over A: practice catalog loaded at start<br/>and on SIGHUP, each quiz through<br/>the same pipeline as create_room
+    Note over A: practice catalog loaded at start,<br/>on SIGHUP and when it changed, each quiz through<br/>the same pipeline as create_room
     S->>A: GET /api/practice (from practice.html)
     S->>A: start_practice { protocolVersion, quizId }
     A-->>S: joined { practice, resumeToken }

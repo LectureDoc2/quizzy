@@ -52,8 +52,11 @@ The catalog is a JSON file on the server, `quizzes/practice.json` by default
 - `category` — optional; quizzes without one are listed under "Other", last.
   Categories appear in the order of their first quiz in the file.
 - `file` — a plain (unencrypted) quiz JSON file, relative to the catalog and
-  inside its directory; subdirectories are fine.
+  inside its directory, at most 1 MB; subdirectories are fine. A symbolic link
+  must not lead out of the directory either.
 - `description` — optional, shown under the title.
+- `include` — optional; further catalog files, one per directory. See
+  [several authors](#several-authors).
 - `resultsSeconds` — how long each results screen stays up (default 120, at
   most 600). The countdown restarts on reconnection.
 
@@ -63,6 +66,34 @@ can replay a quiz as often as they like, and with a right/wrong verdict after ea
 answer a determined one can work out the multiple-choice answers by trial.
 Changing the catalog on a running server is described in
 [UPDATE.md §3](docs/operations/UPDATE.md#3-changing-the-practice-quizzes).
+
+### Several authors
+
+So that several people can add quizzes without editing the same file, the main
+catalog can include one catalog per directory:
+
+```json
+{
+  "resultsSeconds": 120,
+  "include": ["it_security/catalog.json", "mathematics/catalog.json"]
+}
+```
+
+Each of these is a JSON object with a `quizzes` list as above. Its `file`
+paths are relative to its own directory and stay inside it. It cannot include
+others or set `resultsSeconds`. An `id` must be unique across all of them. The
+main catalog may still list `quizzes` itself; they come first, then the included
+ones in the given order. A catalog that cannot be read only costs its own quizzes.
+
+Check a whole directory, with `practice.json` in it, before publishing it:
+
+```bash
+pnpm validate-practice path/to/directory
+```
+
+It loads everything as the server would, and also reports JSON files that no
+catalog lists. File and directory names may only contain unaccented letters, digits,
+`-`, `_` and `.`; hidden files and everything that is not `.json` are ignored.
 
 ### Usage statistics
 
@@ -100,7 +131,7 @@ packages/
   quiz-core/     @quizzy/core: the quiz logic shared by the server, the pages
                  and the tools (validation, advice, encryption, short answers)
   cli/           @quizzy/cli: the command-line tools for quiz authors
-                 (pnpm validate, pnpm encrypt)
+                 (pnpm validate, pnpm validate-practice, pnpm encrypt)
 quizzes/         the practice catalog and its quizzes
 deploy/caddy/    the Caddyfile and its TLS snippets
 docs/            operations, development, and design notes and decisions
@@ -438,7 +469,7 @@ for access controls and storage.
 | Method | Path | Purpose |
 |--------|------|---------|
 | `GET` | `/api/config` | Endpoint discovery and protocol version. See [Service discovery](#service-discovery). |
-| `GET` | `/api/practice` | The practice catalog: `{ quizzes: [{ id, category, title, description, questionCount }] }`, in catalog order. No answers. |
+| `GET` | `/api/practice` | The practice catalog: `{ quizzes: [{ id, category, title, description, questionCount }], version? }`, in catalog order. No answers. `version` is the git commit the catalog was copied from, if a `.commit` file next to it says so. |
 
 There is deliberately no endpoint that lists rooms or sessions: the application
 has no administrator role, and a room can only be reached by knowing its id.

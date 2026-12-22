@@ -7,7 +7,9 @@ import { ignoreSpacesAroundOf, matchOf } from '@quizzy/core/short-answer.js';
 // Not quiz-pipeline.js: KaTeX and highlight.js never run in this process. See
 // render-sandbox.js.
 import { createRenderSandbox, renderOptionsFromEnv } from './render-sandbox.js';
-import { loadPracticeCatalog, emptyPracticeCatalog, DEFAULT_PRACTICE_CATALOG_PATH } from './practice-catalog.js';
+import {
+  loadPracticeCatalog, emptyPracticeCatalog, practiceCatalogFingerprint, DEFAULT_PRACTICE_CATALOG_PATH
+} from './practice-catalog.js';
 import { openPracticeStats } from './practice-stats.js';
 import { validateName } from './name-validator.js';
 import { getServerAddresses } from './network-addresses.js';
@@ -158,15 +160,19 @@ function limitsFromEnv(env = process.env) {
 
   const limits = {};
   for (const [variable, key] of Object.entries(names)) {
-    if (env[variable] === undefined) continue;
-    const value = Number(env[variable]);
-    if (Number.isFinite(value) && value > 0) {
-      limits[key] = value;
-    } else {
-      console.warn(`Ignoring ${variable}=${JSON.stringify(env[variable])}: expected a positive number.`);
-    }
+    const value = positiveNumberFromEnv(variable, env);
+    if (value !== undefined) limits[key] = value;
   }
   return limits;
+}
+
+/** The variable's value, or undefined -- with a warning if it is set to anything else. */
+function positiveNumberFromEnv(variable, env = process.env) {
+  if (env[variable] === undefined) return undefined;
+  const value = Number(env[variable]);
+  if (Number.isFinite(value) && value > 0) return value;
+  console.warn(`Ignoring ${variable}=${JSON.stringify(env[variable])}: expected a positive number.`);
+  return undefined;
 }
 
 const ROOM_SWEEP_INTERVAL_MS = 5 * 60 * 1000;
@@ -324,11 +330,13 @@ function createQuizServer(options = {}) {
   /**
    * The practice catalog, for the practice page. Public by design -- it lists
    * what anyone may play -- and free of answers: titles, descriptions and
-   * counts only. Not cached, so a reloaded catalog shows up at once.
+   * counts only. Not cached, so a reloaded catalog shows up at once. `version`
+   * is the commit it is from, for a catalog copied from a git repository.
    */
   app.get('/api/practice', (_req, res) => {
     res.set('Cache-Control', 'no-cache');
-    res.json({ quizzes: practiceCatalog.publicList() });
+    const { version } = practiceCatalog;
+    res.json({ quizzes: practiceCatalog.publicList(), ...(version ? { version } : {}) });
   });
 
   function stateForKey(key) {
@@ -1749,8 +1757,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     ? `Quizzes are rendered by the worker service at ${renderSandbox.options.socketPath}.`
     : 'Quizzes are rendered in sandboxed child processes.');
 
+  // What the catalog in service was loaded from; see PRACTICE_CATALOG_WATCH_SECONDS.
+  let loadedFingerprint;
   const readPracticeCatalog = async () => {
-    const { catalog, errors, warnings, missing } = await loadPracticeCatalog(PRACTICE_CATALOG, { prepareQuiz });
+    // Before reading: a change while it is read must count as one.
+    loadedFingerprint = practiceCatalogFingerprint(PRACTICE_CATALOG);
+    const result = await loadPracticeCatalog(PRACTICE_CATALOG, { prepareQuiz });
+    const { catalog, errors, warnings, missing } = result;
     if (missing) {
       console.log(`No practice catalog at ${PRACTICE_CATALOG}; practice mode is off.`);
     } else {
@@ -1758,7 +1771,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
     for (const error of errors) console.error(`  practice catalog: ${error}`);
     for (const warning of warnings) console.warn(`  practice catalog: ${warning}`);
-    return catalog;
+    return result;
   };
 
   /*
@@ -1774,7 +1787,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
   const quizServer = createQuizServer({
     limits: limitsFromEnv(),
-    practiceCatalog: await readPracticeCatalog(),
+    practiceCatalog: (await readPracticeCatalog()).catalog,
     practiceStats: practiceStatsStore?.stats,
     prepareQuiz
   });
@@ -1804,18 +1817,43 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
      the old one stays in service, and a second SIGHUP in the meantime is
      ignored rather than racing the first. */
   let reloading = false;
+  const reloadPracticeCatalog = (accept) => {
+    reloading = true;
+    readPracticeCatalog()
+      .then((result) => {
+        if (accept(result)) quizServer.setPracticeCatalog(result.catalog);
+        else console.error('  practice catalog: keeping the one in service.');
+      })
+      .catch((err) => console.error('reloading the practice catalog failed:', err))
+      .finally(() => { reloading = false; });
+  };
   process.on('SIGHUP', () => {
     if (reloading) {
       console.log('SIGHUP: a reload of the practice catalog is already running.');
       return;
     }
-    reloading = true;
     console.log('SIGHUP: reloading the practice catalog.');
-    readPracticeCatalog()
-      .then((catalog) => quizServer.setPracticeCatalog(catalog))
-      .catch((err) => console.error('reloading the practice catalog failed:', err))
-      .finally(() => { reloading = false; });
+    // The operator asked, so even an empty result is what they get.
+    reloadPracticeCatalog(() => true);
   });
+
+  /*
+   * Where something else keeps the catalog up to date, look every so often
+   * whether it did, so that it needs no right to signal this process. Nobody is
+   * watching then: a catalog that has vanished or cannot be read at all does not
+   * replace one that works.
+   */
+  const watchSeconds = positiveNumberFromEnv('PRACTICE_CATALOG_WATCH_SECONDS');
+  if (watchSeconds) {
+    console.log(`Looking for a new practice catalog every ${watchSeconds} s.`);
+    setInterval(() => {
+      if (reloading || practiceCatalogFingerprint(PRACTICE_CATALOG) === loadedFingerprint) return;
+      console.log('The practice catalog has changed: reloading it.');
+      reloadPracticeCatalog(({ missing, unreadable }) => !missing && !unreadable);
+    // A longer delay than a timer can hold would make it fire all the time.
+    }, Math.min(watchSeconds * 1000, 2 ** 31 - 1)).unref();
+  }
+
   quizServer.listen(PORT, HOST).then(() => {
     console.log(`Quizzy backend listening on ${HOST ? `${HOST}:${PORT}` : `port ${PORT}`}`);
     console.log('Caddy (or another reverse proxy) should be the public entry point.');

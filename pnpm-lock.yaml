@@ -246,6 +246,9 @@ importers:
       '@quizzy/core':
         specifier: workspace:*
         version: link:../quiz-core
+      '@quizzy/server':
+        specifier: workspace:*
+        version: link:../../apps/server
     devDependencies:
       '@lecturedoc2/libcrypto':
         specifier: ^1.1.0

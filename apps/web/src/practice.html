@@ -37,6 +37,22 @@
         <div class="container card">
             <h1 data-i18n="practiceList.heading"></h1>
             <p class="practice__intro" data-i18n="practiceList.intro"></p>
+            <!-- Shown once there is something to choose from; see js/practice-list.js. -->
+            <div id="practice-filter" class="practice-filter" role="search" hidden>
+                <!-- Labelled by js/practice-list.js: the first choice of each
+                     drop-down ("All lectures") says what it is for. -->
+                <input id="practice-search" class="input" type="search" autocomplete="off" />
+                <div class="practice-filter__choices">
+                    <select id="filter-lecture" class="input" hidden></select>
+                    <select id="filter-lecturer" class="input" hidden></select>
+                    <select id="filter-language" class="input" hidden></select>
+                </div>
+                <div class="practice-filter__result">
+                    <p id="practice-matches" role="status"></p>
+                    <button id="practice-reset" class="btn btn--secondary" type="button"
+                        data-i18n="practiceList.reset" hidden></button>
+                </div>
+            </div>
             <div id="practice-list" class="practice__list">
                 <div class="waiting">
                     <div class="spinner"></div>

@@ -153,8 +153,8 @@ describe('Practice mode (server, real sockets)', () => {
     assert.strictEqual(response.status, 200);
     const body = await response.json();
     assert.deepStrictEqual(body.quizzes, [
-      { id: 'two', category: 'Tests', title: 'Two Questions', description: 'Two of them', questionCount: 2 },
-      { id: 'timed', category: null, title: 'Timed', description: null, questionCount: 1 }
+      { id: 'two', category: 'Tests', title: 'Two Questions', description: 'Two of them', lecturer: [], lecture: [], unit: null, keywords: [], language: null, questionCount: 2 },
+      { id: 'timed', category: null, title: 'Timed', description: null, lecturer: [], lecture: [], unit: null, keywords: [], language: null, questionCount: 1 }
     ]);
   });
 

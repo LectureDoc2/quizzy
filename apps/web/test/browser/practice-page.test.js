@@ -131,6 +131,129 @@ describe('Practice (browser, full stack)', () => {
     assert.deepStrictEqual(groups.map((g) => [g.name, g.open]), [['Security', true]]);
   });
 
+  describe('finding a quiz', () => {
+    const DESCRIBED = [
+      { id: 'geo', category: 'Geography', file: 'geo', lecturer: 'Dr. Zoe Adams', lecture: 'Erdkunde', language: 'de',
+        description: 'Übung: Städte', keywords: ['<i>maps</i>'] },
+      { id: 'net', category: 'Security', file: 'net', lecturer: 'Prof. Dr. Ada Young', language: 'en',
+        lecture: ['Networks 2', 'Networks 10'], unit: 'Transport <b>layer</b>', keywords: ['TCP', 'ports'] },
+      { id: 'tor', category: 'Security', file: 'tor', lecturer: ['Prof. Dr. Ada Young', 'Dr. Zoe Adams'],
+        lecture: 'Networks 10', language: 'en' },
+      { id: 'misc', file: 'misc' }
+    ];
+
+    const openList = async (path = 'practice.html', locale) => {
+      const page = await open(path, locale);
+      await page.waitForSelector('.practice-category, .practice-empty');
+      return page;
+    };
+    const state = (page) => page.evaluate(() => ({
+      ids: [...document.querySelectorAll('.practice-card')]
+        .map((card) => new URLSearchParams(card.getAttribute('href').split('?')[1]).get('practice')),
+      open: [...document.querySelectorAll('.practice-category')].map((details) => details.open),
+      matches: document.getElementById('practice-matches').textContent,
+      reset: document.getElementById('practice-reset').checkVisibility(),
+      search: location.search
+    }));
+    const optionsOf = (page, name) => page.evaluate((id) =>
+      [...document.getElementById(id).options].map((option) => option.textContent), `filter-${name}`);
+    const visibleFilters = (page) => page.evaluate(() =>
+      [...document.querySelectorAll('#practice-filter input, #practice-filter select')]
+        .filter((field) => field.checkVisibility()).map((field) => field.id));
+
+    beforeEach(async () => quizServer.setPracticeCatalog(await catalog(DESCRIBED)));
+
+    it('shows what is known about a quiz, as text', async () => {
+      const page = await openList();
+      const cards = await page.evaluate(() => [...document.querySelectorAll('.practice-card')].map((card) => ({
+        course: card.querySelector('.practice-card__course')?.textContent,
+        lecturer: card.querySelector('.practice-card__lecturer')?.textContent,
+        keywords: [...card.querySelectorAll('.practice-card__keywords span')].map((k) => k.textContent),
+        meta: card.querySelector('.practice-card__meta').textContent,
+        lang: card.lang,
+        markup: card.querySelectorAll('i, b').length
+      })));
+      assert.deepStrictEqual(cards[0], {
+        course: 'Erdkunde', lecturer: 'Dr. Zoe Adams', keywords: ['<i>maps</i>'], meta: '1 question · German', lang: 'de', markup: 0
+      });
+      assert.deepStrictEqual(cards[1], {
+        course: 'Networks 2, Networks 10 · Transport <b>layer</b>', lecturer: 'Prof. Dr. Ada Young',
+        keywords: ['TCP', 'ports'], meta: '2 questions · English', lang: 'en', markup: 0
+      });
+      assert.deepStrictEqual(cards[3], { course: undefined, lecturer: undefined, keywords: [], meta: '1 question', lang: '', markup: 0 });
+    });
+
+    it('offers each value once, lecturers by surname and numbers by size', async () => {
+      const page = await openList();
+      assert.deepStrictEqual(await optionsOf(page, 'lecture'), ['All lectures', 'Erdkunde', 'Networks 2', 'Networks 10']);
+      assert.deepStrictEqual(await optionsOf(page, 'lecturer'), ['All lecturers', 'Dr. Zoe Adams', 'Prof. Dr. Ada Young']);
+      assert.deepStrictEqual(await optionsOf(page, 'language'), ['All languages', 'English', 'German']);
+      const german = await openList('practice.html', 'de-DE');
+      assert.deepStrictEqual(await optionsOf(german, 'language'), ['Alle Sprachen', 'Deutsch', 'Englisch']);
+    });
+
+    it('searches titles, descriptions and metadata for every word, ignoring case and accents', async () => {
+      const page = await openList();
+      const found = async (text) => {
+        await page.fill('#practice-search', text);
+        return (await state(page)).ids;
+      };
+      assert.deepStrictEqual(await found('NETWORKS'), ['net', 'tor']);
+      assert.deepStrictEqual(await found('ubung stadte'), ['geo']);
+      assert.deepStrictEqual(await found('young tcp'), ['net']);
+      assert.deepStrictEqual(await found('transport'), ['net']);
+      assert.deepStrictEqual(await found('german'), ['geo']);
+      assert.deepStrictEqual(await found('  '), ['geo', 'net', 'tor', 'misc']);
+      assert.strictEqual((await state(page)).search, '', 'the search text stays out of the address');
+    });
+
+    it('combines the filters, opens what is left, counts it, and shows all again', async () => {
+      const page = await openList();
+      assert.deepStrictEqual(await state(page),
+        { ids: ['geo', 'net', 'tor', 'misc'], open: [false, false, false], matches: '', reset: false, search: '' });
+
+      await page.selectOption('#filter-lecture', 'Networks 10');
+      assert.deepStrictEqual(await state(page), {
+        ids: ['net', 'tor'], open: [true], matches: '2 of 4 quizzes', reset: true, search: '?lecture=Networks+10'
+      });
+      await page.selectOption('#filter-lecturer', 'Dr. Zoe Adams');
+      assert.deepStrictEqual((await state(page)).ids, ['tor']);
+      await page.selectOption('#filter-language', 'de');
+      const nothing = await state(page);
+      assert.deepStrictEqual([nothing.ids, nothing.matches], [[], '0 of 4 quizzes']);
+      assert.match(await page.textContent('.practice-empty'), /No quiz matches/);
+
+      await page.click('#practice-reset');
+      assert.deepStrictEqual(await state(page),
+        { ids: ['geo', 'net', 'tor', 'misc'], open: [false, false, false], matches: '', reset: false, search: '' });
+      assert.strictEqual(await page.evaluate(() => document.activeElement.tagName), 'SUMMARY');
+    });
+
+    it('takes the filters from a link, and has them again after a game', async () => {
+      const page = await openList('practice.html?lecture=networks%2010&lecturer=Nobody&lang=en', 'de-DE');
+      assert.deepStrictEqual((await state(page)).ids, ['net', 'tor'], 'an unknown lecturer is ignored');
+      assert.strictEqual(await page.inputValue('#filter-lecture'), 'Networks 10');
+
+      await page.selectOption('#filter-lecturer', 'Dr. Zoe Adams');
+      assert.strictEqual((await state(page)).search, '?lecture=Networks+10&lecturer=Dr.+Zoe+Adams&lang=en');
+      await page.click('.practice-card');
+      await page.waitForSelector('#answer');
+      await page.goBack();
+      await page.waitForSelector('.practice-card');
+      assert.deepStrictEqual((await state(page)).ids, ['tor']);
+    });
+
+    it('offers only filters with something to choose between', async () => {
+      quizServer.setPracticeCatalog(await catalog(FULL));
+      assert.deepStrictEqual(await visibleFilters(await openList()), ['practice-search']);
+      quizServer.setPracticeCatalog(await catalog(DESCRIBED.slice(1, 3)));
+      assert.deepStrictEqual(await visibleFilters(await openList()),
+        ['practice-search', 'filter-lecture', 'filter-lecturer']);
+      quizServer.setPracticeCatalog(await catalog(DESCRIBED.slice(1, 2)));
+      assert.deepStrictEqual(await visibleFilters(await openList('practice.html?language=en')), []);
+    });
+  });
+
   it('says when there is nothing to practise', async () => {
     quizServer.setPracticeCatalog(await catalog([]));
     const page = await open('practice.html');

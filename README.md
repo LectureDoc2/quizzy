@@ -55,6 +55,11 @@ The catalog is a JSON file on the server, `quizzes/practice.json` by default
   inside its directory, at most 1 MB; subdirectories are fine. A symbolic link
   must not lead out of the directory either.
 - `description` — optional, shown under the title.
+- `lecturer`, `lecture`, `unit`, `keywords`, `language` — optional; see
+  [finding a quiz](#finding-a-quiz).
+- `defaults` — optional; an object with the `category`, `lecturer`, `lecture` or
+  `language` of every quiz in this file that does not state its own (`null` in an
+  entry means: none).
 - `include` — optional; further catalog files, one per directory. See
   [several authors](#several-authors).
 - `resultsSeconds` — how long each results screen stays up (default 120, at
@@ -66,6 +71,36 @@ can replay a quiz as often as they like, and with a right/wrong verdict after ea
 answer a determined one can work out the multiple-choice answers by trial.
 Changing the catalog on a running server is described in
 [UPDATE.md §3](docs/operations/UPDATE.md#3-changing-the-practice-quizzes).
+
+### Finding a quiz
+
+Students search all texts of an entry, and choose from the lectures, lecturers and
+languages that occur. Each list appears once it has two choices.
+
+```json
+{ "id": "java-arrays", "file": "java-arrays-quiz.de.json",
+  "category": "Programming",
+  "lecturer": "Prof. Dr. Jane Doe",
+  "lecture": ["Programmierung 1", "Programmierung 2"],
+  "unit": "Felder (Arrays)",
+  "keywords": ["Java", "Schleifen"],
+  "language": "de" }
+```
+
+| Property | Value |
+|---|---|
+| `lecturer` | Title, forename, surname; at most 100 characters. A list for several, at most 10 |
+| `lecture` | The official name, at most 150 characters. A list if the quiz belongs to several lectures, at most 10 |
+| `unit` | The part of the lecture, at most 150 characters |
+| `keywords` | A list of at most 20, each at most 50 characters |
+| `language` | Two-letter code of the quiz's language, such as `en` or `de` |
+
+An entry with an invalid value is skipped and logged. A misspelt property, and two
+spellings of the same category, lecturer or lecture, are only warned about.
+
+The choices are part of the address, so a course page can link to the quizzes of
+one lecture: `/practice.html?lecture=Programmierung+1`. `lecturer` and `language`
+work the same way. The search text is never put there.
 
 ### Several authors
 
@@ -79,7 +114,7 @@ catalog can include one catalog per directory:
 }
 ```
 
-Each of these is a JSON object with a `quizzes` list as above. Its `file`
+Each of these is a JSON object with a `quizzes` list, and optionally `defaults`, as above. Its `file`
 paths are relative to its own directory and stay inside it. It cannot include
 others or set `resultsSeconds`. An `id` must be unique across all of them. The
 main catalog may still list `quizzes` itself; they come first, then the included
@@ -469,7 +504,7 @@ for access controls and storage.
 | Method | Path | Purpose |
 |--------|------|---------|
 | `GET` | `/api/config` | Endpoint discovery and protocol version. See [Service discovery](#service-discovery). |
-| `GET` | `/api/practice` | The practice catalog: `{ quizzes: [{ id, category, title, description, questionCount }], version? }`, in catalog order. No answers. `version` is the git commit the catalog was copied from, if a `.commit` file next to it says so. |
+| `GET` | `/api/practice` | The practice catalog: `{ quizzes: [{ id, category, title, description, lecturer, lecture, unit, keywords, language, questionCount }], version? }`, in catalog order. No answers. `lecturer`, `lecture` and `keywords` are lists, possibly empty; other missing values are `null`. `version` is the git commit the catalog was copied from, if a `.commit` file next to it says so. |
 
 There is deliberately no endpoint that lists rooms or sessions: the application
 has no administrator role, and a room can only be reached by knowing its id.

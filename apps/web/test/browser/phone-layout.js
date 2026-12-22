@@ -254,8 +254,13 @@ const PRACTICE_QUIZZES = {
 
 const PRACTICE_CATALOG = [
   { id: 'pool', category: 'Distributed Systems and Concurrency Control', file: 'pool',
-    description: 'Worker pools, bounded queues, back-pressure and what happens to a request that waits too long.' },
-  { id: 'tcp', category: 'Distributed Systems and Concurrency Control', file: 'tcp' },
+    description: 'Worker pools, bounded queues, back-pressure and what happens to a request that waits too long.',
+    lecturer: ['Prof. Dr.-Ing. Maximiliane Oberhuber-Leutheusser', 'Dr. Ada Lovelace'],
+    lecture: ['Verteilte Systeme und Nebenläufigkeitskontrolle für Fortgeschrittene', 'Betriebssysteme 2'],
+    unit: 'Threadpools, Warteschlangen und Zeitüberschreitungen', language: 'en',
+    keywords: ['Thread', 'Queue', 'Back-pressure', 'Zeitüberschreitungsbehandlung', 'Timeouts', 'Server'] },
+  { id: 'tcp', category: 'Distributed Systems and Concurrency Control', file: 'tcp', language: 'de',
+    lecturer: 'Dr. Ada Lovelace', lecture: 'Betriebssysteme 2' },
   { id: 'tcp-security', category: 'Security', file: 'tcp' },
   { id: 'tcp-misc', file: 'tcp' }
 ];
@@ -460,6 +465,14 @@ export function definePhoneLayoutTests(engine) {
           await page.click('details.practice-category summary');
           await page.waitForSelector('a[href*="practice=pool"]');
           await check('quiz list, one category open');
+          await page.selectOption('#filter-lecture', { index: 2 });
+          await page.waitForSelector('#practice-reset');
+          await check('quiz list, filtered');
+          await page.fill('#practice-search', 'nothing has this name');
+          await page.waitForSelector('.practice-empty');
+          await check('quiz list, no match');
+          await page.click('#practice-reset');
+          await page.click('details.practice-category summary');
 
           await page.click('a[href*="practice=pool"]');
           await page.waitForSelector('.option');

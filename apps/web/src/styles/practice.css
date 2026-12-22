@@ -37,6 +37,78 @@
     margin: 0 0 var(--quiz-space-lg);
   }
 
+  .practice-filter {
+    margin-bottom: var(--quiz-space-md);
+
+    .input {
+      min-height: 2.75rem; /* a finger-sized target */
+      margin: 0;
+    }
+
+    /* Safari gives its own drop-down a fixed height, too small for a finger,
+       so the page draws it: a box like the search field's, and an arrow. */
+    select {
+      appearance: none;
+      min-width: 0; /* a long lecture name must not widen the column */
+      padding-inline: var(--quiz-space-sm) 1.5rem;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      background-image:
+        linear-gradient(45deg, transparent 50%, currentColor 50%),
+        linear-gradient(-45deg, transparent 50%, currentColor 50%);
+      background-position: right 0.85rem center, right 0.5rem center;
+      background-size: 0.35rem 0.35rem;
+      background-repeat: no-repeat;
+    }
+  }
+
+  /* Lecture names are long: a row of their own, unless there is room. */
+  .practice-filter__choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--quiz-space-xs);
+    margin-top: var(--quiz-space-xs);
+
+    &:not(:has(> :not([hidden]))) {
+      display: none;
+    }
+
+    @media (max-width: 599px) {
+      & > :first-child {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (min-width: 600px) {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+    }
+  }
+
+  .practice-filter__result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--quiz-space-xs) var(--quiz-space-sm);
+    margin-top: var(--quiz-space-sm);
+
+    & > p {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--quiz-text-secondary);
+    }
+
+    & > .btn {
+      min-height: 2.75rem;
+    }
+
+    &:has(> .btn[hidden]) {
+      margin: 0;
+    }
+  }
+
   .practice-category {
     border: 1px solid var(--quiz-border);
     border-radius: var(--quiz-radius);
@@ -94,8 +166,38 @@
   }
 
   .practice-card__description,
+  .practice-card__course,
+  .practice-card__lecturer,
+  .practice-card__keywords,
   .practice-card__meta {
     margin-top: 0.25rem;
+  }
+
+  .practice-card__title,
+  .practice-card__description,
+  .practice-card__course,
+  .practice-card__lecturer,
+  .practice-card__keywords {
+    overflow-wrap: anywhere;
+  }
+
+  .practice-card__course,
+  .practice-card__lecturer {
+    font-size: 0.875rem;
+  }
+
+  .practice-card__keywords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+
+    & > span {
+      padding: 0 0.4rem;
+      border: 1px solid var(--quiz-border);
+      border-radius: var(--quiz-radius);
+      background: var(--quiz-surface);
+    }
   }
 
   .practice-card__meta {

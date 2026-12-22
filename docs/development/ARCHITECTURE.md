@@ -144,6 +144,7 @@ in `dist/app/` and the selected theme directory.
 | `/katex/*`, `/highlight/*` | `apps/web/vendor/`, copied | `dist/app/` | default |
 | `/styles/quiz-tokens.css` | the design tokens (`--quiz-*`) in `packages/ld-quiz/src/quiz-styles.js`, written by `apps/web/build.js` | `dist/app/` | default |
 | `/api/config`, `/api/practice`, `/ws` | `apps/server/src/` | API server, via Caddy | — |
+| `/api/practice/refresh` | `packages/cli/src/practice-sync.js` | the optional practice helper, via Caddy | — |
 
 The component links the KaTeX stylesheet from the Quizzy server. Its relative
 font URLs then resolve against that stylesheet even on a cross-origin deck.
@@ -327,6 +328,12 @@ sequenceDiagram
     S->>A: practice_next (optional: skip the wait)
     A-->>S: question … game_ended { summary }
 ```
+
+The catalog may be kept up to date by a separate process that follows a git repository
+(`packages/cli/src/practice-sync.js`, [DEPLOY.md §11d](../operations/DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional)).
+It puts each version into a directory of its own and then points the link
+`current` at it; the API server looks at that link every
+`PRACTICE_CATALOG_WATCH_SECONDS` and reloads. The two share nothing else.
 
 The design points that are not obvious from the diagram:
 

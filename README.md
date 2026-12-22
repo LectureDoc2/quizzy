@@ -38,8 +38,9 @@ The catalog is a JSON file on the server, `quizzes/practice.json` by default
 {
   "resultsSeconds": 120,
   "quizzes": [
-    { "id": "solar-system", "category": "Astronomy", "file": "demo/solar-system-quiz.en.json",
-      "description": "The planets and the Sun." },
+    { "id": "analysis", "category": "Mathematics",
+      "file": "practice/mathematics/analysis-quiz.de.json",
+      "description": "Funktionen, Differential- und Integralrechnung." },
     { "id": "tor", "category": "IT Security",
       "file": "practice/it_security/tor-quiz.en.json" }
   ]
@@ -61,14 +62,14 @@ that fails is skipped and logged. List only quizzes meant for practice: students
 can replay a quiz as often as they like, and with a right/wrong verdict after each
 answer a determined one can work out the multiple-choice answers by trial.
 Changing the catalog on a running server is described in
-[UPDATE.md §3](UPDATE.md#3-changing-the-practice-quizzes).
+[UPDATE.md §3](docs/operations/UPDATE.md#3-changing-the-practice-quizzes).
 
 ### Usage statistics
 
 Set `PRACTICE_STATS_DIR` to a directory, and the server keeps anonymous daily
 totals of how the practice quizzes are used. They hold no personal data:
 nothing about who played, and no time finer than the day. See
-[deployment notes](DEPLOY.md#13a-data-protection). After each day the server appends one row per quiz or question to two CSV files.
+[deployment notes](docs/operations/DEPLOY.md#13a-data-protection). After each day the server appends one row per quiz or question to two CSV files.
 
 - `practice-games.csv`: `date,quiz,title,started,finished,abandoned,score_0_25,score_25_50,score_50_75,score_75_100`.
   Abandoned games are those whose student left and did not come back in time.
@@ -84,33 +85,54 @@ UTF-8 CSV with comma separators; LibreOffice and Excel open them directly.
 
 ## Project Structure
 
-The pnpm workspace contains [the component](packages/ld-quiz/) and
-[the server and pages](packages/server/). See the [build and URL map](ARCHITECTURE.md#which-files-belong-to-which-part)
+A pnpm workspace. What is deployed lives in `apps/`, what is shared or published
+in `packages/`:
+
+```
+apps/
+  server/        @quizzy/server: the API server (HTTP API and WebSocket)
+  web/           @quizzy/web: the site Caddy serves — pages, scripts and
+                 styles (src/), vendored KaTeX and highlight.js files
+                 (vendor/), themes, demo quizzes, and build.js, which
+                 assembles everything in dist/
+packages/
+  ld-quiz/       @lecturedoc2/quizzy: the <ld-quiz> component, published on npm
+  quiz-core/     @quizzy/core: the quiz logic shared by the server, the pages
+                 and the tools (validation, advice, encryption, short answers)
+  cli/           @quizzy/cli: the command-line tools for quiz authors
+                 (pnpm validate, pnpm encrypt)
+quizzes/         the practice catalog and its quizzes
+deploy/caddy/    the Caddyfile and its TLS snippets
+docs/            operations, development, and design notes and decisions
+scripts/         repository scripts (the coverage gate of `pnpm test`)
+```
+
+See the [build and URL map](docs/development/ARCHITECTURE.md#which-files-belong-to-which-part)
 for how source files become the site in `dist/`.
 
 ## Documentation
 
 | Document | What it covers |
 |---|---|
-| [`/documentation.html`](packages/server/web/documentation.html) | For quiz authors, in plain language: creating a quiz with an AI, the question types, math, code and pictures, checking and encrypting, privacy. Served by every Quizzy server, together with [`/quizzy-system-prompt.md`](packages/server/web/quizzy-system-prompt.md), the instructions lecturers hand to an AI |
-| [`/demo.html`](packages/server/web/demo.html) | A complete quiz for each way of running a live quiz, to try as presenter and as student, and to download |
-| [THEMING.md](THEMING.md) | Selecting, adapting and testing the site design, with DHBW as the example |
-| [DEVELOPMENT.md](DEVELOPMENT.md) | Running and testing Quizzy on your own machine |
-| [DEPLOY.md](DEPLOY.md) | Installing a production server, and the reference of all Caddy and backend settings |
-| [UPDATE.md](UPDATE.md) | Keeping a production server up to date |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | How the parts fit together: which file is served by whom, why there is a build step, service discovery, a round of play, practice games |
-| [SECURITY_ARCHITECTURE.md](SECURITY_ARCHITECTURE.md) | What is protected against whom: trust boundaries, tokens, the render sandbox, deployment hardening, supply chain, known gaps |
+| [`/documentation.html`](apps/web/src/documentation.html) | For quiz authors, in plain language: creating a quiz with an AI, the question types, math, code and pictures, checking and encrypting, privacy. Served by every Quizzy server, together with [`/quizzy-system-prompt.md`](apps/web/src/quizzy-system-prompt.md), the instructions lecturers hand to an AI |
+| [`/demo.html`](apps/web/src/demo.html) | A complete quiz for each way of running a live quiz, to try as presenter and as student, and to download |
+| [THEMING.md](docs/operations/THEMING.md) | Selecting, adapting and testing the site design, with DHBW as the example |
+| [DEVELOPMENT.md](docs/development/DEVELOPMENT.md) | Running and testing Quizzy on your own machine |
+| [DEPLOY.md](docs/operations/DEPLOY.md) | Installing a production server, and the reference of all Caddy and backend settings |
+| [UPDATE.md](docs/operations/UPDATE.md) | Keeping a production server up to date |
+| [ARCHITECTURE.md](docs/development/ARCHITECTURE.md) | How the parts fit together: which file is served by whom, why there is a build step, service discovery, a round of play, practice games |
+| [SECURITY_ARCHITECTURE.md](docs/development/SECURITY_ARCHITECTURE.md) | What is protected against whom: trust boundaries, tokens, the render sandbox, deployment hardening, supply chain, known gaps |
 | [packages/ld-quiz/README.md](packages/ld-quiz/README.md) | Embedding the `<ld-quiz>` component: as an npm package or a hosted script, its attributes, and what it asks of the host page |
-| [QUIZ-MARKDOWN.md](QUIZ-MARKDOWN.md) | Proposed authoring format. Quizzy currently reads JSON. |
-| [PUBLISH.md](PUBLISH.md) | Releasing the npm package |
-| [PRESENTER-TOKEN.md](PRESENTER-TOKEN.md), [PARTICIPANT-REATTACH.md](PARTICIPANT-REATTACH.md), [LECTUREDOC2-BUILD-STEP.md](LECTUREDOC2-BUILD-STEP.md) | Design notes and decision records |
+| [QUIZ-MARKDOWN.md](docs/decisions/QUIZ-MARKDOWN.md) | Proposed authoring format. Quizzy currently reads JSON. |
+| [PUBLISH.md](docs/development/PUBLISH.md) | Releasing the npm package |
+| [PRESENTER-TOKEN.md](docs/decisions/PRESENTER-TOKEN.md), [PARTICIPANT-REATTACH.md](docs/decisions/PARTICIPANT-REATTACH.md), [LECTUREDOC2-BUILD-STEP.md](docs/decisions/LECTUREDOC2-BUILD-STEP.md) | Design notes and decision records |
 
 ## Quick Start
 
 ### 1. Run a Quizzy Server
 
-Locally, follow [DEVELOPMENT.md](DEVELOPMENT.md) §2–§3: install, build, and start
-the backend and Caddy. For a production server, follow [DEPLOY.md](DEPLOY.md).
+Locally, follow [DEVELOPMENT.md](docs/development/DEVELOPMENT.md) §2–§3: install, build, and start
+the backend and Caddy. For a production server, follow [DEPLOY.md](docs/operations/DEPLOY.md).
 
 ### 2. Create a Quiz
 
@@ -155,13 +177,13 @@ component asks of the host page.
 4. Run questions from the control window. Download the CSV when the quiz ends.
 
 Reopen the same unfinished quiz with the same name to resume it. See
-[room lifetimes](packages/server/web/documentation.html#running) before
+[room lifetimes](apps/web/src/documentation.html#running) before
 scheduling a session.
 
 ## Quiz JSON Format
 
 The same quiz runs under every design. Set the interface colors, fonts and
-branding in the [site theme](THEMING.md) or slide deck, outside the quiz JSON.
+branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside the quiz JSON.
 
 ```json
 {
@@ -202,7 +224,7 @@ branding in the [site theme](THEMING.md) or slide deck, outside the quiz JSON.
 
 - `questions`: 1–200 questions. An optional `title` can have up to 500 characters.
 - `secret`: Generate a fresh random string in the authoring tools. It helps
-  prevent students from reconstructing the [presenter token](PRESENTER-TOKEN.md).
+  prevent students from reconstructing the [presenter token](docs/decisions/PRESENTER-TOKEN.md).
   Encrypt the quiz before distributing slides.
 - `text`: Question text, at most 20,000 characters. Rendered as HTML, and
   preprocessed on the server for KaTeX math (`\(...\)`, `\[...\]`, `$...$`,
@@ -380,7 +402,7 @@ Three rules are worth knowing before a lecture rather than during one:
 Code is escaped before anything else looks at it, so a sample containing
 `<script>`, an `onclick=` attribute or a `$` is shown as written — the markup
 safety net and the math renderer both leave code blocks alone. See
-`packages/server/src/code-renderer.js` for the ordering and why it matters.
+`apps/server/src/code-renderer.js` for the ordering and why it matters.
 
 ### Stylesheets for math and code
 
@@ -405,8 +427,8 @@ component only.
 
 Encryption is optional. The presenter’s browser decrypts encrypted quizzes
 locally and sends the plain quiz to the server. Anyone with the plain file
-and presenter name can derive the [presenter token](PRESENTER-TOKEN.md).
-Students join with a room code. See [Security Architecture](SECURITY_ARCHITECTURE.md)
+and presenter name can derive the [presenter token](docs/decisions/PRESENTER-TOKEN.md).
+Students join with a room code. See [Security Architecture](docs/development/SECURITY_ARCHITECTURE.md)
 for access controls and storage.
 
 ## Server API
@@ -447,7 +469,7 @@ compatible `protocolVersion` and five nonempty strings, `ws`, `join`, `control`,
 `katexCss` and `highlightCss`. It resolves these against the server base URL.
 `serverVersion` identifies the release. `maxQuizSize` lets the component check
 the size of the whole `create_room` message before sending it.
-See [backend configuration](DEPLOY.md#13-backend-configuration) for path overrides.
+See [backend configuration](docs/operations/DEPLOY.md#13-backend-configuration) for path overrides.
 
 ### Protocol versioning
 
@@ -467,7 +489,7 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
 
 **Presenter → Server:**
 - `create_room`: Open a room or resume an unfinished one
-  - `presenterToken`: [SHA-256 of the normalized presenter name, a NUL and the serialized quiz](PRESENTER-TOKEN.md#1-what-the-token-is-and-why-it-matters)
+  - `presenterToken`: [SHA-256 of the normalized presenter name, a NUL and the serialized quiz](docs/decisions/PRESENTER-TOKEN.md#1-what-the-token-is-and-why-it-matters)
   - `presenterName`: Optional session label for the export
   - `quiz`: The decrypted quiz object
 - `control_connect`: Attach the control window with both `roomId` and `presenterToken`

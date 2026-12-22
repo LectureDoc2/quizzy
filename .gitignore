@@ -4,7 +4,8 @@ dist/
 server.log
 .DS_Store
 
-# Development TLS certificates
+# Development TLS certificates (DEVELOPMENT.md §4)
+deploy/caddy/certs/
 *.pem
 *.key
 

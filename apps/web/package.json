@@ -1,0 +1,28 @@
+{
+  "name": "@quizzy/web",
+  "version": "1.0.0",
+  "description": "The Quizzy site served by Caddy: the pages, their scripts and styles, the themes and the demo quizzes. `pnpm build` assembles it in dist/ at the repository root.",
+  "type": "module",
+  "private": true,
+  "license": "BSD-3-Clause",
+  "scripts": {
+    "build": "node build.js",
+    "watch": "node build.js --watch",
+    "test": "node --test test/*.test.js",
+    "test:browser": "node --test test/browser/*.test.js",
+    "test:fuzz": "QUIZ_INTENSIVE=1 node --test test/browser/quiz-fuzz.test.js",
+    "check-build": "node --test themes/check-build.js"
+  },
+  "dependencies": {
+    "@lecturedoc2/libcrypto": "^1.1.0",
+    "@lecturedoc2/quizzy": "workspace:*",
+    "@quizzy/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@quizzy/server": "workspace:*",
+    "esbuild": "^0.28.2",
+    "fast-check": "^5.0.1",
+    "playwright": "^1.66.1",
+    "ws": "^8.23.3"
+  }
+}

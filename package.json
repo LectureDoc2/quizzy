@@ -18,6 +18,7 @@
     "test:all": "pnpm test && pnpm test:browser",
     "encrypt": "node packages/cli/src/encrypt-quiz.js",
     "validate": "node packages/cli/src/validate-quiz.js",
+    "validate-practice": "node packages/cli/src/validate-practice.js",
     "clean": "rm -rf dist"
   }
 }

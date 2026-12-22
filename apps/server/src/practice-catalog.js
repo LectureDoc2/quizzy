@@ -1,10 +1,11 @@
-import { readFileSync } from 'fs';
-import { dirname, isAbsolute, relative, resolve } from 'path';
+import { readFileSync, realpathSync, statSync } from 'fs';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { createRenderSandbox } from './render-sandbox.js';
 import { questionExcerpt } from './practice-stats.js';
 import { parseJson, formatJsonError, JsonSyntaxError } from '@quizzy/core/json-location.js';
 import { locateQuizMessages } from '@quizzy/core/quiz-validator.js';
+import { MAX_PRACTICE_FILE_BYTES } from '@quizzy/core/practice-files.js';
 
 /**
  * The quizzes a student may play on their own, without a presenter.
@@ -19,6 +20,9 @@ import { locateQuizMessages } from '@quizzy/core/quiz-validator.js';
  *         "description": "Funktionen, Differential- und Integralrechnung." }
  *     ]
  *   }
+ *
+ * It may also name further catalog files, one per directory, so that several
+ * people can each keep their own (`"include": ["mathematics/catalog.json"]`).
  *
  * Every quiz goes through the same pipeline as an uploaded one, in the same
  * render sandbox (see render-sandbox.js), once, when the catalog is loaded --
@@ -45,6 +49,13 @@ const ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 const MAX_CATEGORY_LENGTH = 100;
 const MAX_DESCRIPTION_LENGTH = 500;
 const MAX_ENTRIES = 500;
+const MAX_INCLUDES = 100;
+
+/**
+ * Written next to the catalog by whatever copied it there from a git
+ * repository: the commit it is from, so that `/api/practice` can say so.
+ */
+const COMMIT_FILE = '.commit';
 
 const isPlainObject = (value) =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -63,10 +74,12 @@ class PracticeCatalog {
    * @param {object} options
    * @param {number} options.resultsMs
    * @param {Map<string, object>} options.entries id -> entry, in file order.
+   * @param {string|null} options.version The commit the catalog is from, if known.
    */
-  constructor({ resultsMs = DEFAULT_RESULTS_SECONDS * 1000, entries = new Map() } = {}) {
+  constructor({ resultsMs = DEFAULT_RESULTS_SECONDS * 1000, entries = new Map(), version = null } = {}) {
     this.resultsMs = resultsMs;
     this.entries = entries;
+    this.version = version;
   }
 
   get size() {
@@ -105,19 +118,27 @@ function emptyPracticeCatalog() {
  * @param {(file: string) => string|undefined} [options.sourceOf] The text of
  *   an entry's file as loaded, so that the reasons a quiz is invalid can name
  *   the lines they are about.
+ * @param {(file: string) => {definition: unknown, loadQuiz: Function, sourceOf: Function}} [options.loadInclude]
+ *   Returns a catalog named in `include`, parsed, with what loads *its* quizzes;
+ *   throws if it cannot.
+ * @param {string|null} [options.version] See PracticeCatalog.
  * @returns {Promise<{catalog: PracticeCatalog, errors: string[], warnings: string[]}>}
  */
 async function buildPracticeCatalog(definition, loadQuiz, {
   prepareQuiz = createRenderSandbox().prepareQuiz,
-  sourceOf = () => undefined
+  sourceOf = () => undefined,
+  loadInclude = () => { throw new Error('this catalog cannot include others'); },
+  version = null
 } = {}) {
   const errors = [];
   const warnings = [];
 
-  if (!isPlainObject(definition) || !Array.isArray(definition.quizzes)) {
+  const isList = (value) => value === undefined || Array.isArray(value);
+  if (!isPlainObject(definition) || !isList(definition.quizzes) || !isList(definition.include) ||
+      (definition.quizzes ?? definition.include) === undefined) {
     return {
       catalog: emptyPracticeCatalog(),
-      errors: ['the catalog must be a JSON object with a "quizzes" array.'],
+      errors: ['the catalog must be a JSON object with a "quizzes" array, an "include" array, or both.'],
       warnings
     };
   }
@@ -135,8 +156,13 @@ async function buildPracticeCatalog(definition, loadQuiz, {
     }
   }
 
-  if (definition.quizzes.length > MAX_ENTRIES) {
-    errors.push(`only the first ${MAX_ENTRIES} of ${definition.quizzes.length} quizzes are loaded.`);
+  /* The catalog's own quizzes first, then each included catalog's, in the
+     order of `include`. */
+  const listed = (definition.quizzes ?? []).map((entry, index) => ({ entry, index, from: '', loadQuiz, sourceOf }));
+  listed.push(...readIncludes(definition.include ?? [], loadInclude, errors));
+
+  if (listed.length > MAX_ENTRIES) {
+    errors.push(`only the first ${MAX_ENTRIES} of ${listed.length} quizzes are loaded.`);
   }
 
   const entries = new Map();
@@ -145,10 +171,10 @@ async function buildPracticeCatalog(definition, loadQuiz, {
      tenth of a second, so this costs a catalog of ordinary size about a second
      at startup -- spent before the server listens, or, on reload, while the
      old catalog is still in service. */
-  for (const [index, entry] of definition.quizzes.slice(0, MAX_ENTRIES).entries()) {
+  for (const { entry, index, from, loadQuiz, sourceOf } of listed.slice(0, MAX_ENTRIES)) {
     const at = isPlainObject(entry) && typeof entry.id === 'string'
-      ? `entry ${index + 1} ("${entry.id}")`
-      : `entry ${index + 1}`;
+      ? `${from}entry ${index + 1} ("${entry.id}")`
+      : `${from}entry ${index + 1}`;
     /* A JSON syntax error carries its excerpt on further lines; the verdict
        belongs on the first one, not after the caret. */
     const skip = (message) => {
@@ -218,10 +244,49 @@ async function buildPracticeCatalog(definition, loadQuiz, {
   }
 
   return {
-    catalog: new PracticeCatalog({ resultsMs: resultsSeconds * 1000, entries }),
+    catalog: new PracticeCatalog({ resultsMs: resultsSeconds * 1000, entries, version }),
     errors,
     warnings
   };
+}
+
+/**
+ * The entries of every catalog named in `include`, each with where it is from.
+ * A catalog that cannot be used costs its own quizzes only: it is typically
+ * one author's, and the others' must not depend on it.
+ */
+function readIncludes(include, loadInclude, errors) {
+  if (include.length > MAX_INCLUDES) {
+    errors.push(`only the first ${MAX_INCLUDES} of ${include.length} included catalogs are loaded.`);
+  }
+  const listed = [];
+  for (const [position, file] of include.slice(0, MAX_INCLUDES).entries()) {
+    if (typeof file !== 'string' || file === '') {
+      errors.push(`include ${position + 1}: must be a path -- skipped.`);
+      continue;
+    }
+    let included;
+    try {
+      included = loadInclude(file);
+    } catch (err) {
+      errors.push(cannotRead(file, err));
+      continue;
+    }
+    const { definition, loadQuiz, sourceOf } = included;
+    if (!isPlainObject(definition) || !Array.isArray(definition.quizzes)) {
+      errors.push(`${file}: must be a JSON object with a "quizzes" array -- skipped.`);
+      continue;
+    }
+    for (const property of ['include', 'resultsSeconds']) {
+      if (definition[property] !== undefined) {
+        errors.push(`${file}: "${property}" only works in the main catalog; ignored here.`);
+      }
+    }
+    listed.push(...definition.quizzes.map((entry, index) => (
+      { entry, index, from: `${file}, `, loadQuiz, sourceOf }
+    )));
+  }
+  return listed;
 }
 
 /**
@@ -236,49 +301,120 @@ function cannotRead(what, err) {
   return `cannot read ${what}: ${err.message}`;
 }
 
+/** Whether `target` is `directory` or below it. Both absolute. */
+function isInside(directory, target) {
+  const path = relative(directory, target);
+  return !path.startsWith('..') && !isAbsolute(path);
+}
+
 /**
- * Load the catalog file at `path`. Quiz files are resolved relative to it and
- * must stay inside its directory.
+ * The text of an ordinary file of at most MAX_PRACTICE_FILE_BYTES. Asking first
+ * matters: reading a pipe would block the process that holds every lecture.
+ */
+function readPracticeFile(path) {
+  const stats = statSync(path);
+  if (!stats.isFile()) throw new Error('not an ordinary file');
+  if (stats.size > MAX_PRACTICE_FILE_BYTES) {
+    throw new Error(`larger than ${MAX_PRACTICE_FILE_BYTES / 1024 / 1024} MB`);
+  }
+  return readFileSync(path, 'utf8');
+}
+
+/**
+ * Reads the JSON files a catalog in `directory` names, and refuses any outside
+ * of it -- by the path as written and, since that says nothing about symbolic
+ * links, by the real path as well.
+ *
+ * @param {string} directory A real path.
+ * @param {(path: string) => void} onRead Told the path of every file asked for.
+ */
+function createReader(directory, onRead) {
+  const sources = new Map();
+  return {
+    read(file) {
+      const target = resolve(directory, file);
+      if (isInside(directory, target)) onRead(target);
+      if (!isInside(directory, target) || !isInside(directory, realpathSync(target))) {
+        throw new Error('the file must be inside the catalog\'s directory');
+      }
+      const text = readPracticeFile(target);
+      const value = parseJson(text);
+      sources.set(file, text);
+      return value;
+    },
+    sourceOf: (file) => sources.get(file)
+  };
+}
+
+/** The commit noted in COMMIT_FILE, or null if there is none, or something else. */
+function readVersion(directory) {
+  try {
+    return /^[0-9a-f]{7,64}(?=\n?$)/.exec(readPracticeFile(join(directory, COMMIT_FILE)))?.[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Load the catalog file at `path`. Quiz files are resolved relative to the
+ * catalog that lists them and must stay inside its directory.
  *
  * A missing catalog is not an error: it is how a deployment says it offers no
  * practice quizzes.
  *
+ * The directory's real path is looked up once, at the start. Where it is a
+ * symbolic link that something else points to a new version now and then, one
+ * load therefore never mixes two versions.
+ *
  * @param {string} [path]
  * @param {object} [options] Passed on to buildPracticeCatalog().
- * @returns {Promise<{catalog: PracticeCatalog, errors: string[], warnings: string[], missing: boolean}>}
+ * @returns {Promise<{catalog: PracticeCatalog, errors: string[], warnings: string[],
+ *   missing: boolean, unreadable: boolean, files: string[]}>} `files`: every file
+ *   the catalog names, itself included, relative to its directory. `unreadable`:
+ *   there is a catalog, but not one that can be used at all.
  */
 async function loadPracticeCatalog(path = DEFAULT_PRACTICE_CATALOG_PATH, options = {}) {
+  const nothing = { catalog: emptyPracticeCatalog(), errors: [], warnings: [], missing: false, unreadable: false, files: [] };
+  let directory;
   let definition;
   try {
-    definition = parseJson(readFileSync(path, 'utf8'));
+    directory = realpathSync(dirname(resolve(path)));
+    definition = parseJson(readPracticeFile(join(directory, basename(path))));
   } catch (err) {
-    if (err.code === 'ENOENT') {
-      return { catalog: emptyPracticeCatalog(), errors: [], warnings: [], missing: true };
-    }
-    return {
-      catalog: emptyPracticeCatalog(),
-      errors: [cannotRead('the catalog', err)],
-      warnings: [],
-      missing: false
-    };
+    if (err.code === 'ENOENT') return { ...nothing, missing: true };
+    return { ...nothing, errors: [cannotRead('the catalog', err)], unreadable: true };
   }
 
-  const directory = dirname(resolve(path));
-  const sources = new Map();
-  const loadQuiz = (file) => {
-    const target = resolve(directory, file);
-    const within = relative(directory, target);
-    if (within.startsWith('..') || isAbsolute(within)) {
-      throw new Error('the file must be inside the catalog\'s directory');
-    }
-    const text = readFileSync(target, 'utf8');
-    const quiz = parseJson(text);
-    sources.set(file, text);
-    return quiz;
+  const files = new Set([basename(path)]);
+  const readerFor = (within) => createReader(within, (target) => files.add(relative(directory, target)));
+  const main = readerFor(directory);
+  const loadInclude = (file) => {
+    const included = main.read(file);
+    // Its quizzes are confined to *its* directory: one author's catalog has no
+    // business in another's.
+    const { read, sourceOf } = readerFor(realpathSync(dirname(resolve(directory, file))));
+    return { definition: included, loadQuiz: read, sourceOf };
   };
 
-  const sourceOf = (file) => sources.get(file);
-  return { ...(await buildPracticeCatalog(definition, loadQuiz, { sourceOf, ...options })), missing: false };
+  const built = await buildPracticeCatalog(definition, main.read, {
+    sourceOf: main.sourceOf, loadInclude, version: readVersion(directory), ...options
+  });
+  return { ...nothing, ...built, files: [...files] };
+}
+
+/**
+ * What tells one state of the catalog at `path` from another without reading
+ * it: which file it really is, when it was written, and its size. Null if there
+ * is none. Changes when a symbolic link on the way there is pointed elsewhere.
+ */
+function practiceCatalogFingerprint(path) {
+  try {
+    const real = realpathSync(path);
+    const { mtimeMs, size } = statSync(real);
+    return `${real} ${mtimeMs} ${size}`;
+  } catch {
+    return null;
+  }
 }
 
 export {
@@ -286,6 +422,7 @@ export {
   buildPracticeCatalog,
   loadPracticeCatalog,
   emptyPracticeCatalog,
+  practiceCatalogFingerprint,
   DEFAULT_PRACTICE_CATALOG_PATH,
   DEFAULT_RESULTS_SECONDS
 };

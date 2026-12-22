@@ -799,6 +799,7 @@ shows how to change them on a running server.
 | `HOST` | every interface | Address the backend binds to; see "bind the backend to loopback only" in §10c |
 | `ALLOWED_ORIGINS` | `*` | Comma-separated origins allowed to read HTTP API responses in browsers. This setting does not restrict WebSocket connections |
 | `PRACTICE_CATALOG` | `quizzes/practice.json` in the checkout | The practice catalog; see [Practice Mode](../../README.md#practice-mode). A missing file turns practice mode off |
+| `PRACTICE_CATALOG_WATCH_SECONDS` | *(unset: off)* | Look this often whether `PRACTICE_CATALOG` is another file than before (rewritten, or a symbolic link on its path leads elsewhere), and reload it if so. A changed quiz file alone does not count. If the new catalog is missing or cannot be read, the old one stays in service |
 | `PRACTICE_STATS_DIR` | *(unset: off)* | Directory for the anonymous practice usage statistics; see [usage statistics](../../README.md#usage-statistics) and §13a. The unit in §11a sets `/var/lib/quizzy` |
 | `ENDED_ROOM_RETENTION_MINUTES` | 15 | How long a finished room is kept once nobody is connected to it any more, so that its results can still be exported |
 | `DETACHED_RETENTION_MINUTES` | 15 | How long a participant whose connection dropped can come back with the same name and score; see 13a |

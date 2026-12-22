@@ -1,12 +1,13 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'fs';
+import { mkdtempSync, mkdirSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import {
   loadPracticeCatalog,
   buildPracticeCatalog,
   emptyPracticeCatalog,
+  practiceCatalogFingerprint,
   DEFAULT_PRACTICE_CATALOG_PATH,
   DEFAULT_RESULTS_SECONDS
 } from '../src/practice-catalog.js';
@@ -124,12 +125,12 @@ describe('Practice catalog', () => {
     assert.strictEqual(errors.length, 1 + 500);
   });
 
-  it('refuses a catalog that is not an object with a "quizzes" array', async () => {
-    for (const definition of [[], { quizzes: {} }, 'null']) {
+  it('refuses a catalog that is not an object with a "quizzes" or an "include" array', async () => {
+    for (const definition of [[], {}, { quizzes: {} }, { quizzes: [], include: 'a.json' }, 'null']) {
       const { catalog, errors } = await load(definition);
       assert.strictEqual(catalog.size, 0);
       assert.deepStrictEqual(errors.map((e) => e.replace(/^.*?: /, '')),
-        ['the catalog must be a JSON object with a "quizzes" array.']);
+        ['the catalog must be a JSON object with a "quizzes" array, an "include" array, or both.']);
     }
   });
 
@@ -144,6 +145,36 @@ describe('Practice catalog', () => {
     assert.ok(errors.every((e) => e.includes('inside the catalog')), errors.join('\n'));
   });
 
+  it('refuses a symbolic link out of the catalog directory, and follows one inside', async () => {
+    const outside = mkdtempSync(join(tmpdir(), 'quizzy-outside-'));
+    try {
+      writeFileSync(join(outside, 'quiz.json'), JSON.stringify(QUIZ));
+      symlinkSync(join(outside, 'quiz.json'), join(dir, 'link-out.json'));
+      symlinkSync(outside, join(dir, 'linked-directory'));
+      symlinkSync(join(dir, 'quiz.json'), join(dir, 'link-in.json'));
+      const { catalog, errors } = await load({
+        quizzes: [
+          { id: 'out', file: 'link-out.json' },
+          { id: 'below', file: 'linked-directory/quiz.json' },
+          { id: 'in', file: 'link-in.json' }
+        ]
+      });
+      assert.deepStrictEqual([...catalog.entries.keys()], ['in']);
+      assert.strictEqual(errors.length, 2);
+      assert.ok(errors.every((e) => e.includes('inside the catalog')), errors.join('\n'));
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses an oversized file and whatever is not a file', async () => {
+    write('huge.json', JSON.stringify({ ...QUIZ, description: 'x'.repeat(1024 * 1024) }));
+    const { catalog, errors } = await load({ quizzes: [{ id: 'huge', file: 'huge.json' }, { id: 'dir', file: 'sub' }] });
+    assert.strictEqual(catalog.size, 0);
+    assert.match(errors[0], /cannot read huge\.json: larger than 1 MB -- skipped\.$/);
+    assert.match(errors[1], /cannot read sub: not an ordinary file -- skipped\.$/);
+  });
+
   it('treats a missing catalog as "practice is off", not as an error', async () => {
     const result = await loadPracticeCatalog(join(dir, 'does-not-exist.json'));
     assert.strictEqual(result.missing, true);
@@ -154,6 +185,7 @@ describe('Practice catalog', () => {
   it('reports an unreadable catalog and offers nothing', async () => {
     const result = await load('{ nope');
     assert.strictEqual(result.missing, false);
+    assert.strictEqual(result.unreadable, true);
     assert.strictEqual(result.catalog.size, 0);
     assert.strictEqual(result.errors.length, 1);
   });
@@ -193,6 +225,120 @@ describe('Practice catalog', () => {
     assert.strictEqual(catalog.get(['q']), undefined);
     assert.strictEqual(catalog.get({ toString: () => 'q' }), undefined);
     assert.strictEqual(emptyPracticeCatalog().get('q'), undefined);
+  });
+
+  describe('with other catalogs included', () => {
+    before(() => {
+      mkdirSync(join(dir, 'math'));
+      mkdirSync(join(dir, 'nets'));
+      write('math/quiz.json', { ...QUIZ, title: 'Math' });
+      write('nets/quiz.json', { ...QUIZ, title: 'Nets' });
+      write('math/catalog.json', { quizzes: [{ id: 'sets', file: 'quiz.json' }, { id: 'own', file: 'quiz.json' }] });
+      write('nets/catalog.json', { quizzes: [{ id: 'tcp', category: 'Networks', file: 'quiz.json' }] });
+    });
+
+    it('lists its own quizzes first, then theirs in the order of "include"', async () => {
+      const { catalog, errors, files } = await load({
+        include: ['nets/catalog.json', 'math/catalog.json'], quizzes: [{ id: 'first', file: 'quiz.json' }]
+      });
+      assert.deepStrictEqual(errors, []);
+      assert.deepStrictEqual(catalog.publicList().map(({ id, title }) => [id, title]),
+        [['first', 'Catalog Quiz'], ['tcp', 'Nets'], ['sets', 'Math'], ['own', 'Math']]);
+      assert.deepStrictEqual(files.sort(), [
+        'math/catalog.json', 'math/quiz.json', 'nets/catalog.json', 'nets/quiz.json', 'practice.json', 'quiz.json'
+      ]);
+    });
+
+    it('needs no quizzes of its own', async () => {
+      const { catalog } = await load({ include: ['nets/catalog.json'] });
+      assert.deepStrictEqual([...catalog.entries.keys()], ['tcp']);
+    });
+
+    it('names the catalog an entry is from, and counts ids across all of them', async () => {
+      const { catalog, errors } = await load({
+        quizzes: [{ id: 'own', file: 'quiz.json' }], include: ['math/catalog.json']
+      });
+      assert.deepStrictEqual([...catalog.entries.keys()], ['own', 'sets']);
+      assert.deepStrictEqual(errors,
+        ['math/catalog.json, entry 2 ("own"): id is already used by an earlier entry -- skipped.']);
+    });
+
+    it('confines the quizzes of an included catalog to its own directory', async () => {
+      write('math/greedy.json', { quizzes: [{ id: 'theirs', file: '../nets/quiz.json' }] });
+      const { catalog, errors } = await load({ include: ['math/greedy.json'] });
+      assert.strictEqual(catalog.size, 0);
+      assert.match(errors[0], /^math\/greedy\.json, entry 1 \("theirs"\): .*inside the catalog/);
+    });
+
+    it('loses only the quizzes of a catalog it cannot use', async () => {
+      write('math/broken.json', '{\n  "quizzes": [,]\n}');
+      write('math/list.json', []);
+      const { catalog, errors, unreadable } = await load({
+        include: ['math/broken.json', 'math/list.json', 'gone.json', '../out.json', 7, 'nets/catalog.json']
+      });
+      assert.deepStrictEqual([...catalog.entries.keys()], ['tcp']);
+      assert.strictEqual(unreadable, false);
+      assert.strictEqual(errors.length, 5);
+      assert.match(errors[0], /^cannot read math\/broken\.json\n    invalid JSON at line 2/);
+      assert.match(errors[1], /^math\/list\.json: must be a JSON object with a "quizzes" array/);
+      assert.match(errors[2], /^cannot read gone\.json: ENOENT/);
+      assert.match(errors[3], /^cannot read \.\.\/out\.json: the file must be inside/);
+      assert.match(errors[4], /^include 5: must be a path/);
+    });
+
+    it('ignores what only the main catalog may set', async () => {
+      write('nets/nested.json', { include: ['catalog.json'], resultsSeconds: 5, quizzes: [{ id: 'n', file: 'quiz.json' }] });
+      const { catalog, errors } = await load({ include: ['nets/nested.json'] });
+      assert.deepStrictEqual([...catalog.entries.keys()], ['n']);
+      assert.strictEqual(catalog.resultsMs, DEFAULT_RESULTS_SECONDS * 1000);
+      assert.deepStrictEqual(errors, ['include', 'resultsSeconds'].map((property) =>
+        `nets/nested.json: "${property}" only works in the main catalog; ignored here.`));
+    });
+
+    it('loads only the first 100 of them, and says so', async () => {
+      const { errors } = await load({ include: Array(101).fill(7) });
+      assert.strictEqual(errors[0], 'only the first 100 of 101 included catalogs are loaded.');
+      assert.strictEqual(errors.length, 1 + 100);
+    });
+
+    it('includes nothing when it was not loaded from a file', async () => {
+      const { errors } = await buildPracticeCatalog({ include: ['a.json'] }, () => QUIZ);
+      assert.deepStrictEqual(errors, ['cannot read a.json: this catalog cannot include others']);
+    });
+  });
+
+  it('knows the commit it was copied from, if one is noted', async () => {
+    const commit = '47a7a5df9e9d492844d6daf7e52f140dc49fa96a';
+    const versionWith = async (note) => {
+      write('.commit', note);
+      return (await load({ quizzes: [] })).catalog.version;
+    };
+    assert.strictEqual((await load({ quizzes: [] })).catalog.version, null);
+    assert.strictEqual(await versionWith(`${commit}\n`), commit);
+    assert.strictEqual(await versionWith(commit), commit);
+    assert.strictEqual(await versionWith('<b>not a commit</b>'), null);
+    rmSync(join(dir, '.commit'));
+  });
+
+  it('has a fingerprint that changes with the file and with where a link leads', () => {
+    for (const release of ['one', 'two']) {
+      mkdirSync(join(dir, release));
+      write(`${release}/practice.json`, { quizzes: [] });
+      utimesSync(join(dir, release, 'practice.json'), 1000, 1000);
+    }
+    symlinkSync('one', join(dir, 'current'));
+    const path = join(dir, 'current', 'practice.json');
+    const first = practiceCatalogFingerprint(path);
+    assert.strictEqual(practiceCatalogFingerprint(path), first);
+
+    symlinkSync('two', join(dir, 'next'));
+    renameSync(join(dir, 'next'), join(dir, 'current'));
+    const second = practiceCatalogFingerprint(path);
+    assert.notStrictEqual(second, first);
+
+    utimesSync(path, 2000, 2000);
+    assert.notStrictEqual(practiceCatalogFingerprint(path), second);
+    assert.strictEqual(practiceCatalogFingerprint(join(dir, 'nowhere.json')), null);
   });
 
   it('ships an example catalog in which every quiz loads', async () => {

@@ -12,7 +12,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -124,6 +124,56 @@ describe('The server process', () => {
       await printed(child, 'stdout', /: 5 quiz\(zes\) available\./, { times: 2 });
 
       // SIGTERM flushes the statistics and exits cleanly.
+      child.kill('SIGTERM');
+      assert.deepStrictEqual(await child.exited, { code: 0, signal: null });
+    } finally {
+      child.kill('SIGKILL');
+    }
+  });
+
+  it('follows a catalog that something else replaces, and keeps it when that breaks', async () => {
+    const release = (name, content) => {
+      mkdirSync(join(dir, name));
+      writeFileSync(join(dir, name, 'quiz.json'), JSON.stringify(QUIZ));
+      if (content) writeFileSync(join(dir, name, 'practice.json'), content);
+      writeFileSync(join(dir, name, '.commit'), `${name}\n`);
+      symlinkSync(name, join(dir, 'next'));
+      renameSync(join(dir, 'next'), join(dir, 'current'));
+    };
+    const catalogOf = (...ids) => JSON.stringify({ quizzes: ids.map((id) => ({ id, file: 'quiz.json' })) });
+    release('aaaaaaa', catalogOf('one'));
+
+    const port = await freePort();
+    const child = start({
+      PORT: String(port),
+      HOST: host,
+      PRACTICE_CATALOG: join(dir, 'current', 'practice.json'),
+      PRACTICE_CATALOG_WATCH_SECONDS: '0.05'
+    });
+    const served = async () => {
+      const { version, quizzes } = await (await fetch(`${originFor('http', host, port)}/api/practice`)).json();
+      return [version, ...quizzes.map(({ id }) => id)];
+    };
+    try {
+      await printed(child, 'stdout', /backend: bound to this host only/);
+      assert.match(child.output.stdout, /^Looking for a new practice catalog every 0\.05 s\.$/m);
+      assert.deepStrictEqual(await served(), ['aaaaaaa', 'one']);
+
+      release('bbbbbbb', catalogOf('one', 'two'));
+      await printed(child, 'stdout', /: 2 quiz\(zes\) available\./);
+      // The line is logged just before the swap.
+      for (let tries = 0; tries < 100 && (await served())[0] === 'aaaaaaa'; tries++);
+      assert.deepStrictEqual(await served(), ['bbbbbbb', 'one', 'two']);
+
+      release('ccccccc', '{ not json');
+      await printed(child, 'stderr', /keeping the one in service/);
+      release('ddddddd', null);
+      await printed(child, 'stderr', /keeping the one in service/, { times: 2 });
+      assert.deepStrictEqual(await served(), ['bbbbbbb', 'one', 'two']);
+
+      // Each change was looked at once, not on every tick since.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      assert.strictEqual(child.output.stdout.match(/has changed: reloading it/g).length, 3);
       child.kill('SIGTERM');
       assert.deepStrictEqual(await child.exited, { code: 0, signal: null });
     } finally {

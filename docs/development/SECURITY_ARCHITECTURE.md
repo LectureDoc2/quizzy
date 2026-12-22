@@ -155,6 +155,11 @@ it in memory for the room's lifetime. Practice catalog entries drop their
   `name-validator.js`). A name longer than 1,200 UTF-16 code units is refused
   before it is normalized.
 - Every handler sits inside a catch-all that logs and answers "Invalid message".
+- **The practice catalog** may be written by several people, so its files count as
+  input too. Each must be an ordinary file of at most 1 MB inside the directory of
+  the catalog that lists it, by its real path, so a symbolic link cannot lead out.
+  Every quiz takes the path of an uploaded one, through validation and the render
+  sandbox. A broken quiz or included catalog is skipped and logged.
 
 **The rendering pipeline** (`quiz-pipeline.js`, run only in the render worker,
 §6) turns markup into HTML in an order that matters. Code blocks are highlighted

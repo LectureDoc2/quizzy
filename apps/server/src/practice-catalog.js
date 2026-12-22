@@ -16,7 +16,7 @@ import { MAX_PRACTICE_FILE_BYTES } from '@quizzy/core/practice-files.js';
  *     "resultsSeconds": 120,
  *     "quizzes": [
  *       { "id": "analysis", "category": "Mathematics",
- *         "file": "practice/mathematics/analysis-quiz.de.json",
+ *         "file": "mathematics/analysis-quiz.de.json",
  *         "description": "Funktionen, Differential- und Integralrechnung." }
  *     ]
  *   }

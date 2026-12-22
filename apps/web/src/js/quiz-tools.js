@@ -73,7 +73,7 @@ function notAsAQuizFileWrites(...mistakes) {
     mistakes.map((mistake) => `  - ${mistake}`).join(',\n') + '.';
 }
 
-/** `analysis-quiz.de.json` -> `analysis-quiz.de.encrypted.txt`, as in quizzes/. */
+/** `analysis-quiz.de.json` -> `analysis-quiz.de.encrypted.txt`. */
 function encryptedName(fileName) {
   return fileName.replace(/\.json$/i, '') + '.encrypted.txt';
 }

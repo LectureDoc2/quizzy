@@ -947,7 +947,7 @@ shows how to change them on a running server.
 | `PORT` | `3000` | Port the backend listens on; must match `BACKEND_PORT` (§10c) |
 | `HOST` | every interface | Address the backend binds to; see "bind the backend to loopback only" in §10c |
 | `ALLOWED_ORIGINS` | `*` | Comma-separated origins allowed to read HTTP API responses in browsers. This setting does not restrict WebSocket connections |
-| `PRACTICE_CATALOG` | `quizzes/practice.json` in the checkout | The practice catalog; see [Practice Mode](../../README.md#practice-mode). A missing file turns practice mode off |
+| `PRACTICE_CATALOG` | `quizzes/practice.json` in the checkout, which does not exist by default | The practice catalog; see [Practice Mode](../../README.md#practice-mode) and §11d. A missing file turns practice mode off |
 | `PRACTICE_CATALOG_WATCH_SECONDS` | *(unset: off)* | Look this often whether `PRACTICE_CATALOG` is another file than before (rewritten, or a symbolic link on its path leads elsewhere), and reload it if so. A changed quiz file alone does not count. If the new catalog is missing or cannot be read, the old one stays in service. Set it for §11d |
 | `PRACTICE_STATS_DIR` | *(unset: off)* | Directory for the anonymous practice usage statistics; see [usage statistics](../../README.md#usage-statistics) and §13a. The unit in §11a sets `/var/lib/quizzy` |
 | `ENDED_ROOM_RETENTION_MINUTES` | 15 | How long a finished room is kept once nobody is connected to it any more, so that its results can still be exported |
@@ -1088,7 +1088,7 @@ deployment.
 ## 14. Troubleshooting quick reference
 
 Problems that only appear when updating an existing server (`git pull`, file
-ownership) are covered in [UPDATE.md §7](UPDATE.md#7-troubleshooting).
+ownership) are covered in [UPDATE.md §8](UPDATE.md#8-troubleshooting).
 
 | symptom | cause | fix |
 |---|---|---|

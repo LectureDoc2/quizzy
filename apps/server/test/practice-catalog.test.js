@@ -8,7 +8,6 @@ import {
   buildPracticeCatalog,
   emptyPracticeCatalog,
   practiceCatalogFingerprint,
-  DEFAULT_PRACTICE_CATALOG_PATH,
   DEFAULT_RESULTS_SECONDS
 } from '../src/practice-catalog.js';
 
@@ -439,12 +438,5 @@ describe('Practice catalog', () => {
     utimesSync(path, 2000, 2000);
     assert.notStrictEqual(practiceCatalogFingerprint(path), second);
     assert.strictEqual(practiceCatalogFingerprint(join(dir, 'nowhere.json')), null);
-  });
-
-  it('ships an example catalog in which every quiz loads', async () => {
-    const { catalog, errors, missing } = await loadPracticeCatalog(DEFAULT_PRACTICE_CATALOG_PATH);
-    assert.strictEqual(missing, false);
-    assert.deepStrictEqual(errors, []);
-    assert.ok(catalog.size > 0);
   });
 });

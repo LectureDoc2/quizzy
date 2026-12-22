@@ -5,7 +5,6 @@ import { join } from 'path';
 import { fileURLToPath } from 'url';
 import { parseJson, locateJsonError, locateJsonPath, formatJsonError, JsonSyntaxError } from '../src/json-location.js';
 
-const QUIZZES = fileURLToPath(new URL('../../../quizzes/', import.meta.url));
 const DEMO_QUIZZES = fileURLToPath(new URL('../../../apps/web/demo-quizzes/', import.meta.url));
 
 /** The JsonSyntaxError that parseJson throws for `text`. */
@@ -134,15 +133,15 @@ describe('formatJsonError', () => {
 });
 
 describe('locateJsonError agrees with JSON.parse', () => {
-  const quizFiles = [QUIZZES, DEMO_QUIZZES].flatMap((directory) => readdirSync(directory, { recursive: true })
+  const quizFiles = readdirSync(DEMO_QUIZZES, { recursive: true })
     .filter((file) => file.endsWith('.json'))
-    .map((file) => join(directory, file)));
+    .map((file) => join(DEMO_QUIZZES, file));
 
   const parses = (text) => {
     try { JSON.parse(text); return true; } catch { return false; }
   };
 
-  it('on every quiz shipped in quizzes/ and apps/web/demo-quizzes/', () => {
+  it('on every quiz shipped in apps/web/demo-quizzes/', () => {
     assert.ok(quizFiles.length > 5, `only ${quizFiles.length} quiz files found`);
     for (const file of quizFiles) {
       const text = readFileSync(file, 'utf8');

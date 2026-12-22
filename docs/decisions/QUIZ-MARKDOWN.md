@@ -562,7 +562,8 @@ the JSON file:
   rest of the code would then be read as Markdown.
 - A fenced block inside `text` becomes a fenced block on lines of its own.
 
-**Acceptance test.** For each quiz under [quizzes/](../../quizzes/) that the
+**Acceptance test.** For each quiz in
+[quizzy-practice](https://github.com/LectureDoc2/quizzy-practice) that the
 draft can represent, convert it, compile it and validate the JSON. Compare
 the rendered questions and options after `prepareQuiz`. Allow only paragraph
 wrappers around multi-block text, whitespace between blocks and equivalent

@@ -16,6 +16,7 @@ steps below say which of them restart something:
 | §5 System packages, Node.js and Caddy | when Node.js or a library it uses changed: **yes** |
 | §5a Automatic security updates (every morning, 6:00–7:00) | on mornings when Node.js or a library it uses changed: **yes** |
 | §6 Once: the reorganized repository | **yes** — restarts the backend |
+| §7 Once: the practice quizzes moved | **yes** — restarts the backend |
 
 ---
 
@@ -33,7 +34,6 @@ sudo git diff --stat HEAD @{u}          # the files they change
 For a limited change, pull once in `/srv/quizzy` with `sudo git pull`
 and apply each relevant step.
 
-- **Practice catalog or files it lists** — [reload the catalog](#3-changing-the-practice-quizzes).
 - **Demo files** in `apps/web/demo-quizzes/` — run `sudo pnpm build`. Caddy serves
   copies from `dist/app/demo-quizzes/`. If the catalog also lists a changed
   demo, reload it too.
@@ -44,6 +44,8 @@ and apply each relevant step.
 For a full application update, use the commands below. Then follow §2
 whenever the pull changed `deploy/caddy/`; `git diff --stat` above shows it.
 If the pull reorganizes the repository, do [§6](#6-once-the-reorganized-repository) first.
+If it removes `quizzes/practice.json`, do [§7](#7-once-the-practice-quizzes-moved) before you
+restart the backend.
 
 ```bash
 cd /srv/quizzy
@@ -150,9 +152,9 @@ To change an existing server over to such a repository, install the current Cadd
 ([§2](#2-when-the-caddyfile-or-a-tls-snippet-changed)), which has the address for the webhook,
 and follow DEPLOY.md §11d.
 
-**If they come from a catalog on this server:** after pulling changes or editing a local [practice catalog](../../README.md#practice-mode),
-reload the backend. It rereads the catalog and its quiz files without
-interrupting active games.
+**If they come from a catalog on this server:** after editing the
+[practice catalog](../../README.md#practice-mode) or one of its quizzes, reload the
+backend. It rereads the catalog and its quiz files without interrupting active games.
 
 ```bash
 sudo systemctl reload quizzy-backend
@@ -161,10 +163,8 @@ sudo journalctl -u quizzy-backend -n 20 --no-pager   # "Practice catalog …: N 
 
 Check the log for skipped entries. Active games keep their original quiz.
 
-Change the catalog in the repository and pull it, rather than editing it in
-`/srv/quizzy`: a local edit there can make the next `git pull` fail. To keep a
-catalog that exists only on this server, put it outside the checkout, together
-with the quiz files it lists, and point `PRACTICE_CATALOG` at it (§4). Do not put it
+Keep such a catalog outside the checkout in `/srv/quizzy`, together with the quiz
+files it lists, and point `PRACTICE_CATALOG` at it (§4). Do not put it
 under `/home`: the backend unit's `ProtectHome=true` hides that from the backend.
 
 ---
@@ -406,7 +406,26 @@ the TLS snippets in `caddy/` moved to `deploy/caddy/tls/`, and the backend to
 
 ---
 
-## 7. Troubleshooting
+## 7. Once: the practice quizzes moved
+
+The practice quizzes are no longer part of this repository but of
+[quizzy-practice](https://github.com/LectureDoc2/quizzy-practice). The pull that brings this
+change removes `quizzes/practice.json`. The running backend still has the quizzes in
+memory; **after a restart, the practice page would be empty.** So, after `sudo git pull`
+and before restarting the backend:
+
+1. Install the current Caddyfile ([§2](#2-when-the-caddyfile-or-a-tls-snippet-changed)).
+2. Set up the helper that follows the new repository:
+   [DEPLOY.md §11d](DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional). It ends with
+   the restart of the backend.
+3. Check that `/practice.html` lists the quizzes.
+
+If `PRACTICE_CATALOG` already names a catalog of your own, there is nothing to do.
+Links to practice quizzes and the usage totals are not affected; the quizzes kept their ids.
+
+---
+
+## 8. Troubleshooting
 
 Errors from `pnpm install` or `pnpm build` (`ERR_PNPM_…`) are covered in
 [DEPLOY.md §14](DEPLOY.md#14-troubleshooting-quick-reference).
@@ -414,7 +433,7 @@ Errors from `pnpm install` or `pnpm build` (`ERR_PNPM_…`) are covered in
 | symptom | cause | fix |
 |---|---|---|
 | `git pull` → `cannot open '.git/FETCH_HEAD': Permission denied` | The pull ran without `sudo` | Pull with `sudo`: the tree belongs to root |
-| `git pull` → `Your local changes … would be overwritten` | A file was edited inside `/srv/quizzy`, e.g. `pnpm-workspace.yaml` by pnpm or the practice catalog by hand | `sudo git status` shows which. Discard with `sudo git checkout <file>`; keep a server-only catalog outside the checkout (§3) |
+| `git pull` → `Your local changes … would be overwritten` | A file was edited inside `/srv/quizzy`, e.g. `pnpm-workspace.yaml` by pnpm | `sudo git status` shows which. Discard with `sudo git checkout <file>` |
 | Every new quiz is refused with "could not be prepared for display" | The render worker fails | [DEPLOY.md §14](DEPLOY.md#14-troubleshooting-quick-reference) |
 | `systemctl reload caddy` fails | Caddy rejected the new configuration and kept the old one | `sudo journalctl -u caddy -n 20`; validate as in §2 |
 | The backend restarted with nobody restarting it, between 6:00 and 7:00 or during an `apt upgrade` | `needrestart` restarted it after an upgrade replaced Node.js or a library it uses (§5) | Expected. `/var/log/unattended-upgrades/` says what was installed. Run §5 when no lecture is running; if lectures start that early, move the automatic run (§5a) |

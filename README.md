@@ -31,18 +31,20 @@ is needed. Each question closes on submission or timeout. Students can skip
 the results countdown. The quiz ends with their score. Set
 `"showCorrectAnswers": true` to include solutions after each question.
 
-The catalog is a JSON file on the server, `quizzes/practice.json` by default
-(set `PRACTICE_CATALOG` to use another):
+The catalog is a JSON file on the server; `PRACTICE_CATALOG` says where
+(default: `quizzes/practice.json` in the checkout, which Quizzy does not come with).
+Without one, practice mode is off. The quizzes of our own server are in
+[quizzy-practice](https://github.com/LectureDoc2/quizzy-practice).
 
 ```json
 {
   "resultsSeconds": 120,
   "quizzes": [
     { "id": "analysis", "category": "Mathematics",
-      "file": "practice/mathematics/analysis-quiz.de.json",
+      "file": "mathematics/analysis-quiz.de.json",
       "description": "Funktionen, Differential- und Integralrechnung." },
     { "id": "tor", "category": "IT Security",
-      "file": "practice/it_security/tor-quiz.en.json" }
+      "file": "it_security/tor-quiz.en.json" }
   ]
 }
 ```
@@ -173,7 +175,6 @@ packages/
                  (pnpm validate, pnpm validate-practice, pnpm encrypt),
                  and the helper that follows a practice repository
                  (pnpm practice-sync)
-quizzes/         the practice catalog and its quizzes
 deploy/caddy/    the Caddyfile and its TLS snippets
 docs/            operations, development, and design notes and decisions
 scripts/         repository scripts (the coverage gate of `pnpm test`)

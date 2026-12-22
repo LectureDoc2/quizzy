@@ -6,6 +6,9 @@
 #   CADDY_HOST      Site address, e.g. localhost, 192.168.178.161, quiz.example.com
 #   BACKEND_HOST    Host of the Node backend (default: localhost)
 #   BACKEND_PORT    Port of the Node backend (default: 3000)
+#   PRACTICE_SYNC_UPSTREAM  Where the helper that fetches practice quizzes
+#                   listens (default: unix//run/quizzy-practice-sync.sock).
+#                   See DEPLOY.md §11d.
 #   TLS_CONFIG      Path to a TLS snippet file (default: tls/tls-auto.txt)
 #   CADDY_ADMIN     Address of Caddy's admin API (default: localhost:2019).
 #                   Production sets unix//run/caddy/admin.sock; see DEPLOY.md §10c.
@@ -44,6 +47,18 @@
 	# WebSocket endpoint -> Node backend
 	handle /ws {
 		reverse_proxy {$BACKEND_HOST:localhost}:{$BACKEND_PORT:3000}
+	}
+
+	# "Look for new practice quizzes now" -> the helper that fetches them, a
+	# process of its own (docs/operations/DEPLOY.md, section 11d). Without it,
+	# this address answers 502 and nothing else changes. Nobody needs to log in:
+	# the request carries nothing, and the helper acts at most once a minute.
+	# The limit is for the body, which a GitHub webhook sends and nobody reads.
+	handle /api/practice/refresh {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy {$PRACTICE_SYNC_UPSTREAM:unix//run/quizzy-practice-sync.sock}
 	}
 
 	# API endpoint -> Node backend

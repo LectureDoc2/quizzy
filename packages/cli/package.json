@@ -8,6 +8,7 @@
   "bin": {
     "quizzy-validate": "src/validate-quiz.js",
     "quizzy-validate-practice": "src/validate-practice.js",
+    "quizzy-practice-sync": "src/practice-sync.js",
     "quizzy-encrypt": "src/encrypt-quiz.js"
   },
   "scripts": {

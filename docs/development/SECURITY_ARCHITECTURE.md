@@ -43,13 +43,18 @@ flowchart LR
         api["API server<br/>rooms · scoring"]
         worker["Render worker<br/>KaTeX · highlight.js<br/>one process per quiz"]
         admin["Caddy admin API<br/>/run/caddy/admin.sock"]
+        sync["Practice helper (optional)<br/>git, outgoing HTTPS"]
     end
+    repo["Practice repository<br/>(GitHub)"]
 
     deck -->|"WSS /ws · GET /api/*"| caddy
     pages -->|"WSS /ws · static files"| caddy
     caddy -->|"loopback only"| api
     api -->|"quiz JSON → strings"| worker
     caddy --- admin
+    caddy -->|"look now (socket)"| sync
+    repo -->|"quiz files"| sync
+    sync -->|"files, read-only"| api
 ```
 
 | Boundary | What crosses it | Treated as |
@@ -58,6 +63,8 @@ flowchart LR
 | Caddy → API server | Proxied `/api/*` and `/ws`, plus `X-Forwarded-For` | The header is believed only from loopback (§8) |
 | Client → API server (messages) | Every WebSocket message, **including whole quizzes** | Untrusted, always. See below |
 | API server → render worker | One quiz; back come rendered strings | The worker's reply is untrusted (§6) |
+| Practice repository → helper → API server | Catalogs and quizzes several people write | Untrusted: checked by the helper, then again like any uploaded quiz (§9a) |
+| Anyone → helper, through Caddy | "Look for new quizzes now" | Its content is ignored; acted on at most once a minute (§9a) |
 | Quizzy server → browsers | Rendered quiz HTML | Author markup, scrubbed but not escaped (§5, §7) |
 | Anything on the host → Caddy admin | A complete new Caddy configuration | Only `caddy` and root may connect (§9) |
 
@@ -262,8 +269,8 @@ start.
   WebSocket upgrade does not check `Origin`. The planned cookie changes this:
   PRESENTER-TOKEN.md §4 makes an `Origin` check part of that change.
 - **CORS:** static files are `Access-Control-Allow-Origin: *`, because decks on
-  other origins load the component and stylesheets. The API is GET-only and
-  restricted by `ALLOWED_ORIGINS`.
+  other origins load the component and stylesheets. The backend's API is GET-only
+  and restricted by `ALLOWED_ORIGINS`.
 - **Rendering** runs in a worker. Browsers load stylesheets and fonts for
   math and code. The component bundle includes libcrypto and qrcode-generator.
 - **Not covered:** on a deck, the component renders inside the deck's origin,
@@ -335,6 +342,35 @@ setup therefore limits what a compromised API server can do:
 
 `systemd-analyze security` scores each unit; DEPLOY.md §12 lists the checks that
 confirm the layout on a live host.
+
+### 9a. Practice quizzes from a repository
+
+Optionally, the practice quizzes follow a public git repository that several people
+write to ([DEPLOY.md §11d](../operations/DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional)).
+The design assumes that one of their accounts may be taken over.
+
+- **A process of its own fetches them.** The API server gets neither the network nor a
+  writable directory for this; it only reads the result. The helper runs as another user,
+  cannot reach services on this host, and holds no lecture: whatever happens to it, the
+  lectures go on.
+- **No credentials anywhere.** The repository is public, the helper refuses an address
+  with a password in it, and the check of pull requests needs no secret.
+- **Nothing is checked out.** git downloads one commit into a bare, temporary repository,
+  so links, submodules and hooks in it never take effect. The helper writes the
+  `.json` files itself, as ordinary files, after checking names, kinds, number and
+  sizes ([practice-files.js](../../packages/quiz-core/src/practice-files.js)). One bad file
+  refuses the version; the one in use stays.
+- **The check on GitHub is a service to authors, not a protection.** Whoever can change
+  the workflow can make it pass. The server repeats every check: files by the helper,
+  confinement, validation and the render sandbox by the API server (§5, §6).
+- **The refresh address needs no password** because there is nothing to gain. The body
+  is discarded, the answer is always the same, and the helper decides by asking the
+  repository. A flood leads to one `git ls-remote` a minute. Caddy reaches the helper
+  through a socket only Caddy may open.
+- **What remains is content.** An author, or whoever has their account, can publish a wrong
+  or offensive quiz, or a link in one, under the name of the institution. The history of
+  the repository says which account did; reverting the commit removes it, and
+  `PRACTICE_REPO_REF` freezes a good version.
 
 ---
 

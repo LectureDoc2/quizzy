@@ -131,7 +131,26 @@ or two Caddy needs to start.
 
 ## 3. Changing the practice quizzes
 
-After pulling changes or editing a local [practice catalog](../../README.md#practice-mode),
+**If the quizzes come from a repository of their own**
+([DEPLOY.md §11d](DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional)), there is
+nothing to do here: a change merged there appears within ten minutes, or at once with the
+webhook. To see which version is served, and why one was refused:
+
+```bash
+curl -s https://<HOST>/api/practice | grep -o '"version":"[^"]*"'
+sudo journalctl -u quizzy-practice-sync -u quizzy-backend -n 40 --no-pager
+```
+
+To take a change back, revert it in the repository. To stop following it for a while, set
+`PRACTICE_REPO_REF` to the id of a commit (`sudo systemctl edit --full quizzy-practice-sync`,
+then restart that unit; no lecture is affected). After updating Quizzy itself, restart the
+helper too: `sudo systemctl restart quizzy-practice-sync`.
+
+To change an existing server over to such a repository, install the current Caddyfile
+([§2](#2-when-the-caddyfile-or-a-tls-snippet-changed)), which has the address for the webhook,
+and follow DEPLOY.md §11d.
+
+**If they come from a catalog on this server:** after pulling changes or editing a local [practice catalog](../../README.md#practice-mode),
 reload the backend. It rereads the catalog and its quiz files without
 interrupting active games.
 

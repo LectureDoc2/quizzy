@@ -130,6 +130,10 @@ It loads everything as the server would, and also reports JSON files that no
 catalog lists. File and directory names may only contain unaccented letters, digits,
 `-`, `_` and `.`; hidden files and everything that is not `.json` are ignored.
 
+Such a directory can be a git repository of its own that authors change through pull
+requests. A helper then keeps the server up to date; see
+[DEPLOY.md §11d](docs/operations/DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional).
+
 ### Usage statistics
 
 Set `PRACTICE_STATS_DIR` to a directory, and the server keeps anonymous daily
@@ -166,7 +170,9 @@ packages/
   quiz-core/     @quizzy/core: the quiz logic shared by the server, the pages
                  and the tools (validation, advice, encryption, short answers)
   cli/           @quizzy/cli: the command-line tools for quiz authors
-                 (pnpm validate, pnpm validate-practice, pnpm encrypt)
+                 (pnpm validate, pnpm validate-practice, pnpm encrypt),
+                 and the helper that follows a practice repository
+                 (pnpm practice-sync)
 quizzes/         the practice catalog and its quizzes
 deploy/caddy/    the Caddyfile and its TLS snippets
 docs/            operations, development, and design notes and decisions
@@ -504,6 +510,7 @@ for access controls and storage.
 | Method | Path | Purpose |
 |--------|------|---------|
 | `GET` | `/api/config` | Endpoint discovery and protocol version. See [Service discovery](#service-discovery). |
+| `POST` | `/api/practice/refresh` | Asks the [helper](docs/operations/DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional), if there is one, to look for new practice quizzes. Answers `202`; the body is ignored. |
 | `GET` | `/api/practice` | The practice catalog: `{ quizzes: [{ id, category, title, description, lecturer, lecture, unit, keywords, language, questionCount }], version? }`, in catalog order. No answers. `lecturer`, `lecture` and `keywords` are lists, possibly empty; other missing values are `null`. `version` is the git commit the catalog was copied from, if a `.commit` file next to it says so. |
 
 There is deliberately no endpoint that lists rooms or sessions: the application

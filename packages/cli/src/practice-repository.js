@@ -13,7 +13,7 @@
  *
  * The link is replaced in one step, so a reader sees one version or the other.
  */
-import { loadPracticeCatalog } from '@quizzy/server/practice-catalog.js';
+import { check } from './practice-check.js';
 import { execFile } from 'node:child_process';
 import {
   chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, renameSync, rmSync, statSync, symlinkSync,
@@ -165,10 +165,8 @@ export function createPracticeRepository({ repository, ref = 'main', directory, 
         writeFileSync(join(release, path), content);
       }
       // A restart reads current from disk. Validate before moving that link.
-      const { catalog, errors } = await loadPracticeCatalog(join(release, CATALOG));
-      if (errors.length || !catalog.size) {
-        throw new Error(`commit ${commit}: ${errors[0] ?? 'empty practice catalog'}`);
-      }
+      const { errors } = await check(release);
+      if (errors.length) throw new Error(`commit ${commit}: ${errors[0]}`);
       writeFileSync(join(release, '.commit'), `${commit}\n`);
       makeReadable(release);
       mkdirSync(releases, { recursive: true });

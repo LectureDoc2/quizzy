@@ -397,6 +397,15 @@ describe('Room of an exam', () => {
     assert.strictEqual(room.getExamResult(ann.id).score, 0);
   });
 
+  it('counts retained work towards the seat limit, even after a departure', () => {
+    const [ann] = seats(['Ann Archer']);
+    room.startExam();
+    for (let i = 1; i < MAX_SEATS; i++) room.exam.lanes.set(`s${i}`, {});
+    room.leaveExam(ann.id);
+    assert.equal(room.isFull(), true);
+    assert.equal(room.examClosedTo('New Name'), 'room_full');
+  });
+
   it('has a limited number of seats', () => {
     assert.strictEqual(room.isFull(), false);
     for (let i = 0; i < MAX_SEATS; i++) room.detached.set(`s${i}`, {});
@@ -801,6 +810,19 @@ describe('Exam over the wire', () => {
     await take(ben.ws, 'exam_left');
     await take(ann.ws, 'game_ended');
     assert.ok(!ben.ws.inbox.some((m) => m.type === 'game_ended'));
+  });
+
+  it('finishes when the last student leaves with a device transfer pending', async () => {
+    const exam = await open();
+    const [ann] = await exam.start('Ann Archer');
+    const other = await exam.connect();
+    send(other, { type: 'join_room', roomId: exam.roomId, name: 'Ann Archer' });
+    await take(other, 'admission_pending');
+    send(ann.ws, { type: 'exam_leave' });
+    await take(ann.ws, 'exam_left');
+    assert.equal((await take(other, 'error')).code, 'exam_left');
+    await take(exam.control, 'game_ended');
+    assert.equal(exam.room.state, 'ended');
   });
 
   it('lets a student leave the lobby, and come back under the same name', async () => {

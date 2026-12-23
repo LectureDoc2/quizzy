@@ -157,6 +157,10 @@ describe('Following a practice repository', () => {
     const good = commit();
     const { update } = follow();
     await update();
+    write('animals/legs.json', JSON.stringify({ ...JSON.parse(QUIZ), secret: 'unused' }));
+    commit();
+    await assert.rejects(update(), /Remove "secret"/);
+    write('animals/legs.json', QUIZ);
     write('practice.json', catalogOf());
     commit();
     await assert.rejects(update(), /empty practice catalog/);

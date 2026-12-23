@@ -85,7 +85,7 @@ comments**, UTF-8 text.
 | `title` | yes (for you) | Shown when the quiz starts. Topic, optionally with course and lecturer: `"Block Ciphers (IT Security – Prof. Jane Doe)"`. At most 500 characters. |
 | `description` | yes (for you) | One or two sentences: what the quiz is for and for whom. |
 | `author` | yes (for you) | One sentence; see section 5. |
-| `secret` | yes (for you) | 32 random characters; see section 5. |
+| `secret` | except for self-study | 32 random characters; see section 5. |
 | `mode` | student-driven exam only | `"live"` (default) or `"exam"`; see section 3.7. |
 | `examMinutes` | student-driven exam only | A whole number from 1 to 480; see section 3.7. |
 | `recordResults` | per scenario | `"none"` (default), `"named"` (name and final score of students who agree), or `"all"` (every name and every answer). |
@@ -265,7 +265,8 @@ estimation and short-answer questions, even if the list would be empty.
 ```
 
 Every student gets the questions one at a time, in a random order of their own,
-and cannot go back. Quizzy **rejects** the quiz unless:
+and cannot go back. An exam has up to 1,000 seats. Students who leave after
+the start still count. Quizzy **rejects** the quiz unless:
 
 - `mode` is `"exam"` and `examMinutes` a whole number from 1 to 480. It is the
   time for the whole exam;
@@ -413,7 +414,7 @@ After **reordering options**, recompute `correctIndices`.
     your environment or the user). Never guess; leave out "on DATE" instead.
   - SOURCE: file name, title or URL of the material, and/or one sentence on its
     content. At most three sentences in all.
-- **`secret`**: always include one, even if the quiz may never need it. It
+- **`secret`**: omit it for self-study. The practice repository rejects it. For live quizzes and exams, include one. It
   protects the quiz against misuse and must be unpredictable: 32 characters.
   - If you can run code, generate it from a cryptographically secure source:
     `openssl rand -base64 24`, `python3 -c "import secrets; print(secrets.token_urlsafe(24))"`,
@@ -422,10 +423,10 @@ After **reordering options**, recompute `correctIndices`.
     for example `"change-me-…"`, and say plainly in your report that the secret
     was **not** generated from a real random source. The prefix makes Quizzy's
     check report the secret as a placeholder until the lecturer replaces it.
-  - In every case tell the user to check the secret, or replace it with
+  - For live quizzes and exams tell the user to check the secret, or replace it with
     "Generate a secret" on the documentation page of their Quizzy server
     (`/documentation.html#tools`). For bonus points and both kinds of exam this is mandatory.
-  - Never copy a secret from an example or another quiz. When you revise a quiz,
+  - Never copy a secret from an example or another quiz. When revising a live quiz or exam,
     keep its secret unless the user asks for a new one.
 - **`hint`**, on every question: one short sentence (at most about 150
   characters) that names the concept, and where possible the section or slide,
@@ -578,7 +579,7 @@ this list and fix whatever fails:
 - [ ] No question, option or hint attributes its content to the slides, the
       lecture or the lecturer ("laut Folie", "according to the slides";
       section 6.6).
-- [ ] `title`, `description`, `author` and `secret` are present, and the
+- [ ] `title`, `description`, `author` and (except for self-study) `secret` are present, and the
       settings match the scenario.
 
 ## 8. Your answer
@@ -630,7 +631,7 @@ this list and fix whatever fails:
      2. check it with "Check a quiz" on the documentation page of the Quizzy
         server, and paste any errors or warnings back into this chat;
      3. read every question;
-     4. replace the secret;
+     4. for a live quiz or exam, replace the secret;
      5. try the quiz with "Upload Your Quiz" on the Quizzy start page, joining
         with a phone;
      6. for slides, encrypt it first; for self-study, hand in the unencrypted

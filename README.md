@@ -35,7 +35,7 @@ documentation calls a *lecturer-driven exam*. In a **student-driven exam**
 questions one at a time, in a random order of their own, moves on when ready, and
 cannot go back. `examMinutes` limits the exam as a whole.
 
-- **Before the start** students join under unique names. **After it**, the
+- **Before the start** students join under unique names. An exam has up to 1,000 seats, including students who leave after it starts. **After it**, the
   lecturer has to let everybody in, including a student who continues on
   another device.
 - **A student's exam ends** when they end it, when the time is up, or when the
@@ -341,7 +341,8 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
 ```
 
 - `questions`: 1–200 questions. An optional `title` can have up to 500 characters.
-- `secret`: Generate a fresh random string in the authoring tools. It helps
+- `secret`: Omit this from practice quizzes. The practice repository check rejects it.
+  For a live quiz, generate a fresh random string in the authoring tools. It helps
   prevent students from reconstructing the [presenter token](docs/decisions/PRESENTER-TOKEN.md).
   Encrypt the quiz before distributing slides.
 - `text`: Question text, at most 20,000 characters. Rendered as HTML, and

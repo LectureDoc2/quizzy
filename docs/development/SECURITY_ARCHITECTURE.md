@@ -474,8 +474,8 @@ Neither the control window nor the slide receives answers or scores while the ex
 runs. Students are never sent a question's place in the quiz file, its `number` or its `after`.
 
 `apps/server/test/exam.test.js` checks this on every message to every
-student in every test, also while students send random messages. Keep new messages to
-students inside that check (`student()` in the test).
+student in every test, also while students send random messages. A new message or field has
+to be added to its list (`KNOWN_FIELDS`), after making sure that it says nothing about a correct answer.
 
 The export contains no order, no times, no connection losses and no extra time.
 The threats and countermeasures are listed in

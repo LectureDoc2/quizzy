@@ -122,8 +122,8 @@ has ended.** It does not depend on the page hiding something:
   sent only when `Exam.isOver()` holds: every lane has ended *and* nobody could still be let in
   for the first time.
 - The tests listen to every message to every student, in every test, and fail if
-  one contains a correct answer, a score or a verdict while the exam runs
-  (`apps/server/test/exam.test.js`). One of them has twelve students send random
+  one contains a correct answer, or any field that is not on a list of known ones, while the exam runs
+  (`KNOWN_FIELDS` in `apps/server/test/exam.test.js`). One of them has twelve students send random
   messages of every kind, the lecturer's included.
 
 | Threat | Countermeasure |

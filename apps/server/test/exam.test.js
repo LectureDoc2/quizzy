@@ -436,6 +436,40 @@ describe('Room of an exam', () => {
 
 /* ------------------------------------------------------------- the server */
 
+/**
+ * Every message a student may get while the exam runs, with all its fields. An
+ * allow-list, since a leak can look like anything: the place of a question in
+ * the quiz file, a rank, a number that says how many answers were right. A new
+ * field belongs in here only if it says nothing about a correct answer, or
+ * about anybody else.
+ */
+const KNOWN_FIELDS = {
+  joined: ['participantId', 'roomId', 'quizTitle', 'resumeToken', 'recordsNamedResults', 'recordResults', 'consent', 'exam'],
+  rejoined: ['participantId', 'roomId', 'quizTitle', 'state', 'answeredQuestions', 'recordsNamedResults', 'recordResults', 'consent', 'exam'],
+  room_status: ['roomId', 'quizTitle', 'recordsNamedResults', 'recordResults', 'state', 'exam'],
+  exam: ['minutes', 'showCorrectAnswers'],
+  exam_question: ['position', 'totalQuestions', 'question', 'yourAnswer', 'timeRemainingMs'],
+  question: ['text', 'options', 'answerLength', 'maxLength'],
+  exam_saved: ['position', 'revision'],
+  exam_time: ['minutes', 'timeRemainingMs'],
+  exam_waiting: ['endedBy'],
+  exam_left: [],
+  admission_pending: ['roomId', 'quizTitle'],
+  admission_refused: [],
+  rejoin_failed: ['message'],
+  error: ['code', 'message']
+};
+
+function hasOnlyKnownFields({ type, ...fields }) {
+  const only = (object, known) => Object.keys(object).every((key) => known?.includes(key));
+  const { type: kind, ...question } = fields.question ?? {};
+  return only(fields, KNOWN_FIELDS[type])
+    && only(fields.exam ?? {}, KNOWN_FIELDS.exam)
+    && only(question, KNOWN_FIELDS.question)
+    // The places of questions in the quiz file; there are none before the end.
+    && !fields.answeredQuestions?.length;
+}
+
 describe('Exam over the wire', () => {
   let quizServer;
   let port;
@@ -525,7 +559,7 @@ describe('Exam over the wire', () => {
     const { yourAnswer, ...rest } = message;
     const text = ws.answers.has(JSON.stringify(yourAnswer)) ? JSON.stringify(rest) : raw;
     const found = SECRETS.filter((secret) => text.replace('"showCorrectAnswers"', '').includes(secret));
-    if (found.length > 0 || 'questionIndex' in message) leaks.push({ found, message });
+    if (found.length > 0 || !hasOnlyKnownFields(message)) leaks.push({ found, message });
   });
 
   async function open(overrides = {}) {

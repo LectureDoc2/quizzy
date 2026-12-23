@@ -392,6 +392,63 @@ describe('The server survives hostile input', () => {
     await assertServerStillWorks('extreme answers to every kind of question');
   });
 
+  /** The same frames in every field of every exam message, from a student and from a stranger. */
+  it('takes extreme values in every exam message, and tells no result', async () => {
+    const quiz = {
+      ...EVERY_KIND_QUIZ,
+      mode: 'exam',
+      examMinutes: 5,
+      questions: EVERY_KIND_QUIZ.questions
+        .map(({ timeLimit, ...question }) => question)
+        .map((question) => question.type === 'estimation' ? { ...question, bands: [{ within: 10, points: 100 }] }
+          : question.type === 'multiple-choice' ? { ...question, randomOrder: true } : question)
+    };
+    const presenter = await connect();
+    presenter.send(JSON.stringify({
+      type: 'create_room', protocolVersion: PROTOCOL_VERSION, presenterToken: tokenFor('exam', quiz), quiz
+    }));
+    const { roomId } = await waitForMessage(presenter, 'room_created', 'setup: the exam should be accepted');
+    const student = await connect();
+    student.send(JSON.stringify({ type: 'join_room', protocolVersion: PROTOCOL_VERSION, roomId, name: 'Ada' }));
+    await waitForMessage(student, 'joined', 'setup: Ada should join');
+    presenter.send(JSON.stringify({ type: 'start_game' }));
+    await waitForMessage(student, 'exam_question', 'the exam should start');
+    student.inbox.length = 0;
+
+    const stranger = await connect();
+    const values = [
+      ...RAW_NUMBER_LITERALS, ...EXTREME_STRINGS.map((s) => JSON.stringify(s)),
+      ...EXTREME_JSON.filter((v) => v !== undefined).map((v) => JSON.stringify(v))
+    ];
+    for (const value of values) {
+      for (const type of ['exam_answer', 'exam_next', 'exam_end']) {
+        // Never a position that is right, so that the exam goes on.
+        for (const ws of [student, stranger]) {
+          ws.send(`{"type":"${type}","position":"${type}","answer":${value},"revision":${value}}`);
+        }
+      }
+      student.send(`{"type":"exam_answer","position":0,"answer":${value},"revision":${value}}`);
+      // The lecturer's messages, from somebody who is not the lecturer.
+      student.send(`{"type":"exam_extra_time","participantId":null,"minutes":${value}}`);
+      stranger.send(`{"type":"admit_participant","requestId":${value},"seat":${value}}`);
+      presenter.send(`{"type":"admit_participant","requestId":${value},"seat":${value}}`);
+      presenter.send(`{"type":"refuse_participant","requestId":${value}}`);
+      presenter.send(`{"type":"exam_extra_time","participantId":${value === 'null' ? 1 : value},"minutes":${value}}`);
+    }
+    await settle(300);
+    const kinds = new Set(student.inbox.map((m) => m.type));
+    for (const type of kinds) {
+      assert.ok(['exam_saved', 'exam_question', 'error'].includes(type), `a student got ${type}`);
+    }
+    assert.ok(student.inbox.filter((m) => m.type === 'exam_question').every((m) => m.position === 0));
+    assert.deepStrictEqual(stranger.inbox.filter((m) => m.type.startsWith('exam')), []);
+
+    student.send('{"type":"exam_end","position":0,"answer":null}');
+    const { score } = await waitForMessage(student, 'game_ended', 'the exam should end');
+    assert.strictEqual(score, 0);
+    await assertServerStillWorks('extreme exam messages');
+  });
+
   it('echoes consent only as a boolean, whatever is sent', async () => {
     const quiz = { ...VALID_QUIZ, recordResults: 'named' };
     const presenter = await connect();

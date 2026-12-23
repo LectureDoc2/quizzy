@@ -407,3 +407,48 @@ describe('Extreme room codes, resume tokens and practice quiz ids', () => {
     assert.strictEqual(catalog.get('QUIZ'), undefined);
   });
 });
+
+describe('Extreme exam messages', () => {
+  const exam = () => {
+    const room = new Room('ABC123', 'token', {
+      title: 'T', mode: 'exam', examMinutes: 10, questions: [QUESTIONS['multiple-choice'], QUESTIONS.banded, QUESTIONS['short-answer'], QUESTIONS.ordering]
+    });
+    const p = room.addParticipant(ws(), 'Alice');
+    room.startExam();
+    return { room, id: p.id, lane: room.exam.lanes.get(p.id) };
+  };
+  const values = [...EXTREME_STRINGS, ...EXTREME_JSON, ...EXTREME_NUMBERS];
+
+  for (const value of values) {
+    // 0 and -0 are the first position.
+    if (value !== 0) it(`stays on the open question when the position is ${label(value)}`, () => {
+      const { room, id, lane } = exam();
+      assert.strictEqual(room.exam.save(id, value, null), 'moved');
+      assert.strictEqual(room.exam.advance(id, value, null), 'moved');
+      assert.strictEqual(lane.position, 0);
+      assert.strictEqual(lane.answers.size, 0);
+      room.clearExamTimers();
+    });
+
+    it(`takes ${label(value)} as an answer only if it is one, and ends with finite results`, () => {
+      const { room, id, lane } = exam();
+      for (let position = 0; position < room.exam.total; position++) {
+        const outcome = room.exam.advance(id, position, value);
+        if (outcome === 'invalid') {
+          assert.strictEqual(lane.answers.has(lane.order[position]), false, 'a refused answer is not stored');
+          room.exam.advance(id, position, null);
+        }
+      }
+      assert.strictEqual(lane.position, room.exam.total - 1);
+      room.finishExam();
+      assert.deepStrictEqual(nonFiniteNumbers({ result: room.getExamResult(id), statistics: room.getStatistics() }), []);
+    });
+
+    it(`gives nobody extra time of ${label(value)} minutes, unless it is a whole number that fits`, () => {
+      const { room, id } = exam();
+      const fits = Number.isInteger(value) && value >= 0 && value <= 590;
+      for (const who of [null, id]) assert.strictEqual(room.exam.setExtraMinutes(who, value) === null, fits);
+      room.clearExamTimers();
+    });
+  }
+});

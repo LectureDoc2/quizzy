@@ -320,6 +320,12 @@ async function buildPracticeCatalog(definition, loadQuiz, {
       continue;
     }
 
+    // Its answers may be those of an exam somebody is about to write.
+    if (isPlainObject(quiz) && quiz.mode === 'exam') {
+      skip('the quiz is an exam ("mode": "exam"); only live quizzes can be practised');
+      continue;
+    }
+
     const prepared = await prepareQuiz(quiz);
     if (!prepared.valid) {
       const source = sourceOf(entry.file);

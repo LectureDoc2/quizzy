@@ -1,6 +1,10 @@
 import { createHash, randomBytes, randomInt } from 'crypto';
-import { answerLengths, groupAnswers, ignoreSpacesAroundOf, matchesAcceptedAnswer, matchOf, measuredLength, normalizeAnswer, writtenOutAnswer } from '@quizzy/core/short-answer.js';
-import { invertOrder, isIdentity, isPermutation, randomPermutation, shuffledOrder } from '@quizzy/core/ordering.js';
+import { answerLengths, groupAnswers, ignoreSpacesAroundOf, matchesAcceptedAnswer, matchOf, normalizeAnswer } from '@quizzy/core/short-answer.js';
+import { isIdentity, randomPermutation, shuffledOrder } from '@quizzy/core/ordering.js';
+import {
+  answerFeedback, bandFeedback, checkAnswer, expectedAnswer, publicQuestion, RAW_ANSWER_FACTOR, shownAnswer
+} from './questions.js';
+import { Exam, MAX_SEATS } from './exam.js';
 
 /**
  * Room identifiers are read aloud and typed in by hand, so the alphabet omits
@@ -83,14 +87,6 @@ function equallyClose(a, b, correct) {
   const gap = Math.abs(Math.abs(a * k - correct * k) - Math.abs(b * k - correct * k));
   return gap <= 8 * Number.EPSILON * scale * k;
 }
-
-/**
- * How many times longer than its measured length a short answer may be as it
- * comes in. Generous, so that what the join page lets through always gets
- * here: a letter typed as a letter and two separate accents (Vietnamese "ệ")
- * is three characters before NFC composes it, and repeated spaces count too.
- */
-const RAW_ANSWER_FACTOR = 4;
 
 /**
  * Whether `answer` is at most `within` percent off `correct`. Around zero,
@@ -254,7 +250,15 @@ class Room {
     this.resumeTokens = new Map(); // resumeToken -> participantId
     this.resumeTokenById = new Map(); // participantId -> resumeToken
     this.peakParticipants = 0;
-    this.state = 'lobby'; // lobby, question, results, ended
+    this.state = 'lobby'; // lobby, question, results, ended; an exam: lobby, exam, ended
+    // A student-driven exam: where every student is, and their time. Null in
+    // any other quiz. See exam.js.
+    this.exam = quiz.mode === 'exam' ? new Exam(quiz) : null;
+    // Exam only: when the next student's time is up, and the pending update of
+    // the control view. The transport layer says what to do then.
+    this.examTimer = null;
+    this.onExamTime = null; // callback() -> void
+    this.progressTimer = null;
     this.currentQuestionIndex = -1;
     this.currentQuestionStartTime = null;
     this.currentAnswers = new Map(); // participantId -> { answer, timestamp, correct?, acceptedByPresenter? }
@@ -312,9 +316,11 @@ class Room {
    * 'none', 'named' (name and final score of those who consent) or 'all' (name
    * and every answer of everybody, for grading). Only a live quiz whose author
    * opted in records anything; a practice game has no lecturer and no export.
+   * An exam always records everything.
    */
   recordMode() {
     if (this.practice) return 'none';
+    if (this.exam) return 'all';
     const mode = this.quiz.recordResults;
     return mode === 'named' || mode === 'all' ? mode : 'none';
   }
@@ -343,6 +349,7 @@ class Room {
    */
   leaderboardMode() {
     if (this.practice) return 'complete';
+    if (this.exam) return 'none';
     const mode = this.quiz.leaderboard;
     return mode === 'rank-only' || mode === 'none' ? mode : 'complete';
   }
@@ -373,12 +380,16 @@ class Room {
    * markResultRecordRemoved()).
    */
   isNameTaken(name) {
-    if (!this.recordsAllResults()) return false;
+    return this.recordsAllResults() && this.participantIdFor(name) !== null;
+  }
+
+  /** Whose name this is in a room that records all answers, or null. */
+  participantIdFor(name) {
     const key = nameKey(name);
-    for (const record of this.resultRecords.values()) {
-      if (!record.removed && record.nameKey === key) return true;
+    for (const [id, record] of this.resultRecords) {
+      if (!record.removed && record.nameKey === key) return id;
     }
-    return false;
+    return null;
   }
 
   /** Number of live sockets attached to this room, presenter included. */
@@ -403,21 +414,30 @@ class Room {
    * backstop ABSOLUTE_ROOM_TTL_MS, counted from when it was opened. It closes
    * sooner only if nobody is connected for long enough -- which cannot happen
    * while the control window that shows this is open.
+   *
+   * An exam counts from its start: a room opened in the morning must not close
+   * in the middle of the afternoon's exam.
    */
   closesInMs(now = Date.now()) {
-    return Math.max(0, ABSOLUTE_ROOM_TTL_MS - (now - this.createdAt));
+    const since = this.exam && this.startedAt !== null ? this.startedAt : this.createdAt;
+    return Math.max(0, ABSOLUTE_ROOM_TTL_MS - (now - since));
   }
 
   /** True once this room may be discarded. */
   isExpired(now = Date.now()) {
-    if (now - this.createdAt >= ABSOLUTE_ROOM_TTL_MS) return true;
+    if (this.closesInMs(now) === 0) return true;
     if (this.emptySince === null) return false;
+    // An exam goes on while nobody is connected, and ends when its time is up.
+    if (this.state === 'exam') return false;
     // Nobody but its one student can ever reach a practice game, and their
     // resume token expires after DETACHED_TTL_MS; past that the room is dead
     // weight, whatever state it is in.
     const ttl = this.practice
       ? DETACHED_TTL_MS
-      : this.state === 'ended' ? ENDED_ROOM_TTL_MS : EMPTY_ROOM_TTL_MS;
+      : this.state !== 'ended' ? EMPTY_ROOM_TTL_MS
+        // An exam cannot be repeated because the lecturer's laptop was asleep
+        // when it ended.
+        : this.exam ? Math.max(ENDED_ROOM_TTL_MS, EMPTY_ROOM_TTL_MS) : ENDED_ROOM_TTL_MS;
     return now - this.emptySince >= ttl;
   }
 
@@ -438,10 +458,8 @@ class Room {
       answers: [],
       consent: consent === true && this.recordsNamedResults()
     };
-    const resumeToken = randomBytes(32).toString('base64url');
     this.participants.set(ws, participant);
-    this.resumeTokens.set(resumeToken, id);
-    this.resumeTokenById.set(id, resumeToken);
+    this.issueResumeToken(id);
     this.peakParticipants = Math.max(this.peakParticipants, this.participants.size);
     if (this.recordsAllResults()) {
       this.resultRecords.set(id, { name, nameKey: nameKey(name), score: 0, answers: [] });
@@ -449,6 +467,13 @@ class Room {
     }
     this.updateEmptySince();
     return participant;
+  }
+
+  issueResumeToken(participantId) {
+    const resumeToken = randomBytes(32).toString('base64url');
+    this.resumeTokens.set(resumeToken, participantId);
+    this.resumeTokenById.set(participantId, resumeToken);
+    return resumeToken;
   }
 
   /**
@@ -529,7 +554,7 @@ class Room {
     const entry = this.detached.get(id);
     if (entry) {
       // Checked here as well as in the sweep, which runs only every few minutes.
-      if (now - entry.detachedAt >= DETACHED_TTL_MS) {
+      if (this.state !== 'exam' && now - entry.detachedAt >= DETACHED_TTL_MS) {
         this.purgeParticipant(id);
         return null;
       }
@@ -574,9 +599,11 @@ class Room {
     // question (see enforceDetachedCap()).
     this.optionOrders.delete(id);
     // Somebody who never answered leaves nothing to grade: their record goes
-    // with them, and their name is free again.
+    // with them, and their name is free again. Except in an exam that has begun:
+    // whoever took part is in the results, and nobody starts over by leaving.
     const record = this.resultRecords.get(id);
-    if (record && record.answers.length === 0) this.resultRecords.delete(id);
+    const tookPart = record?.answers.length > 0 || this.exam?.lanes.has(id);
+    if (record && !tookPart) this.resultRecords.delete(id);
     this.updateEmptySince();
     return found;
   }
@@ -610,6 +637,9 @@ class Room {
    * getStatistics().
    */
   enforceResultRecordCap() {
+    // Nobody joins a running exam without the lecturer, and no record of one
+    // may go.
+    if (this.state === 'exam') return;
     const cap = this.resultRecordCap();
     if (this.resultRecords.size <= cap) return;
     for (const id of this.resultRecords.keys()) {
@@ -627,8 +657,13 @@ class Room {
     this.resumeTokens.delete(token);
   }
 
-  /** Drop detached participants who have been gone longer than the TTL. */
+  /**
+   * Drop detached participants who have been gone longer than the TTL. Not
+   * while an exam is running: until their time is up everybody may come back to
+   * theirs, whatever their phone did in between.
+   */
   sweepDetached(now = Date.now()) {
+    if (this.state === 'exam') return 0;
     const expired = [];
     for (const [id, entry] of this.detached) {
       if (now - entry.detachedAt >= DETACHED_TTL_MS) expired.push(id);
@@ -642,6 +677,7 @@ class Room {
   }
 
   enforceDetachedCap() {
+    if (this.state === 'exam') return; // bounded by MAX_SEATS instead
     const cap = this.detachedCap();
     while (this.detached.size > cap) {
       const oldest = this.detached.keys().next().value;
@@ -729,6 +765,256 @@ class Room {
     this.updateEmptySince();
   }
 
+  /* ---------------------------------------------------------------- exam */
+
+  /** Whether two names are the same to a room where names are unique. */
+  sameName(a, b) {
+    return nameKey(a) === nameKey(b);
+  }
+
+  /** Whether this is somebody the lecturer can still do something about. */
+  hasSeat(participantId) {
+    const record = this.resultRecords.get(participantId);
+    return record !== undefined && !record.removed;
+  }
+
+  /** Whether an exam has as many seats as it can hold. */
+  isFull() {
+    return this.exam !== null && this.participants.size + this.detached.size >= MAX_SEATS;
+  }
+
+  /**
+   * Start the exam for everybody who has joined, connected or not: a phone that
+   * locked its screen in the lobby finds its exam when it is back. Only from the
+   * lobby -- nothing ever starts an exam over.
+   *
+   * @returns {boolean} false if there is nobody to start it for, or it has begun
+   */
+  startExam(now = Date.now()) {
+    const ids = [...this.participants.values()].map((p) => p.id).concat([...this.detached.keys()]);
+    if (this.state !== 'lobby' || ids.length === 0) return false;
+    this.startedAt = now;
+    this.state = 'exam';
+    this.exam.start(ids, now);
+    this.scheduleExamTimer(now);
+    return true;
+  }
+
+  /** Wait until the next student's time is up; see Exam.nextDeadline(). */
+  scheduleExamTimer(now = Date.now()) {
+    clearTimeout(this.examTimer);
+    this.examTimer = null;
+    const at = this.exam.nextDeadline(now);
+    if (this.state !== 'exam' || at === null) return;
+    this.examTimer = setTimeout(() => {
+      // Runs with no caller to catch it, like the question timer; see
+      // startQuestion().
+      try {
+        this.onExamTime?.();
+      } catch (err) {
+        console.error(`closing exams in room ${this.roomId} failed:`, err);
+      }
+    }, Math.max(0, at - now));
+  }
+
+  clearExamTimers() {
+    clearTimeout(this.examTimer);
+    clearTimeout(this.progressTimer);
+    this.examTimer = null;
+    this.progressTimer = null;
+  }
+
+  /**
+   * Let somebody into the running exam who asked for it (see server.js), on
+   * the lecturer's word.
+   *
+   * A new name gets a lane of its own, with the time everybody else has left. A
+   * name that has a seat continues it -- same question, same clock -- on the new
+   * connection, and gets a new resume token: the phone that held the seat before
+   * must not be able to take it back.
+   *
+   * @returns {{participant: object, supersededWs: object|null}|null} null if
+   *   there is nothing to let them into; see examClosedTo()
+   */
+  admitToExam({ name, ws }, now = Date.now()) {
+    if (this.examClosedTo(name, now)) return null;
+    const id = this.participantIdFor(name);
+    if (id === null) {
+      const participant = this.addParticipant(ws, name);
+      this.exam.addLane(participant.id);
+      return { participant, supersededWs: null };
+    }
+    this.forgetResumeToken(id);
+    return this.reattachParticipant(this.issueResumeToken(id), ws, now);
+  }
+
+  /**
+   * Why nobody can be let into the running exam under `name`, or null if the
+   * lecturer may: an error code for the join page.
+   */
+  examClosedTo(name, now = Date.now()) {
+    const id = this.participantIdFor(name);
+    if (id !== null) return this.exam.lanes.get(id).left ? 'exam_left' : null;
+    if (now >= this.exam.commonDeadline()) return 'exam_time_over';
+    return this.isFull() ? 'room_full' : null;
+  }
+
+  /**
+   * A student leaves the exam: it ends for them if it had not, and there is no
+   * way back -- not to the seat, and not to the correct answers. What they
+   * answered stays in the results.
+   */
+  leaveExam(participantId) {
+    this.exam.end(participantId, 'student');
+    this.exam.lanes.get(participantId).left = true;
+    this.purgeParticipant(participantId);
+  }
+
+  /**
+   * The exam is over for everybody: score it, and only now.
+   *
+   * Whoever is away gets the usual time to come back, counted from now: the
+   * results they waited for did not exist before.
+   */
+  finishExam(now = Date.now()) {
+    this.clearExamTimers();
+    for (const id of this.exam.lanes.keys()) this.exam.end(id, 'lecturer');
+    this.exam.admissions.clear();
+    this.state = 'ended';
+    this.scoreExam();
+    for (const entry of this.detached.values()) entry.detachedAt = now;
+    if (this.emptySince !== null) this.emptySince = now;
+  }
+
+  /**
+   * Work out every score and statistic from the answers in the lanes. From
+   * scratch each time, so that accepting a short answer afterwards (see
+   * setExamAnswerAccepted()) cannot leave the two disagreeing.
+   */
+  scoreExam() {
+    for (const record of this.resultRecords.values()) {
+      record.score = 0;
+      record.answers = [];
+    }
+    this.questionStats = [];
+    this.quiz.questions.forEach((question, questionIndex) => {
+      const submitted = this.exam.answersTo(questionIndex);
+      const results = this.scoreQuestion(question, submitted);
+      for (const [id, points] of results.scores) {
+        const { answer, acceptedByPresenter } = submitted.get(id);
+        const record = this.resultRecords.get(id);
+        record.score += points;
+        record.answers.push({ questionIndex, answer, points, ...(acceptedByPresenter ? { acceptedByPresenter } : {}) });
+      }
+      this.recordQuestionStatistics(question, results, {
+        questionIndex, submitted, participantCount: this.exam.lanes.size
+      });
+    });
+  }
+
+  /**
+   * Count a short answer as right after all, or take that back, once the exam is
+   * over; like setAnswerAccepted(), but for any question.
+   *
+   * @returns {boolean} whether anything changed
+   */
+  setExamAnswerAccepted(questionIndex, answer, accepted) {
+    const question = Number.isInteger(questionIndex) ? this.quiz.questions[questionIndex] : undefined;
+    if (this.state !== 'ended' || question?.type !== 'short-answer') return false;
+    if (!this.acceptAnswers(question, this.exam.answersTo(questionIndex), answer, accepted)) return false;
+    this.scoreExam();
+    return true;
+  }
+
+  /**
+   * What a student is told once the exam is over for everybody: their score,
+   * and in a quiz that shows correct answers every question again, in the order
+   * they had them -- those they did not get to as well.
+   *
+   * Null before that, and for somebody without a lane: the lecturer closed the
+   * room before the exam began. This is the one place an exam's correct answers
+   * leave the room for a student, and it does not rely on being called at the
+   * right time.
+   */
+  getExamResult(participantId) {
+    const { exam } = this;
+    const lane = exam.lanes.get(participantId);
+    if (this.state !== 'ended' || !lane) return null;
+    const record = this.resultRecords.get(participantId);
+    const result = { score: record.score, maxScore: 100 * exam.total };
+    if (!this.showsCorrectAnswers()) return result;
+
+    const pointsFor = new Map(record.answers.map((a) => [a.questionIndex, a.points]));
+    result.review = lane.order.map((questionIndex, position) => {
+      const question = this.quiz.questions[questionIndex];
+      const order = exam.shownOrder(lane, position);
+      const submitted = lane.answers.get(questionIndex);
+      const feedback = answerFeedback(question, order, submitted, pointsFor.get(questionIndex) || 0);
+      if (question.type === 'estimation') {
+        const band = submitted ? estimationBand(submitted.answer, question.correctAnswer, question.bands) : null;
+        Object.assign(feedback, bandFeedback(question.bands, band));
+      }
+      feedback.expected = expectedAnswer(question, order);
+      return feedback;
+    });
+    return result;
+  }
+
+  /** What a participant is told about the exam they are in, or null. */
+  examInfo(participantId = null) {
+    if (!this.exam) return null;
+    return {
+      minutes: this.exam.minutes + this.exam.extraForAll + this.exam.extraFor(participantId),
+      showCorrectAnswers: this.showsCorrectAnswers()
+    };
+  }
+
+  /** What letting somebody in under `name` means; see getExamProgress(). */
+  seatFor(name) {
+    const id = this.participantIdFor(name);
+    if (id === null) return 'new';
+    if (this.exam.lanes.get(id).endedBy) return 'ended';
+    return this.detached.has(id) ? 'away' : 'connected';
+  }
+
+  /**
+   * Where everybody is, for the control view. No question, no answer and no
+   * score: the lecturer's screen is often the projector.
+   */
+  getExamProgress(now = Date.now()) {
+    const { exam } = this;
+    const running = this.state === 'exam';
+    const connected = new Set([...this.participants.values()].map((p) => p.id));
+    const participants = Array.from(this.resultRecords, ([id, record]) => {
+      const lane = exam.lanes.get(id);
+      return {
+        id,
+        name: record.name,
+        connected: connected.has(id),
+        status: record.removed ? 'removed'
+          : lane?.left ? 'left'
+            : lane?.endedBy ? 'ended'
+              : lane ? 'working' : 'waiting',
+        extraMinutes: exam.extraFor(id),
+        ...(lane ? { position: lane.position } : {}),
+        ...(lane && !lane.endedBy && running ? { timeRemainingMs: exam.timeRemainingMs(id, now) } : {})
+      };
+    });
+    return {
+      state: this.state,
+      minutes: exam.minutes,
+      extraMinutes: exam.extraForAll,
+      totalQuestions: exam.total,
+      timeRemainingMs: running ? Math.max(0, exam.commonDeadline() - now) : null,
+      participants,
+      // `seat` says what letting them in means: somebody new, or the seat of
+      // somebody who is there already -- away, connected right now, or done.
+      admissions: Array.from(exam.admissions.values(), ({ id, name }) => ({ id, name, seat: this.seatFor(name) }))
+    };
+  }
+
+  /* ---------------------------------------------------------- live quizzes */
+
   startGame() {
     this.startedAt = Date.now();
     this.state = 'question';
@@ -763,21 +1049,11 @@ class Room {
   }
 
   /**
-   * Validate a participant-supplied answer against the *current* question.
-   *
-   * Participants are untrusted: `answer` arrives verbatim from a WebSocket
-   * message and may be any JSON value. Everything downstream -- scoring, and in
-   * particular the presenter's results view -- assumes a number for estimation
-   * questions, an array of option indices for multiple-choice questions, a
-   * string for short-answer questions, and for ordering questions the item
-   * indices in the participant's order. This is the single choke point that
-   * keeps those assumptions true, so answers are rejected rather than coerced.
+   * Validate a participant-supplied answer against the *current* question; see
+   * checkAnswer() in questions.js.
    *
    * A refusal's `code` is `no_open_question`, or `invalid_answer` for the
    * malformed answers that only a broken client sends; `error` says which.
-   *
-   * A multiple-choice or ordering answer names options by where they were
-   * shown to this participant, and is translated here into authored indices.
    *
    * @param {*} answer
    * @param {string} [participantId] whose answer it is; decides the order the
@@ -788,80 +1064,16 @@ class Room {
     if (this.state !== 'question') {
       return { valid: false, code: 'no_open_question', error: 'No question is currently accepting answers' };
     }
+    return checkAnswer(this.getCurrentQuestion(), this.shownOrderFor(participantId), answer);
+  }
 
-    const question = this.getCurrentQuestion();
-
-    if (question.type === 'estimation') {
-      // Note: typeof NaN === 'number', hence the explicit isFinite check.
-      // Without it, a NaN answer silently corrupts the ranking comparator.
-      if (typeof answer !== 'number' || !Number.isFinite(answer)) {
-        return { valid: false, code: 'invalid_answer', error: 'Answer must be a finite number' };
-      }
-      return { valid: true, answer };
-    }
-
-    if (question.type === 'multiple-choice') {
-      if (!Array.isArray(answer)) {
-        return { valid: false, code: 'invalid_answer', error: 'Answer must be an array of option indices' };
-      }
-      const optionCount = question.options.length;
-      // An empty selection is legitimate ("I don't know"); it simply scores 0.
-      if (answer.length > optionCount) {
-        return { valid: false, code: 'invalid_answer', error: 'Answer selects more options than the question has' };
-      }
-      for (const index of answer) {
-        if (!Number.isInteger(index) || index < 0 || index >= optionCount) {
-          return { valid: false, code: 'invalid_answer', error: 'Answer contains an invalid option index' };
-        }
-      }
-      // Positions in the list as this participant saw it, translated into
-      // authored indices; then normalized, so that scoring and rendering see
-      // a canonical value. Called with the raw answer every time, so this is
-      // never applied twice.
-      const order = this.optionOrderFor(participantId);
-      const authored = answer.map((position) => order[position]);
-      return { valid: true, answer: [...new Set(authored)].sort((a, b) => a - b) };
-    }
-
-    if (question.type === 'short-answer') {
-      if (typeof answer !== 'string') {
-        return { valid: false, code: 'invalid_answer', error: 'Answer must be a string' };
-      }
-      // The join page enforces maxLength on the answer as measured (see
-      // measuredLength()), which ignores repeated spaces and composes accents.
-      // The raw bound only keeps a broken client from making the server
-      // normalize a megabyte.
-      const { maxLength } = answerLengths(question);
-      if (answer.length > RAW_ANSWER_FACTOR * maxLength) {
-        return { valid: false, code: 'invalid_answer', error: 'Answer is longer than any accepted answer' };
-      }
-      // Spacing collapsed, so that what the presenter sees is one line.
-      const text = answer.replace(/\s+/g, ' ').trim();
-      if (text === '') {
-        return { valid: false, code: 'invalid_answer', error: 'Answer must not be empty' };
-      }
-      if (/\p{Cc}/u.test(text)) {
-        return { valid: false, code: 'invalid_answer', error: 'Answer contains control characters' };
-      }
-      if (measuredLength(text) > maxLength) {
-        return { valid: false, code: 'invalid_answer', error: 'Answer is longer than any accepted answer' };
-      }
-      return { valid: true, answer: text };
-    }
-
-    if (question.type === 'ordering') {
-      // The participant names the items by where they were shown, which is
-      // all they know (see getPublicQuestion()); translated here into the
-      // authored indices that scoring and the presenter work with. Called
-      // with the raw answer every time, so this is never applied twice.
-      const order = this.currentOrder;
-      if (!Array.isArray(order) || !isPermutation(answer, order.length)) {
-        return { valid: false, code: 'invalid_answer', error: 'Answer must list every item exactly once' };
-      }
-      return { valid: true, answer: answer.map((position) => order[position]) };
-    }
-
-    return { valid: false, code: 'invalid_answer', error: 'Unsupported question type' };
+  /**
+   * The order this participant sees the options of the current question in, or
+   * null if it has none: their own for a multiple-choice question, everybody's
+   * for an ordering question.
+   */
+  shownOrderFor(participantId) {
+    return this.getCurrentQuestion()?.type === 'ordering' ? this.currentOrder : this.optionOrderFor(participantId);
   }
 
   /**
@@ -952,16 +1164,9 @@ class Room {
    */
   getShownAnswer(participantId) {
     const submitted = this.currentAnswers.get(participantId);
-    if (submitted === undefined) return null;
-    const type = this.getCurrentQuestion()?.type;
-    if (type === 'multiple-choice') {
-      const shownAt = invertOrder(this.optionOrderFor(participantId));
-      return submitted.answer.map((option) => shownAt[option]).sort((a, b) => a - b);
-    }
-    if (type !== 'ordering') return submitted.answer ?? null;
-    if (!Array.isArray(submitted.answer) || !Array.isArray(this.currentOrder)) return null;
-    const shownAt = invertOrder(this.currentOrder);
-    return submitted.answer.map((item) => shownAt[item]);
+    const question = this.getCurrentQuestion();
+    if (submitted === undefined || !question) return null;
+    return shownAnswer(question, this.shownOrderFor(participantId), submitted.answer);
   }
 
   endQuestion() {
@@ -1034,26 +1239,8 @@ class Room {
     if (this.state !== 'results' || questionIndex !== this.currentQuestionIndex) return null;
     const question = this.getCurrentQuestion();
     if (!question || question.type !== 'short-answer') return null;
-    if (typeof answer !== 'string' || typeof accepted !== 'boolean') return null;
-    // Spellings in the group passed validateAnswer(), whose raw bound this is.
-    if (answer.length > RAW_ANSWER_FACTOR * answerLengths(question).maxLength) return null;
-    // The form matching compared in: in "exact" mode "*" is not "/*".
-    const match = matchOf(question);
-    const symbols = ignoreSpacesAroundOf(question);
-    const form = normalizeAnswer(answer, match, symbols);
-    if (form === '') return null;
-
     const before = this.scoreQuestion(question).scores;
-    let changed = false;
-    for (const record of this.currentAnswers.values()) {
-      if (typeof record.answer !== 'string' || normalizeAnswer(record.answer, match, symbols) !== form) continue;
-      if (accepted ? record.correct === true : record.acceptedByPresenter !== true) continue;
-      record.correct = accepted;
-      if (accepted) record.acceptedByPresenter = true;
-      else delete record.acceptedByPresenter;
-      changed = true;
-    }
-    if (!changed) return null;
+    if (!this.acceptAnswers(question, this.currentAnswers, answer, accepted)) return null;
 
     // The difference, rather than a fixed 100: scoreQuestion() stays the one
     // place that says what a right answer is worth.
@@ -1083,10 +1270,38 @@ class Room {
     }
 
     const stat = this.questionStats.find(s => s.questionIndex === this.currentQuestionIndex);
-    if (stat) Object.assign(stat, this.shortAnswerStatistics(results));
+    if (stat) Object.assign(stat, this.shortAnswerStatistics(results, question));
 
     results.leaderboard = this.getLeaderboard();
     return results;
+  }
+
+  /**
+   * Mark every answer among `submitted` that has the same normalized form as
+   * `answer`; see setAnswerAccepted().
+   *
+   * @returns {boolean} whether any changed
+   */
+  acceptAnswers(question, submitted, answer, accepted) {
+    if (typeof answer !== 'string' || typeof accepted !== 'boolean') return false;
+    // Spellings in the group passed validateAnswer(), whose raw bound this is.
+    if (answer.length > RAW_ANSWER_FACTOR * answerLengths(question).maxLength) return false;
+    // The form matching compared in: in "exact" mode "*" is not "/*".
+    const match = matchOf(question);
+    const symbols = ignoreSpacesAroundOf(question);
+    const form = normalizeAnswer(answer, match, symbols);
+    if (form === '') return false;
+
+    let changed = false;
+    for (const record of submitted.values()) {
+      if (typeof record.answer !== 'string' || normalizeAnswer(record.answer, match, symbols) !== form) continue;
+      if (accepted ? record.correct === true : record.acceptedByPresenter !== true) continue;
+      record.correct = accepted;
+      if (accepted) record.acceptedByPresenter = true;
+      else delete record.acceptedByPresenter;
+      changed = true;
+    }
+    return changed;
   }
 
   /**
@@ -1104,19 +1319,27 @@ class Room {
    * free of personal data. What does name somebody is kept apart: names with
    * final scores, gated on consent (see snapshotNamedResults()), and in a quiz
    * that records all answers, everybody's (see getIndividualResults()).
+   *
+   * In an exam no question closes for everybody at once: finishExam() records
+   * them all at the end, and says which question, whose answers and how many
+   * participants it is about.
    */
-  recordQuestionStatistics(question, results) {
-    if (this.questionStats.some(s => s.questionIndex === this.currentQuestionIndex)) {
+  recordQuestionStatistics(question, results, {
+    questionIndex = this.currentQuestionIndex,
+    submitted = this.currentAnswers,
+    participantCount = this.participants.size
+  } = {}) {
+    if (this.questionStats.some(s => s.questionIndex === questionIndex)) {
       return; // endQuestion() can be reached twice; record once.
     }
 
-    const answers = Array.from(this.currentAnswers.values()).map(a => a.answer);
+    const answers = Array.from(submitted.values()).map(a => a.answer);
     const stat = {
-      questionIndex: this.currentQuestionIndex,
+      questionIndex,
       type: question.type,
       text: question.text,
       responseCount: answers.length,
-      participantCount: this.participants.size
+      participantCount
     };
 
     if (question.type === 'multiple-choice') {
@@ -1173,7 +1396,7 @@ class Room {
       stat.acceptedAnswers = Array.isArray(question.acceptedAnswers)
         ? question.acceptedAnswers.filter(a => typeof a === 'string')
         : [];
-      Object.assign(stat, this.shortAnswerStatistics(results));
+      Object.assign(stat, this.shortAnswerStatistics(results, question, submitted));
     }
 
     this.questionStats.push(stat);
@@ -1183,13 +1406,13 @@ class Room {
    * The part of a short-answer question's statistics that the presenter can
    * still change once the question has closed; see setAnswerAccepted().
    */
-  shortAnswerStatistics(results) {
+  shortAnswerStatistics(results, question, submitted = this.currentAnswers) {
     // Free text, so it can say anything -- a name included. Grouped and
     // counted like everything else here, never attributed to anybody.
-    const { groups, otherCount } = groupAnswers(this.currentAnswers.values(), {
+    const { groups, otherCount } = groupAnswers(submitted.values(), {
       limit: SHORT_ANSWER_GROUPS_IN_EXPORT,
-      match: matchOf(this.getCurrentQuestion()),
-      ignoreSpacesAround: ignoreSpacesAroundOf(this.getCurrentQuestion())
+      match: matchOf(question),
+      ignoreSpacesAround: ignoreSpacesAroundOf(question)
     });
     return {
       correctCount: Array.from(results.scores.values()).filter(p => p > 0).length,
@@ -1264,6 +1487,7 @@ class Room {
       playedAt: this.startedAt ?? this.createdAt,
       totalQuestions: this.quiz.questions.length,
       questions: this.questionStats.map(s => ({ ...s })),
+      ...(this.exam ? { mode: 'exam', examMinutes: this.exam.minutes + this.exam.extraForAll } : {}),
       recordResults: this.recordMode(),
       recordsNamedResults: this.recordsNamedResults(),
       namedResults: this.namedResults ? this.namedResults.map(r => ({ ...r })) : null,
@@ -1309,7 +1533,11 @@ class Room {
     this.onAutoEnd?.(results);
   }
 
-  scoreQuestion(question) {
+  /**
+   * Score the answers to a question: the current one's, or in an exam those
+   * finishExam() collected.
+   */
+  scoreQuestion(question, submitted = this.currentAnswers) {
     const scores = new Map();
     const rankings = [];
     const ranks = new Map(); // estimation only: participantId -> 1-based place
@@ -1320,7 +1548,7 @@ class Room {
          reached from a timer, and an unguarded spread on a missing field is
          exactly how this used to become a process exit. */
       const correctSorted = [...(question.correctIndices || [])].sort((a, b) => a - b);
-      for (const [participantId, data] of this.currentAnswers) {
+      for (const [participantId, data] of submitted) {
         let points = 0;
         if (Array.isArray(data.answer)) {
           const answerSorted = [...data.answer].sort((a, b) => a - b);
@@ -1334,7 +1562,7 @@ class Room {
     } else if (question.type === 'estimation' && this.estimationBandsFor(question)) {
       // Scored by how far off, not ranked; see estimationBandsFor().
       const bands = this.estimationBandsFor(question);
-      for (const [participantId, data] of this.currentAnswers) {
+      for (const [participantId, data] of submitted) {
         const band = estimationBand(data.answer, question.correctAnswer, bands);
         const points = band ? band.points : 0;
         scores.set(participantId, points);
@@ -1348,13 +1576,13 @@ class Room {
         // An author typo that slipped past validation. Nobody is closer than
         // anybody else, and since equally close estimates share a place,
         // everybody would tie for first; nobody scores or is ranked instead.
-        for (const [participantId, data] of this.currentAnswers) {
+        for (const [participantId, data] of submitted) {
           scores.set(participantId, 0);
           rankings.push({ participantId, points: 0, timestamp: data.timestamp });
         }
       } else {
         const entries = [];
-        for (const [participantId, data] of this.currentAnswers) {
+        for (const [participantId, data] of submitted) {
           entries.push({
             participantId,
             answer: data.answer,
@@ -1392,7 +1620,7 @@ class Room {
       }
     } else if (question.type === 'short-answer') {
       // Matched as each answer came in; see submitAnswer().
-      for (const [participantId, data] of this.currentAnswers) {
+      for (const [participantId, data] of submitted) {
         const points = data.correct === true ? 100 : 0;
         scores.set(participantId, points);
         rankings.push({ participantId, points, timestamp: data.timestamp });
@@ -1401,7 +1629,7 @@ class Room {
       // Answers are in authored indices (see validateAnswer()), and the
       // author lists the items in the correct order: right is 0, 1, 2, ...
       // All or nothing, like a multiple-choice question.
-      for (const [participantId, data] of this.currentAnswers) {
+      for (const [participantId, data] of submitted) {
         const points = Array.isArray(data.answer) && isIdentity(data.answer) ? 100 : 0;
         scores.set(participantId, points);
         rankings.push({ participantId, points, timestamp: data.timestamp });
@@ -1438,49 +1666,13 @@ class Room {
     if (!question) return null;
 
     const submitted = this.currentAnswers.get(participantId);
-    const feedback = {
-      // Whitelisted rather than getPublicQuestion(): that one passes through
-      // whatever else the quiz author put on the question.
-      question: {
-        type: question.type,
-        text: question.text,
-        options: question.options
-      },
-      answered: submitted !== undefined,
-      answer: this.getShownAnswer(participantId)
-    };
+    const order = this.shownOrderFor(participantId);
+    const feedback = answerFeedback(question, order, submitted, results.scores.get(participantId) || 0);
 
-    if (question.type === 'ordering') {
-      // The items as they were shown, and the answer as positions in that
-      // list (see getShownAnswer()). The authored order is the correct one, so
-      // it is not sent -- unless the quiz shows correct answers, and then in
-      // the same terms; see getExpectedAnswer().
-      const order = Array.isArray(this.currentOrder) ? this.currentOrder : [];
-      feedback.question.options = order.map((item) => question.options[item]);
-    } else if (question.type === 'multiple-choice') {
-      // The options as this participant saw them; the answer and the correct
-      // options are positions in that list.
-      feedback.question.options = this.optionOrderFor(participantId)
-        .map((option) => question.options[option]);
-    }
-
-    if (question.type === 'multiple-choice' || question.type === 'short-answer' || question.type === 'ordering') {
-      feedback.isCorrect = feedback.answered && (results.scores.get(participantId) || 0) > 0;
-      // So the page can say why a verdict changed; see setAnswerAccepted().
-      if (submitted?.acceptedByPresenter === true) feedback.acceptedByPresenter = true;
-    } else if (question.type === 'estimation' && this.estimationBandsFor(question)) {
-      // The band, never the distance or its direction: either of those, next
-      // to one's own answer, would give the correct answer away. Which band
-      // is the best and which the widest, so the page can say how good it was
-      // and how far off one may be at most.
-      const bands = this.estimationBandsFor(question);
-      const band = feedback.answered
-        ? estimationBand(submitted.answer, question.correctAnswer, bands)
-        : null;
-      feedback.band = band ? band.within : null;
-      feedback.points = band ? band.points : 0;
-      feedback.bestBand = band === bands[0];
-      feedback.widestBand = bands[bands.length - 1].within;
+    const bands = question.type === 'estimation' ? this.estimationBandsFor(question) : null;
+    if (bands) {
+      const band = submitted ? estimationBand(submitted.answer, question.correctAnswer, bands) : null;
+      Object.assign(feedback, bandFeedback(bands, band));
     } else if (question.type === 'estimation') {
       feedback.answerCount = this.currentAnswers.size;
       // Shared by equally close estimates, and absent when the quiz's correct
@@ -1499,8 +1691,8 @@ class Room {
   }
 
   /**
-   * The correct answer to the current question, in the terms the participant
-   * knows it in. Only for a quiz whose author set `showCorrectAnswers`, and
+   * The correct answer to the current question; see expectedAnswer() in
+   * questions.js. Only for a quiz whose author set `showCorrectAnswers`, and
    * only ever sent with the feedback on a question that has closed -- nobody
    * can still answer it.
    *
@@ -1510,28 +1702,7 @@ class Room {
    * @returns {object|null} null when the question has nothing to show.
    */
   getExpectedAnswer(question, participantId) {
-    if (question.type === 'multiple-choice') {
-      const shownAt = invertOrder(this.optionOrderFor(participantId));
-      const correct = (question.correctIndices || []).map((option) => shownAt[option]);
-      return { correctIndices: correct.sort((a, b) => a - b) };
-    }
-    if (question.type === 'estimation') {
-      const correct = Number(question.correctAnswer);
-      return Number.isFinite(correct) ? { correctAnswer: correct } : null;
-    }
-    if (question.type === 'short-answer') {
-      // Written out, not as authored: "[...]" is the author's notation.
-      const accepted = (Array.isArray(question.acceptedAnswers) ? question.acceptedAnswers : [])
-        .map(writtenOutAnswer)
-        .filter((answer) => answer !== null);
-      return accepted.length > 0 ? { acceptedAnswers: [...new Set(accepted)] } : null;
-    }
-    if (question.type === 'ordering') {
-      // Like the participant's own answer (see getShownAnswer()): positions
-      // in the list as it was shown, here in the correct order.
-      return Array.isArray(this.currentOrder) ? { order: invertOrder(this.currentOrder) } : null;
-    }
-    return null;
+    return expectedAnswer(question, this.shownOrderFor(participantId));
   }
 
   nextQuestion() {
@@ -1554,6 +1725,14 @@ class Room {
    */
   getLeaderboard() {
     const list = [];
+    if (this.exam) {
+      // Everybody who took part, also those who have left; only the presenter
+      // ever sees it, and all scores are 0 until the exam is over.
+      for (const [id, { name, score, removed }] of this.resultRecords) {
+        if (!removed) list.push({ id, name, score });
+      }
+      return list.sort((a, b) => b.score - a.score);
+    }
     for (const [, p] of this.participants) {
       list.push({ id: p.id, name: p.name, score: p.score });
     }
@@ -1613,36 +1792,13 @@ class Room {
   }
 
   /**
-   * The current question as participants may see it.
-   *
-   * Whitelisted, like getAnswerFeedback(). It used to copy the question and
-   * remove the answer fields, which meant every new question type had to
-   * remember to add its own to that list -- and forgetting it would have sent
-   * the answers to every phone in the room.
+   * The current question as participants may see it; see publicQuestion() in
+   * questions.js. Drawn once per question for an ordering question (see
+   * startQuestion()), and once per participant for a multiple-choice one.
    */
   getPublicQuestion(participantId) {
-    const q = this.getCurrentQuestion();
-    if (!q) return null;
-    const publicQuestion = {
-      type: q.type,
-      text: q.text,
-      options: q.options || undefined,
-      timeLimit: q.timeLimit || undefined
-    };
-    if (q.type === 'short-answer') {
-      // Derived from the accepted answers, never the answers themselves.
-      Object.assign(publicQuestion, answerLengths(q));
-    } else if (q.type === 'ordering') {
-      // The authored order is the answer. Shuffled per question, see
-      // startQuestion(); the same for everybody and for a rejoin.
-      const order = Array.isArray(this.currentOrder) ? this.currentOrder : [];
-      publicQuestion.options = order.map((item) => q.options[item]);
-    } else if (q.type === 'multiple-choice') {
-      // In this participant's own order; see optionOrderFor().
-      publicQuestion.options = this.optionOrderFor(participantId)
-        .map((option) => q.options[option]);
-    }
-    return publicQuestion;
+    const question = this.getCurrentQuestion();
+    return question ? publicQuestion(question, this.shownOrderFor(participantId)) : null;
   }
 
   /**
@@ -1829,6 +1985,7 @@ class RoomManager {
     if (!room) return;
     room.clearQuestionTimer();
     room.clearAdvanceTimer();
+    room.clearExamTimers();
     this.rooms.delete(roomId);
     if (room.practice) this.practiceRoomCount--;
     if (this.activeRoomByToken.get(room.presenterToken) === roomId) {

@@ -350,6 +350,27 @@ describe('practice-sync', () => {
   }
   const printed = (child, pattern) => until(() => pattern.test(child.output), () => `no ${pattern} in:\n${child.output}`);
 
+  it('logs publication, no change and failure, and tolerates a broken log path', () => {
+    const id = commit();
+    const log = join(root, 'updates.log');
+    const env = environment({ PRACTICE_UPDATE_LOG: log });
+    const run = () => once(LOCAL_TOOL, ['--once'], env);
+    assert.equal(run().status, 0);
+    assert.equal(run().status, 0);
+    write('practice.json', catalogOf());
+    const bad = commit();
+    assert.equal(run().status, 1);
+    const events = readFileSync(log, 'utf8').trim().split('\n').map(JSON.parse);
+    assert.deepEqual(events.map(e => [e.outcome, e.candidate, e.current]), [
+      ['published', id, id], ['unchanged', id, id], ['failed', bad, id]
+    ]);
+    env.PRACTICE_UPDATE_LOG = root;
+    env.PRACTICE_REPO_REF = id;
+    const result = run();
+    assert.equal(result.status, 0);
+    assert.match(result.stderr, /Cannot write the practice update log/);
+  });
+
   it('looks once with --once, and says how it went', () => {
     const id = commit();
     const env = environment({ PRACTICE_SYNC_DIR: '', STATE_DIRECTORY: directory });

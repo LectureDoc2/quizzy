@@ -12,7 +12,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert';
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -148,6 +148,7 @@ describe('The server process', () => {
       PORT: String(port),
       HOST: host,
       PRACTICE_CATALOG: join(dir, 'current', 'practice.json'),
+      PRACTICE_UPDATE_LOG: join(dir, 'updates.log'),
       PRACTICE_CATALOG_WATCH_SECONDS: '0.05'
     });
     const served = async () => {
@@ -180,6 +181,10 @@ describe('The server process', () => {
       // Each change was looked at once, not on every tick since.
       await new Promise((resolve) => setTimeout(resolve, 300));
       assert.strictEqual(child.output.stdout.match(/has changed: reloading it/g).length, 5);
+      const events = readFileSync(join(dir, 'updates.log'), 'utf8').trim().split('\n').map(JSON.parse);
+      assert.deepEqual(events.map(e => e.outcome), ['startup', 'activated', 'kept', 'kept', 'kept', 'kept']);
+      const last = events.at(-1);
+      assert.deepEqual([last.candidate, last.active, last.quizzes, last.errors], ['fffffff', 'bbbbbbb', 2, 1]);
       child.kill('SIGTERM');
       assert.deepStrictEqual(await child.exited, { code: 0, signal: null });
     } finally {

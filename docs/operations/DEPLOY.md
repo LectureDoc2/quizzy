@@ -832,9 +832,54 @@ These are the variables the helper reads:
 
 A version is refused as a whole, and the one in use stays, if one of its `.json` files
 is a symbolic link, a submodule, executable, larger than 1 MB or oddly named, or if
-`practice.json` is missing or not JSON. The log says why. A single broken *quiz* does not
-hold up the others: the backend skips and logs it. Without systemd, run
+`practice.json` is missing or not JSON. The log says why. The helper runs the same check as
+`pnpm validate-practice` before switching. Errors, including a broken quiz or an
+empty catalog, keep the old release. Warnings allow publication. The backend
+checks again before activation. Give the helper a disk quota or a separate
+filesystem for its state directory. Git downloads objects before the JSON
+size checks run. Without systemd, run
 `pnpm practice-sync` as a service, or `pnpm practice-sync --once` from cron.
+
+**Optional practice update log.** Set `PRACTICE_UPDATE_LOG` in the helper and
+backend to append one JSON object per check or activation to the same file.
+Without it, the normal service journals are sufficient. Keep this file outside
+the checkout, the web root and the practice releases. On the host above,
+create a dedicated group and file once, before starting the services:
+
+```bash
+sudo groupadd --system quizzy-log
+sudo install -d -o root -g root -m 0755 /var/log/quizzy
+sudo touch /var/log/quizzy/practice-updates.log
+sudo chown root:quizzy-log /var/log/quizzy/practice-updates.log
+sudo chmod 0620 /var/log/quizzy/practice-updates.log
+```
+
+Add these lines to both units under `[Service]`. Only root can create or
+rename files in this directory.
+
+```ini
+SupplementaryGroups=quizzy-log
+ReadWritePaths=/var/log/quizzy
+Environment=PRACTICE_UPDATE_LOG=/var/log/quizzy/practice-updates.log
+```
+
+For rotation, put the following in `/etc/logrotate.d/quizzy-practice`:
+
+```text
+/var/log/quizzy/practice-updates.log {
+    weekly
+    rotate 8
+    compress
+    missingok
+    notifempty
+    create 0620 root quizzy-log
+}
+```
+
+Run `sudo systemctl daemon-reload` after changing units. Apply the changes on
+the next scheduled restart. Restarting the backend ends live sessions.
+The file is reopened for each entry. A write failure produces a journal warning
+and does not stop publication or a running lecture.
 
 ---
 

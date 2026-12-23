@@ -328,7 +328,9 @@ setup therefore limits what a compromised API server can do:
 
 - **Read-only checkout.** Root owns the checkout, including the pages Caddy
   serves. The [backend unit](../operations/DEPLOY.md#11a-backend-service) gives the service
-  a writable state directory for optional practice totals.
+  a writable state directory for optional practice totals. The optional
+  practice update log adds a file shared with the publisher for operational
+  events only. Both services can write it, so it is not an audit trail.
 - **Loopback traffic.** The default unit combines `IPAddressAllow=localhost`
   and `IPAddressDeny=any`. Other local services may still be reachable.
 - **It cannot reconfigure Caddy.** On its default `localhost:2019`, Caddy's admin

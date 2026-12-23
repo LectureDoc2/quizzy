@@ -135,7 +135,8 @@ spellings of the same category, lecturer or lecture, are only warned about.
 
 The choices are part of the address, so a course page can link to the quizzes of
 one lecture: `/practice.html?lecture=Programmierung+1`. `lecturer` and `language`
-work the same way. The search text is never put there.
+work the same way. A link to the only named lecturer also filters out quizzes
+without a lecturer. The search text is never put there.
 
 ### Several authors
 

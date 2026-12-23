@@ -243,6 +243,16 @@ describe('Practice (browser, full stack)', () => {
       assert.deepStrictEqual((await state(page)).ids, ['tor']);
     });
 
+    it('honours the only lecturer in a link when some quizzes have no lecturer', async () => {
+      quizServer.setPracticeCatalog(await catalog([DESCRIBED[0], DESCRIBED[3]]));
+      const page = await openList('practice.html?lecturer=Dr.+Zoe+Adams');
+      assert.deepEqual((await state(page)).ids, ['geo']);
+      assert.deepEqual(await optionsOf(page, 'lecturer'), ['All lecturers', 'Dr. Zoe Adams']);
+      await page.click('#practice-reset');
+      assert.deepEqual((await state(page)).ids, ['geo', 'misc']);
+      assert.equal((await state(page)).search, '');
+    });
+
     it('offers only filters with something to choose between', async () => {
       quizServer.setPracticeCatalog(await catalog(FULL));
       assert.deepStrictEqual(await visibleFilters(await openList()), ['practice-search']);

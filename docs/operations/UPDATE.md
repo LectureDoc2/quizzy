@@ -149,6 +149,15 @@ curl -s https://<HOST>/api/practice | grep -o '"version":"[^"]*"'
 sudo journalctl -u quizzy-practice-sync -u quizzy-backend -n 40 --no-pager
 ```
 
+With the optional [practice update log](DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional),
+run `sudo tail -n 20 /var/log/quizzy/practice-updates.log`. Each line has a UTC
+timestamp. A `sync` entry shows the candidate commit and the current release on
+disk. Check the subsequent `backend` entry for the active commit and quiz count.
+`published` means the helper switched the files. `activated` means the backend
+accepted them. `kept` means it continues serving the previous catalog. Compare
+`active` with the API version above. Use the journals for detailed errors.
+The file contains no quiz content or student data.
+
 To take a change back, revert it in the repository. To stop following it for a while, set
 `PRACTICE_REPO_REF` to the id of a commit (`sudo systemctl edit --full quizzy-practice-sync`,
 then restart that unit; no lecture is affected). After updating Quizzy itself, restart the

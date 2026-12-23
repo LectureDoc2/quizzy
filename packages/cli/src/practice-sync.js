@@ -20,6 +20,7 @@
 import { lstatSync, realpathSync, unlinkSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
+import { logPracticeUpdate } from '@quizzy/server/practice-update-log.js';
 import { createPracticeRepository } from './practice-repository.js';
 
 const REFRESH_PATH = '/api/practice/refresh';
@@ -144,12 +145,17 @@ export async function main(args, env, overrides = {}) {
     return;
   }
 
+  const record = (outcome) => logPracticeUpdate(env.PRACTICE_UPDATE_LOG, {
+    service: 'sync', outcome, ...practice.status()
+  });
   const check = async () => {
     try {
       const commit = await practice.update();
+      record(commit ? 'published' : practice.status().refused ? 'refused' : 'unchanged');
       if (commit) console.log(`The practice quizzes are now those of commit ${commit}.`);
       return true;
     } catch (err) {
+      record('failed');
       console.error(`The practice quizzes stay as they are: ${err.message}`);
       return false;
     }

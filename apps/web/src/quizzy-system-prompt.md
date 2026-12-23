@@ -53,7 +53,7 @@ defaults and list your assumptions in the report.
 
 | Scenario | Settings | Also |
 |---|---|---|
-| Self-study | `"showCorrectAnswers": true` | Include hints as required in section 5. Quizzy does not display them yet. |
+| Self-study | `"showCorrectAnswers": true` | A lecturer filter on the practice page excludes quizzes without a lecturer in the catalog. Include hints as required in section 5. Quizzy does not display them yet. |
 | Live check | `"recordResults": "none"`, `"leaderboard": "complete"`, `"showCorrectAnswers": true` | |
 | Bonus points | `"recordResults": "all"`, `"leaderboard": "rank-only"`, `"showCorrectAnswers": true` | Every estimation question needs `bands` (section 3.5). Remind the user to encrypt the quiz and to replace the secret. |
 | Lecturer-driven exam | `"recordResults": "all"`, `"leaderboard": "none"`, `"showCorrectAnswers": false` | As for bonus points. Set `"randomOrder": true` on every multiple-choice question whose option order carries no meaning. Remind the user to check their examination regulations. |

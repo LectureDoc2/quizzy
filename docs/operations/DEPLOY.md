@@ -1000,8 +1000,11 @@ records until then, beyond `DETACHED_RETENTION_MINUTES`.
 A **student-driven exam** (`"mode": "exam"`) records the same, always. Its control
 window also shows who is at which question, who has no connection, and who has
 extra time; none of that goes into the CSV. Extra time may point to a student's health, so lecturers should
-not show the control window on the projector. A finished exam stays in RAM for at least
-90 minutes after its last connection has closed, or for `ENDED_ROOM_RETENTION_MINUTES` if that is longer.
+not show the control window on the projector. A finished exam stays in RAM as long as
+anybody is connected to it, an open control window included, and then for another
+90 minutes, or for `ENDED_ROOM_RETENTION_MINUTES` if that is longer. It is discarded
+twelve hours after the exam was *started* at the latest, not twelve hours after its room
+was opened.
 
 **Practice usage statistics** (`PRACTICE_STATS_DIR`) contain no personal data.
 They are totals per quiz and calendar day: games started, finished and

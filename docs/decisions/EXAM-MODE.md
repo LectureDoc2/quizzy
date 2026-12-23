@@ -166,7 +166,8 @@ student's health. The control window shows progress, connection and extra time w
 A finished exam is kept for at least 90 minutes after the last connection has closed
 (`ENDED_ROOM_RETENTION_MINUTES` if that is longer), so that a closed laptop does not
 cost the results. A live quiz is kept for 15 minutes.
-Every room closes 12 hours after its exam was started at the latest; that is why an exam
+An open control window is a connection too: while it is open, names and answers stay, though
+never beyond 12 hours after the exam was started. That limit is also why an exam
 takes at most 10 hours, extra time included.
 
 ## 7. After the exam

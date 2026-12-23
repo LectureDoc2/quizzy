@@ -1,5 +1,6 @@
 /**
- * The component's stylesheet, applied to its shadow root.
+ * The component's stylesheet, applied to its shadow root, and the design tokens
+ * that it shares with the Quizzy server's own pages.
  *
  * ## Why the CSS lives in a JavaScript module
  *
@@ -17,6 +18,14 @@
  * For a package whose entire purpose is being easy to embed, that is the wrong
  * trade -- so this module is the single source, authored directly.
  *
+ * ## The tokens
+ *
+ * `quizTokens` -- colours, fonts, radii, spacing -- is the only definition of
+ * the `--quiz-*` custom properties. The component uses them as fallbacks. For the
+ * server's pages, build.js writes them as /styles/quiz-tokens.css, which
+ * quiz-ui.css imports (the browser tests serve the same file). So the pages
+ * and the component cannot drift apart.
+ *
  * The `css` tag below is an identity function; it exists so that editors
  * highlight and format the contents as CSS.
  */
@@ -27,13 +36,10 @@
  */
 const css = (strings, ...values) => String.raw({ raw: strings }, ...values);
 
-export const quizStyles = css`
-:host {
-    display: block;
-    font-family:
-        system-ui,
-        -apple-system,
-        sans-serif;
+/** The `--quiz-*` custom properties, as declarations. */
+export const quizTokens = css`
+    --quiz-font: system-ui, -apple-system, sans-serif;
+    --quiz-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
     --quiz-primary: #2563eb;
     --quiz-primary-dark: #1d4ed8;
@@ -43,11 +49,21 @@ export const quizStyles = css`
     --quiz-success: #16a34a;
     --quiz-success-dark: #15803d;
     --quiz-success-alpha-10: rgba(22, 163, 74, 0.1);
+    /* A correct option or answer group, on the presenter's screen. */
+    --quiz-success-tint: color-mix(in srgb, var(--quiz-success) 12%, transparent);
 
     --quiz-danger: #dc2626;
     --quiz-danger-dark: #b91c1c;
     --quiz-danger-alpha-5: rgba(220, 38, 38, 0.05);
     --quiz-danger-alpha-20: rgba(220, 38, 38, 0.2);
+
+    /* Resubmit, a changed answer that does not count yet. Orange with
+       dark text, so that it cannot be taken for the red, white-lettered
+       "time is almost up" (danger); text contrast 5.2:1 (hover 6.5:1). */
+    --quiz-resubmit: #f97316;
+    --quiz-resubmit-hover: #fb923c;
+    --quiz-resubmit-text: #1e293b;
+    --quiz-resubmit-tint: #fff7ed;
 
     --quiz-warning: #ca8a04;
 
@@ -64,14 +80,33 @@ export const quizStyles = css`
     --quiz-radius: 0.5rem;
     --quiz-radius-sm: 0.25rem;
 
-    --quiz-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --quiz-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
     --quiz-focus-ring: 0 0 0 3px var(--quiz-primary-alpha-10);
 
     --quiz-space-xs: 0.5rem;
     --quiz-space-sm: 0.75rem;
     --quiz-space-md: 1rem;
     --quiz-space-lg: 1.5rem;
+`;
 
+/**
+ * The tokens as the pages' stylesheet, /styles/quiz-tokens.css. quiz-ui.css
+ * imports it into its `theme` layer.
+ */
+export const quizTokensStylesheet = `:root {${quizTokens}}\n`;
+
+// Resolve inherited properties first, including those from an external deck.
+// Keep defaults private so a :host declaration never masks an ancestor.
+const withFallbacks = styles => styles.replace(
+    /var\(--quiz-([\w-]+)\)/g, 'var(--quiz-$1, var(--_quiz-$1))'
+);
+const defaults = quizTokens.replace(/--quiz-([\w-]+):/g, '--_quiz-$1:');
+
+export const quizStyles = withFallbacks(css`
+:host {
+    display: block;
+    ${defaults}
+    font-family: var(--quiz-font);
     color: var(--quiz-text);
 }
 
@@ -138,23 +173,13 @@ export const quizStyles = css`
     }
 
     &.quiz-btn-secondary {
-        background: var(--quiz-surface-alt);
-        color: var(--quiz-text);
+        background: var(--quiz-secondary-bg, var(--quiz-surface-alt));
+        color: var(--quiz-secondary-text, var(--quiz-text));
         border: 1px solid var(--quiz-border);
 
         &:hover {
-            background: var(--quiz-border);
+            background: var(--quiz-secondary-hover, var(--quiz-border));
         }
-    }
-
-    &.quiz-btn-success {
-        background: var(--quiz-success);
-        color: var(--quiz-surface);
-    }
-
-    &.quiz-btn-danger {
-        background: var(--quiz-danger);
-        color: var(--quiz-surface);
     }
 }
 
@@ -178,9 +203,16 @@ export const quizStyles = css`
     }
 }
 
-.quiz-join-url {
+/* Secondary text: the join link, notes under a form, the file chosen. */
+.quiz-join-url,
+.quiz-info,
+.quiz-meta,
+.quiz-file-name {
     font-size: 0.875rem;
     color: var(--quiz-text-secondary);
+}
+
+.quiz-join-url {
     margin-top: var(--quiz-space-xs);
     word-break: break-all;
 
@@ -196,11 +228,11 @@ export const quizStyles = css`
 
 .quiz-room-code {
     font: inherit;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: var(--quiz-font-mono);
     font-weight: 600;
     letter-spacing: 0.05em;
-    color: var(--quiz-text);
-    background: var(--quiz-surface-alt);
+    color: var(--quiz-secondary-text, var(--quiz-text));
+    background: var(--quiz-secondary-bg, var(--quiz-surface-alt));
     border: 1px dashed var(--quiz-border-strong);
     border-radius: var(--quiz-radius-sm);
     padding: 0.1em 0.4em;
@@ -240,104 +272,6 @@ export const quizStyles = css`
     margin: var(--quiz-space-md) 0;
 }
 
-.quiz-question {
-    text-align: center;
-
-    &.quiz-question-text {
-        font-size: 1.125rem;
-        font-weight: 500;
-        margin: var(--quiz-space-md) 0;
-        line-height: 1.5;
-    }
-
-    &.quiz-question-counter {
-        font-size: 0.875rem;
-        color: var(--quiz-text-secondary);
-        margin-bottom: var(--quiz-space-xs);
-    }
-}
-
-.quiz-options {
-    display: flex;
-    flex-direction: column;
-    gap: var(--quiz-space-xs);
-    margin-top: var(--quiz-space-md);
-}
-
-.quiz-option {
-    padding: var(--quiz-space-md);
-    border: 1px solid var(--quiz-border);
-    border-radius: var(--quiz-radius);
-    background: var(--quiz-surface-alt);
-    cursor: pointer;
-    text-align: left;
-    transition: all 0.15s;
-    user-select: none;
-
-    &:hover {
-        background: var(--quiz-border);
-    }
-
-    &.selected {
-        background: var(--quiz-primary-alpha-10);
-        border-color: var(--quiz-primary);
-        font-weight: 500;
-    }
-
-    &.correct {
-        background: var(--quiz-success-alpha-10);
-        border-color: var(--quiz-success);
-    }
-
-    &.incorrect {
-        opacity: 0.6;
-    }
-}
-
-.quiz-timer {
-    font-size: 1.5rem;
-    font-weight: 600;
-    color: var(--quiz-primary);
-    margin: var(--quiz-space-xs) 0;
-
-    &.urgent {
-        color: var(--quiz-danger);
-    }
-}
-
-.quiz-leaderboard {
-    margin-top: var(--quiz-space-md);
-
-    &.quiz-leaderboard-item {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: var(--quiz-space-sm) var(--quiz-space-md);
-        border-bottom: 1px solid var(--quiz-border);
-
-        &:first-child {
-            background: var(--quiz-primary-alpha-5);
-            font-weight: 600;
-        }
-    }
-
-    &.quiz-leaderboard-rank {
-        width: 2rem;
-        text-align: center;
-        font-weight: 600;
-    }
-
-    &.quiz-leaderboard-name {
-        flex: 1;
-        margin-left: var(--quiz-space-md);
-    }
-
-    &.quiz-leaderboard-score {
-        font-weight: 600;
-        color: var(--quiz-primary);
-    }
-}
-
 .quiz-error {
     color: var(--quiz-danger);
     background: var(--quiz-danger-alpha-5);
@@ -348,8 +282,6 @@ export const quizStyles = css`
 }
 
 .quiz-info {
-    color: var(--quiz-text-secondary);
-    font-size: 0.875rem;
     margin: var(--quiz-space-xs) 0;
 }
 
@@ -361,20 +293,13 @@ export const quizStyles = css`
     flex-wrap: wrap;
 }
 
-/* Quiz preview */
-.quiz-preview {
+.quiz-preview,
+.quiz-upload {
     text-align: center;
 }
 
 .quiz-meta {
-    color: var(--quiz-text-secondary);
-    font-size: 0.875rem;
     margin: var(--quiz-space-xs) 0 var(--quiz-space-md) 0;
-}
-
-/* File upload */
-.quiz-upload {
-    text-align: center;
 }
 
 .quiz-file-label {
@@ -384,29 +309,18 @@ export const quizStyles = css`
 }
 
 .quiz-file-input {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
 }
 
-.quiz-file-btn {
-    display: inline-block;
-    padding: var(--quiz-space-sm) var(--quiz-space-md);
-    border: 1px solid var(--quiz-border);
-    border-radius: var(--quiz-radius);
-    background: var(--quiz-surface-alt);
-    color: var(--quiz-text);
-    font-size: 1rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.15s;
-
-    &:hover {
-        background: var(--quiz-border);
-    }
+.quiz-file-label:focus-within {
+    outline: 2px solid var(--quiz-primary);
+    outline-offset: 3px;
 }
 
 .quiz-file-name {
-    color: var(--quiz-text-secondary);
-    font-size: 0.875rem;
     margin-bottom: var(--quiz-space-sm);
     word-break: break-all;
 }
@@ -422,6 +336,6 @@ export const quizStyles = css`
         padding: var(--quiz-space-md);
     }
 }
-`;
+`);
 
 export default quizStyles;

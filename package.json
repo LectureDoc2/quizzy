@@ -8,21 +8,18 @@
   "license": "BSD-3-Clause",
   "packageManager": "pnpm@12.27.0+sha512.49a274cf0cd4b3674b4f03c089f686cd7437083d35f4393146f9262c1b3bb7cede18743b849b4d28c48b693952597e8f59da02115c53142b691e38e852088d05",
   "scripts": {
-    "build": "node build.js",
-    "watch": "node build.js --watch",
-    "start": "pnpm --filter ld-quiz-server start",
-    "dev": "pnpm build && pnpm --filter ld-quiz-server start",
-    "test": "pnpm --filter ld-quiz-server test",
-    "test:browser": "pnpm --filter ld-quiz-server test:browser",
-    "test:all": "pnpm --filter ld-quiz-server test:all",
-    "encrypt": "node tools/encrypt-quiz.js",
-    "validate": "node tools/validate-quiz.js",
+    "build": "pnpm --filter @quizzy/web build",
+    "watch": "pnpm --filter @quizzy/web watch",
+    "start": "pnpm --filter @quizzy/server start",
+    "dev": "pnpm build && pnpm --filter @quizzy/server start",
+    "test": "node scripts/coverage.js",
+    "test:browser": "pnpm --filter @quizzy/web test:browser",
+    "test:fuzz": "pnpm --filter @quizzy/server test:fuzz && pnpm --filter @quizzy/web test:fuzz",
+    "test:all": "pnpm test && pnpm test:browser",
+    "encrypt": "node packages/cli/src/encrypt-quiz.js",
+    "validate": "node packages/cli/src/validate-quiz.js",
+    "validate-practice": "node packages/cli/src/validate-practice.js",
+    "practice-sync": "node packages/cli/src/practice-sync.js",
     "clean": "rm -rf dist"
-  },
-  "dependencies": {
-    "@lecturedoc2/libcrypto": "^1.1.0"
-  },
-  "devDependencies": {
-    "esbuild": "^0.28.2"
   }
 }

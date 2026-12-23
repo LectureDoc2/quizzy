@@ -1,8 +1,7 @@
 # @lecturedoc2/quizzy
 
-The `<ld-quiz>` web component enables the embedding of real-time quizzes 
-in any HTML authoring system. This package is the *client half*; it requires
-a running [quizzy server](https://github.com/LectureDoc2/quizzy).
+Embed a live quiz in an HTML page. You need a running
+[Quizzy server](https://github.com/LectureDoc2/quizzy).
 
 ## Install
 
@@ -15,48 +14,30 @@ import "@lecturedoc2/quizzy"; // registers <ld-quiz>
 ```
 
 ```html
-<ld-quiz quiz='{"title":"Demo","questions":[]}'
+<ld-quiz quiz='{"title":"Demo","questions":[
+  {"type":"multiple-choice","text":"Which number is even?",
+   "options":["2","3"],"correctIndices":[0]}
+]}'
          server-url="https://quiz.example.com"></ld-quiz>
 ```
 
-The import has a side effect on purpose: the custom element registers itself.
-To choose the tag name instead, import the registrar and call it:
+Importing the package registers `<ld-quiz>`. If another implementation owns
+that name, the component logs an error and leaves it in place. In that case
+you can register this copy under a free name with `defineLdQuiz("my-quiz")`.
+A constructor already registered as `ld-quiz` cannot be registered twice.
 
-```js
-import { defineLdQuiz } from "@lecturedoc2/quizzy";
-defineLdQuiz("my-quiz");
-```
+### Without a bundler
 
-Registration is guarded. `customElements.define` throws on a name that is
-already taken, and the throw aborts the module doing the defining — which would
-take down a page that happens to load two copies of the component, e.g. a
-LectureDoc2 deck bundling it, embedded in a Moodle course that loads the hosted
-script. The second copy warns to the console and yields instead. Call
-`defineLdQuiz("other-tag")` if both copies genuinely need to be live.
-
-### This package ships source, not a bundle
-
-The entry point is unminified ES module source with bare imports of
-[`@lecturedoc2/libcrypto`](https://www.npmjs.com/package/@lecturedoc2/libcrypto)
-and [`qrcode-generator`](https://www.npmjs.com/package/qrcode-generator). Those
-resolve under any bundler, and under nothing else — a browser cannot resolve a
-bare specifier without an import map.
-
-If the embedding page is produced by something that cannot build — a Moodle
-course, a CMS, a hand-written HTML file — do not reach for this package. Use the
-pre-bundled script the quiz server publishes:
+The npm package ships ES modules with bare imports. If your page has neither
+a bundler nor an import map, replace the import with the server's bundle.
 
 ```html
 <script type="module"
         src="https://quiz.example.com/component/1.0.1/ld-quiz.js"></script>
 ```
 
-Prefer this **versioned** URL. `/component/<version>/ld-quiz.js` is immutable: it
-is served with a one-year `immutable` cache header and its bytes never change, so
-it can be pinned with Subresource Integrity and will still mean the same thing next
-term. `/component/ld-quiz.js` tracks whatever the server was last deployed with,
-which is convenient for the pages served alongside it and a poor promise to make to
-anyone else. `/component/version.json` reports the deployed version.
+Check `/component/version.json` for the deployed version. Browsers can cache
+the versioned URL for a year. Use `/component/ld-quiz.js` to follow deployments.
 
 ## Attributes
 
@@ -67,42 +48,53 @@ anyone else. `/component/version.json` reports the deployed version.
 | `server-url` | origin of the quiz server; defaults to the embedding page's origin, so it is needed whenever the deck is served from elsewhere |
 | `presenter-name` | prefills the presenter name; see below |
 
-The three ways to supply the quiz:
+For an encrypted quiz, paste the encrypted text into `quiz` and add `encrypted`.
 
-- **Plain JSON** in `quiz`, as in the example above. The quiz title is shown with a
-  *Start Quiz* button; no password is required.
-- **Encrypted**: add `encrypted`, and the presenter is prompted for the password
-  that decrypts it:
+```html
+<ld-quiz encrypted quiz="..." presenter-name="Michael Eichberg"
+         server-url="https://quiz.example.com"></ld-quiz>
+```
 
-  ```html
-  <ld-quiz encrypted quiz="MTAwMDAw:abc123...encrypted-data..."
-           server-url="https://quiz.example.com"></ld-quiz>
-  ```
-
-- **No `quiz` attribute**: the presenter selects a `.json` file, and its title is
-  shown with a *Start Quiz* button.
-
-The quiz format and how to encrypt a quiz are described in the
-[repository README](https://github.com/LectureDoc2/quizzy#quiz-json-format).
+See [Quiz JSON](https://github.com/LectureDoc2/quizzy#quiz-json-format)
+and [encryption](https://github.com/LectureDoc2/quizzy#3-validate-and-encrypt-the-quiz).
 
 ### `presenter-name`
 
-The presenter name is an isolation key, not a secret: it is what separates two
-lecturers running the same quiz file, and reproducing it exactly is what lets a
-presenter reattach to their own running session after a crash or a reload.
-Typing it slightly differently — `Michael` one week, `michael ` the next — is
-therefore the failure this attribute exists to prevent. Since a slide set is
-nearly always presented by the person who wrote it, the slide set is the right
-place to state the name:
+Choose a name of at least four characters. Starting the same quiz with the
+same name reconnects to an unfinished session. Case and extra whitespace
+don't matter. Use different names to run separate sessions.
 
-```html
-<ld-quiz encrypted quiz="..." presenter-name="Michael Eichberg"></ld-quiz>
+The attribute overrides the name saved in `localStorage`. You can edit it
+before starting. The results CSV includes the session name.
+
+## Styling
+
+Set `--quiz-*` CSS properties on the deck or a surrounding element to style
+all quizzes within it. A value set directly on `ld-quiz` wins over inherited
+values. Unset properties use the built-in defaults. Older releases masked
+ancestor values, so check existing deck styles when upgrading.
+
+```css
+.slides {
+  --quiz-font: Arial, sans-serif;
+  --quiz-primary: #35444c;
+  --quiz-primary-dark: #202b31;
+  --quiz-secondary-bg: #35444c;
+  --quiz-secondary-text: white;
+  --quiz-secondary-hover: #202b31;
+}
+ld-quiz::part(file-button) { font-weight: bold; }
 ```
 
-It only prefills the field; the presenter can still change it before starting.
-The attribute takes precedence over the name remembered in `localStorage`,
-because it is a deliberate statement about this deck whereas the remembered
-value is whatever the last person at this lectern happened to type.
+The three secondary properties control the background, label and hover
+background of secondary controls. See `quizTokens` below for the shared
+colors, spacing, radii, shadow and focus ring.
+
+Use `::part(container)` for the outer box, `::part(upload)` and
+`::part(upload-title)` for the upload view and its heading, and
+`::part(file-label)` and `::part(file-button)` for the file label and its
+visible button. The file input is keyboard focusable. Keep the label's
+focus outline visible.
 
 ## Exports
 
@@ -110,7 +102,7 @@ value is whatever the last person at this lectern happened to type.
 |---|---|
 | `@lecturedoc2/quizzy` | `defineLdQuiz`, `QuizHost`, `PROTOCOL_VERSION`; registers `<ld-quiz>` on import |
 | `@lecturedoc2/quizzy/protocol` | the wire contract — `PROTOCOL_VERSION`, `PROTOCOL_MISMATCH`, `isCompatibleProtocol`, `protocolMismatchMessage` |
-| `@lecturedoc2/quizzy/styles` | the component's stylesheet, as a JS template string |
+| `@lecturedoc2/quizzy/styles` | `quizStyles` (component stylesheet), `quizTokens` (custom property declarations) and `quizTokensStylesheet` (those declarations wrapped in `:root { … }`) |
 
 `PROTOCOL_VERSION` describes the wire format, not this package's version; see
 [Protocol versioning](https://github.com/LectureDoc2/quizzy#protocol-versioning)
@@ -121,42 +113,27 @@ for what a server does with it.
 | Requirement | Why |
 |---|---|
 | a secure context (`https`, or `localhost`) | Web Crypto is used for hashing and decryption |
-| `script-src` allowing the quiz host | the module may be loaded from there |
-| `connect-src` allowing `wss://<quiz-host>` | the game runs over a WebSocket |
-| `style-src` allowing the quiz host | the KaTeX and highlighting stylesheets are linked into the shadow root ([why linked](https://github.com/LectureDoc2/quizzy/blob/main/ARCHITECTURE.md#which-files-belong-to-which-part)) |
-| `img-src data:` | the join QR code is drawn to a canvas |
+| `script-src` allowing the script origin | needed when loading the hosted bundle |
+| `connect-src` allowing the Quizzy HTTPS and WSS origins | the component fetches `/api/config` before connecting to the WebSocket |
+| `style-src` allowing the stylesheet origin | the component links the KaTeX and highlighting stylesheets |
+| `font-src` allowing the KaTeX font origin | formulas use web fonts |
 
-Note what is **not** on that list: `style-src 'unsafe-inline'`. The component's
-own styles are applied as a constructed stylesheet (`adoptedStyleSheets`) — a
-JavaScript object rather than markup, and therefore outside the reach of
-`style-src`. A host with a strict policy needs no concession for it. Browsers
-without constructed stylesheets fall back to a `<style>` element, and there the
-old requirement returns.
-
-The stylesheet is authored as a plain JavaScript module rather than a `.css`
-file, so consumers need no CSS import plugin, import attribute or asset
-pipeline — and get no silent `undefined` when one is forgotten.
+Use a browser with constructed stylesheets (`adoptedStyleSheets`). The
+component draws the QR code directly on a canvas.
 
 ## Moodle
 
-Nothing Moodle-specific is required: a filter or editor plugin that emits the
-`<ld-quiz>` element and the hosted `<script type="module">` above is enough, plus
-the CSP directives listed above. Results stay in the quiz session — there is no
-LTI integration and no grade passback, and the server persists nothing.
+A filter or editor plugin can insert the element and hosted script above.
+Download results as CSV. Quizzy has no LTI integration or grade passback.
 
 ## Third-party code
 
 The QR code is generated by [`qrcode-generator`](https://github.com/kazuhikoarase/qrcode-generator),
 the QR Code Generator for JavaScript by Kazuhiko Arase
-(<http://www.d-project.com/>), used under the MIT license. It is a normal
-dependency rather than a vendored copy, so it updates with `npm update` like
-anything else. "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
+(<http://www.d-project.com/>), used under the MIT license. "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
 
-Its MIT notice is restated as an `@license` block at the top of
-`src/qr-canvas.js` (the module that draws the symbol onto a canvas). That is not
-decoration: the package's own header is an ordinary line-comment block, which
-esbuild strips, so without the first-party copy the attribution would be missing
-from every bundle.
+The `@license` block in [qr-canvas.js](src/qr-canvas.js) preserves the MIT
+notice when esbuild strips the dependency's line comments.
 
 ## License
 

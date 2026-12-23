@@ -1,0 +1,231 @@
+/* Loaded after the shared, layered styles. The same properties reach ld-quiz. */
+:root {
+  --quiz-brand: #e2001a;
+  --quiz-font: Arial, sans-serif;
+  --quiz-primary: #35444c;
+  --quiz-primary-dark: #202b31;
+  --quiz-primary-alpha-10: #e5eaed;
+  --quiz-primary-alpha-5: #f1f4f5;
+  --quiz-secondary-bg: var(--quiz-primary);
+  --quiz-secondary-text: white;
+  --quiz-secondary-hover: var(--quiz-primary-dark);
+  --quiz-bg: white;
+  --quiz-surface-alt: #f1f4f5;
+  --quiz-text: #212e35;
+  --quiz-text-secondary: #46565f;
+  --quiz-border: #d8dfe2;
+  --quiz-border-strong: #718089;
+  --quiz-radius: 0;
+  --quiz-radius-sm: 0;
+  --quiz-shadow: none;
+  --quiz-focus-ring: 0 0 0 2px white, 0 0 0 4px var(--quiz-primary);
+  --gutter: clamp(1rem, 5vw, 3.5rem);
+}
+
+body { background: white; }
+.content a:not(.btn) { color: #b90017; text-underline-offset: .15em; }
+.btn, .ordering__move, .menu-button, .masthead summary {
+  background: var(--quiz-primary);
+  color: white;
+  border-color: transparent;
+}
+.btn:disabled, .ordering__move:disabled { background: #535d64; color: #d0d5d9; opacity: 1; }
+/* Take the frame out of the padding, so changing state never adds height. */
+.btn:is(.submit--done, .submit--resubmit, .submit--urgent, .btn--danger) {
+  border: 4px solid transparent;
+  padding: calc(var(--quiz-space-sm) - 4px) calc(var(--quiz-space-md) - 4px);
+}
+.btn.btn--secondary:not(.btn--small) { border: 0; }
+/* Keep Submit's full width once the answer is sent, so the button never jumps. */
+.btn.submit--answered { width: 100%; min-width: 0; }
+.btn.submit--done:disabled {
+  background: var(--quiz-primary-dark);
+  color: #b6f3cd;
+  border-color: var(--quiz-success);
+}
+/* Keep a grey action surface. The stop symbol distinguishes ending an
+   activity even when the presenter cannot distinguish red from green. */
+.btn.btn--danger:enabled { border-color: var(--quiz-danger); }
+.btn--danger::before { content: ""; width: .65em; height: .65em; background: currentColor; }
+.option--selected { box-shadow: inset 4px 0 var(--quiz-primary); font-weight: bold; }
+button:focus-visible, .masthead summary:focus-visible { box-shadow: var(--quiz-focus-ring); }
+.submit__time { margin-left: .25em; }
+.btn.submit--urgent:enabled {
+  background: var(--quiz-danger);
+  border-color: var(--quiz-primary);
+  font-weight: bold;
+}
+.btn.submit--urgent:disabled { border-color: var(--quiz-danger); }
+.submit--urgent .submit__time { font-weight: bold; }
+.btn.submit--resubmit { border-color: var(--quiz-resubmit); }
+
+/* Site navigation. Use the same logo link on the join screen, but leave
+   the whole screen to the question while a game is running. */
+.masthead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 1.25rem max(var(--gutter), (100% - 68rem) / 2);
+  border-bottom: 1px solid var(--quiz-border);
+}
+.brand, .masthead nav div, .masthead nav a {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  color: var(--quiz-text);
+  font-weight: bold;
+  text-decoration: none;
+  min-height: 44px;
+}
+.brand img { width: 8rem; height: auto; }
+.brand strong { border-left: 1px solid var(--quiz-border); padding: .35rem 0 .35rem 1.5rem; font-size: 1.6rem; }
+.masthead nav a[aria-current] { box-shadow: inset 0 -3px var(--quiz-brand); }
+.masthead details { display: none; }
+body > .brand { display: none; }
+body:has(#join-form) > .brand { display: flex; margin-bottom: 1rem; }
+.footer {
+  background: var(--quiz-surface-alt);
+  padding: 1.25rem .75rem;
+  color: var(--quiz-text-secondary);
+  text-align: center;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+/* Homepage */
+.home {
+  max-width: 68rem;
+  width: calc(100% - 2 * var(--gutter));
+  padding: 2.25rem 0 0;
+  min-height: calc(100svh - 6rem);
+  display: flex;
+  flex-direction: column;
+}
+.home .section ~ .section, .home h2, .home ld-quiz::part(upload-title) { display: none; }
+.home .section {
+  position: relative;
+  padding: 3.5rem 46% 3rem 4%;
+  border: none;
+  overflow-wrap: anywhere;
+}
+.home .section::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 57%;
+  background: url(hero.svg) center / cover;
+}
+.home .intro { display: block; }
+.intro strong { font-size: .8rem; color: #c60018; text-transform: uppercase; letter-spacing: .12em; }
+.intro h1 { font-size: clamp(2rem, 4.5vw, 3.4rem); letter-spacing: -.04em; margin: .25em 0; }
+.home ld-quiz::part(container) { background: transparent; padding: 0; border: 0; }
+.home ld-quiz::part(upload) { text-align: left; }
+.home ld-quiz::part(file-button) { font-size: 1.05rem; font-weight: bold; padding: 1rem 1.5rem; }
+.home ld-quiz::part(file-button)::before { content: "↑"; }
+.home .tasks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-bottom: 2rem; }
+.tasks a {
+  padding: 1.25rem 0;
+  border-top: 3px solid var(--quiz-brand);
+  color: var(--quiz-text-secondary);
+  text-decoration: none;
+}
+.tasks strong { display: block; color: var(--quiz-text); font-size: 1.35rem; margin-bottom: .5rem; }
+.tasks strong::after, .practice-card::after { content: "→"; float: right; color: #c60018; font-size: 1.4rem; }
+.home .footer, .practice .footer { margin-top: auto; }
+.home .footer { margin-inline: calc(-1 * var(--gutter)); }
+
+/* Documentation and demos */
+.content .section { border: 0; border-bottom: 1px solid var(--quiz-border); padding: 0 0 1.5rem; background: white; }
+.content h1, .practice h1 { font-size: clamp(1.8rem, 4vw, 2.75rem); letter-spacing: -.035em; text-align: left; }
+.steps li::marker { font-weight: bold; color: #bd0016; }
+.topbar__title { display: none; }
+.copy-box pre.copyable { background: var(--quiz-surface-alt); overflow-wrap: anywhere; }
+.content .steps a.instructions {
+  display: flex;
+  width: fit-content;
+  font-weight: bold;
+  text-decoration: none;
+  align-items: center;
+  min-height: 44px;
+  margin-block: .4rem;
+  padding: .5rem 1rem;
+  color: white;
+  background: var(--quiz-primary);
+}
+.menu-button { min-height: 44px; }
+@media (min-width: 960px) {
+  .toc { background: white; border-width: 0 1px 0 0; padding: 0 1rem 0 0; }
+}
+
+/* Practice catalog */
+body:has(.practice) { padding: 0; }
+.practice { max-width: 56rem; display: flex; flex-direction: column; flex: 1; }
+.practice > .container { padding: 2rem var(--gutter); margin: 0; border: 0; line-height: 1.45; }
+.practice__intro, .practice .join-privacy { text-align: left; }
+.practice-category { border-width: 1px 0 0; margin: 0; }
+.practice-category:last-child { border-bottom-width: 1px; }
+.practice-category__summary {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: 1rem .75rem;
+  font-size: 1.125rem;
+}
+.practice-category__summary::-webkit-details-marker { display: none; }
+.practice-category__count { margin-left: auto; white-space: nowrap; }
+.practice-category__count::before { content: none; }
+.practice-category__summary::after { content: "+"; }
+.practice-category[open] > summary::after { content: "−"; }
+.practice-category[open] > summary { background: var(--quiz-surface-alt); box-shadow: inset 4px 0 var(--quiz-brand); }
+.practice-category__list { padding: 0; gap: 0; }
+.practice-card { display: grid; grid-template-columns: 1fr auto; background: white; border: 0; overflow-wrap: anywhere; }
+.practice-card > * { grid-column: 1; }
+.practice-card::after { grid-area: 1 / 2; line-height: 1; }
+.practice-category li + li { border-top: 1px solid var(--quiz-border); }
+
+@media (max-width: 760px) {
+  .masthead { padding-block: .875rem; position: relative; }
+  .brand { gap: .875rem; }
+  .brand img { width: 5.875rem; }
+  .brand strong { padding-left: .875rem; font-size: 1.3rem; }
+  .masthead nav > div { display: none; }
+  .masthead details { display: block; }
+  .masthead summary { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+  .masthead summary::-webkit-details-marker { display: none; }
+  .masthead details div {
+    position: absolute;
+    top: 100%;
+    right: var(--gutter);
+    background: white;
+    z-index: 25;
+    flex-direction: column;
+    align-items: stretch;
+    padding: .75rem 1.5rem;
+    gap: .25rem;
+    box-shadow: 0 4px 16px #212e3533;
+  }
+  .home { padding-top: 1.25rem; min-height: calc(100svh - 73px); }
+  .home .section { padding: 0 1.25rem .5rem; margin-bottom: 1.25rem; }
+  .home .section::after { display: none; }
+  .home .section::before {
+    content: "";
+    display: block;
+    height: clamp(6rem, 32vw, 10rem);
+    margin: 0 -1.25rem 1.25rem;
+    background: url(hero.svg) center / cover;
+  }
+  .home ld-quiz::part(file-label), .home ld-quiz::part(file-button) { width: 100%; box-sizing: border-box; }
+  .home .tasks { grid-template-columns: auto; gap: 0; margin-bottom: 1rem; }
+  .tasks a { padding: 1rem 0; font-size: .9375rem; }
+  .tasks a + a { border-top: 1px solid var(--quiz-border); }
+  .tasks strong { font-size: 1.15rem; margin-bottom: .25rem; }
+  .footer { font-size: .8125rem; }
+}
+
+@media (hover: hover) {
+  .content .steps a.instructions:hover, .btn:hover:enabled, .ordering__move:hover:enabled, .menu-button:hover:enabled, .masthead summary:hover { background: var(--quiz-primary-dark); }
+  .btn.submit--urgent:hover:enabled { background: var(--quiz-danger-dark); }
+  .masthead nav a:hover { box-shadow: inset 0 -3px var(--quiz-brand); }
+  .tasks a:hover strong, .practice-card:hover .practice-card__title { text-decoration: underline; }
+  .toc a:hover { box-shadow: inset 3px 0 var(--quiz-brand); }
+}

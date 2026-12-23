@@ -1,0 +1,324 @@
+@layer reset, theme, base, components;
+
+/* The design tokens (--quiz-*), shared with the <ld-quiz> component: written
+   from packages/ld-quiz/src/quiz-styles.js by build.js. */
+@import url("quiz-tokens.css") layer(theme);
+
+@layer reset {
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    /* Any rule that sets a display would otherwise show a hidden element. */
+    [hidden] {
+        display: none !important;
+    }
+}
+
+@layer base {
+    body {
+        font-family: var(--quiz-font);
+        margin: 0;
+        color: var(--quiz-text);
+        background: var(--quiz-bg);
+    }
+
+    h1,
+    h2,
+    h3 {
+        margin-top: 0;
+        color: var(--quiz-text);
+    }
+
+    /* A quick second tap is a second tap, not a zoom (iOS Safari). */
+    button,
+    .option {
+        touch-action: manipulation;
+    }
+
+    /* Read out by screen readers; not shown. */
+    .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+    }
+}
+
+@layer components {
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--quiz-space-xs);
+        padding: var(--quiz-space-sm) var(--quiz-space-md);
+        border: none;
+        border-radius: var(--quiz-radius);
+        font-size: 1rem;
+        font-weight: 500;
+        line-height: 1.25;
+        cursor: pointer;
+        transition: background 0.15s;
+    }
+    .btn:disabled {
+        background: var(--quiz-border-strong);
+        color: var(--quiz-text-secondary);
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    .btn--primary {
+        background: var(--quiz-primary);
+        color: var(--quiz-surface);
+
+        @media (hover: hover) {
+            &:hover:not(:disabled) {
+                background: var(--quiz-primary-dark);
+            }
+        }
+    }
+
+    .btn--secondary {
+        background: var(--quiz-surface-alt);
+        color: var(--quiz-text);
+        border: 1px solid var(--quiz-border);
+
+        @media (hover: hover) {
+            &:hover:not(:disabled) {
+                background: var(--quiz-border);
+            }
+        }
+    }
+
+    .btn--success {
+        background: var(--quiz-success);
+        color: var(--quiz-surface);
+
+        @media (hover: hover) {
+            &:hover:not(:disabled) {
+                background: var(--quiz-success-dark);
+            }
+        }
+    }
+
+    .btn--danger {
+        background: var(--quiz-danger);
+        color: var(--quiz-surface);
+
+        @media (hover: hover) {
+            &:hover:not(:disabled) {
+                background: var(--quiz-danger-dark);
+            }
+        }
+    }
+
+    .btn--full {
+        width: 100%;
+    }
+
+    /* A minor action next to the content it acts on. */
+    .btn--small {
+        padding: 0.2rem 0.6rem;
+        font-size: 0.8125rem;
+    }
+
+    .input {
+        width: 100%;
+        padding: var(--quiz-space-sm) var(--quiz-space-md);
+        border: 1px solid var(--quiz-border);
+        border-radius: var(--quiz-radius);
+        font-size: 1rem;
+        margin-bottom: var(--quiz-space-sm);
+        background: var(--quiz-surface-alt);
+        color: var(--quiz-text);
+
+        &:focus {
+            outline: none;
+            border-color: var(--quiz-primary);
+            box-shadow: var(--quiz-focus-ring);
+        }
+    }
+
+    .error {
+        color: var(--quiz-danger);
+        background: var(--quiz-danger-alpha-5);
+        padding: var(--quiz-space-sm) var(--quiz-space-md);
+        border-radius: var(--quiz-radius);
+        border: 1px solid var(--quiz-danger-alpha-20);
+        margin: var(--quiz-space-xs) 0;
+    }
+
+    /*
+     * A boxed message -- a notice, a warning, the quiz's settings. The
+     * modifiers say what kind: --info and --warning tint it, --resubmit is an
+     * answer changed and not sent yet, and an --edge marks its left side.
+     */
+    .callout {
+        padding: var(--quiz-space-sm);
+        font-size: 0.875rem;
+        color: var(--quiz-text);
+        background: var(--quiz-surface-alt);
+        border: 1px solid var(--quiz-border);
+        border-radius: var(--quiz-radius-sm);
+    }
+
+    .callout--info {
+        background: var(--quiz-primary-alpha-5);
+        border-color: var(--quiz-primary);
+    }
+
+    .callout--warning {
+        background: color-mix(in srgb, var(--quiz-warning) 15%, var(--quiz-surface));
+        border-color: var(--quiz-warning);
+    }
+
+    .callout--resubmit {
+        background: var(--quiz-resubmit-tint);
+        border-color: var(--quiz-resubmit);
+    }
+
+    .callout--edge-primary {
+        border-left: 0.25rem solid var(--quiz-primary);
+    }
+
+    .callout--edge-danger {
+        border-left: 0.25rem solid var(--quiz-danger-dark);
+    }
+
+    .card {
+        background: var(--quiz-surface);
+        border-radius: var(--quiz-radius);
+        padding: var(--quiz-space-lg);
+        box-shadow: var(--quiz-shadow);
+    }
+
+    .panel {
+        background: var(--quiz-surface-alt);
+        border-radius: var(--quiz-radius);
+        padding: var(--quiz-space-md);
+    }
+
+    .question {
+        text-align: center;
+
+        pre {
+            text-align: left;
+        }
+    }
+
+    .options {
+        display: flex;
+        flex-direction: column;
+        gap: var(--quiz-space-xs);
+        margin-top: var(--quiz-space-md);
+    }
+
+    .option {
+        padding: var(--quiz-space-md);
+        border: 1px solid var(--quiz-border);
+        border-radius: var(--quiz-radius);
+        background: var(--quiz-surface-alt);
+        cursor: pointer;
+        text-align: left;
+        font-size: 1rem;
+        transition: all 0.15s;
+        user-select: none;
+
+        /* Only where there is one: after a tap it would stick, and on the
+           next question mark the option under that spot as if chosen. */
+        @media (hover: hover) {
+            &:hover:where(:not(.feedback__option)) {
+                background: var(--quiz-border);
+            }
+        }
+    }
+    .option--selected {
+        background: var(--quiz-primary-alpha-10);
+        border-color: var(--quiz-primary);
+        font-weight: 500;
+    }
+
+    /*
+     * The inner rules need a descendant combinator, not `&.`.
+     *
+     * `&.leaderboard__item` compiles to `.leaderboard.leaderboard__item` -- one
+     * element carrying both classes -- but the item is a *child* of the board,
+     * so these four rules matched nothing at all. The row therefore never
+     * became a flex container and the score sat flush against the name.
+     */
+    .leaderboard {
+        margin-top: var(--quiz-space-md);
+        display: flex;
+        flex-direction: column;
+        gap: var(--quiz-space-xs);
+
+        .leaderboard__item {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: var(--quiz-space-md);
+            padding: var(--quiz-space-sm) var(--quiz-space-md);
+            border-bottom: 1px solid var(--quiz-border);
+
+            /* Correct as `&.`: the modifier does sit on the item itself. */
+            &.leaderboard__item--highlight {
+                background: var(--quiz-primary-alpha-5);
+                font-weight: 600;
+            }
+        }
+
+        .leaderboard__rank {
+            flex: none;
+            width: 2rem;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .leaderboard__name {
+            flex: 1;
+            text-align: left;
+            /* Let a long name wrap instead of pushing the score out of line. */
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .leaderboard__score {
+            flex: none;
+            margin-left: auto;
+            text-align: right;
+            /* Equal-width digits, so scores line up as a column. */
+            font-variant-numeric: tabular-nums;
+            min-width: 3.5rem;
+            font-weight: 600;
+            color: var(--quiz-primary);
+        }
+    }
+
+    .waiting {
+        text-align: center;
+        padding: var(--quiz-space-lg);
+    }
+
+    .spinner {
+        width: 40px;
+        height: 40px;
+        border: 3px solid var(--quiz-border);
+        border-top-color: var(--quiz-primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto var(--quiz-space-md);
+    }
+
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+}

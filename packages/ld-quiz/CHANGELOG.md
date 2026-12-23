@@ -5,15 +5,33 @@
 Versions here describe **the component's public surface**: the element, its
 attributes, and the package's exports. They are deliberately not tied to the
 quiz server's version, nor to `PROTOCOL_VERSION` in `src/protocol.js`; see
-[PUBLISH.md](../../PUBLISH.md) for why the three numbers move independently.
+[PUBLISH.md](../../docs/development/PUBLISH.md) for why the three numbers move independently.
 
 ## Unreleased
 
-No change to the element or its attributes. `create_room` gains an optional
+The element name and attributes are unchanged. `create_room` gains an optional
 field; `PROTOCOL_VERSION` is unchanged, as servers ignore fields they do not know.
 
 ### Changed
 
+- **Styling and keyboard access.** The component now inherits `--quiz-*`
+  properties from the surrounding page. Decks that already define these
+  properties on an ancestor may look different after upgrading. Secondary
+  controls accept `--quiz-secondary-bg`, `--quiz-secondary-text` and
+  `--quiz-secondary-hover`. The new CSS parts are `container`, `upload`,
+  `upload-title`, `file-label` and `file-button`. The file chooser now
+  participates in keyboard navigation and shows focus on its label.
+
+- **`@lecturedoc2/quizzy/styles` also exports the design tokens**, as
+  `quizTokens` (the `--quiz-*` declarations) and `quizTokensStylesheet`. They
+  are the one definition the component and the Quizzy server's pages share.
+  The component now uses the shared button styles for Choose File and the
+  same lighter shadow as the pages. Unused question, option, timer,
+  leaderboard and button styles have been removed.
+- **The login of an encrypted quiz uses the same name field as the preview.**
+  The hint about reattaching sits under the name field rather than below the
+  form, and a name that is too short gets the component's own message instead
+  of the browser's.
 - **The lobby's join URL is a link, and the room code copies on click.** The
   address under the QR code opens the join page in a new tab, so the
   presenter's page (and its room) stays where it is. Clicking the room code,
@@ -24,14 +42,21 @@ field; `PROTOCOL_VERSION` is unchanged, as servers ignore fields they do not kno
 - **`create_room` carries the presenter name as `presenterName`.** The server
   keeps it with the room and puts it at the top of the results CSV, next to
   the date and time the quiz was played, so a lecturer who starts each
-  session under the course's name can tell the exports apart. The name is as
-  typed (case kept); the presenter token is still derived from the
+  session under the course's name can tell the exports apart. The name keeps its case
+  with extra whitespace removed; the presenter token is still derived from the
   normalized form.
+- **Opening the control window no longer logs its URL to the console.** The
+  URL carries the presenter token.
 - **The console message for a quiz's warnings no longer says "removed markup".**
-  The server now also warns about quiz options that probably do not do what
-  the author means (an estimation question in a quiz that records all answers,
-  for one), and reports those through the same `room_created.warnings`. The
-  message reads "Quizzy has N warning(s) about this quiz".
+  The message reads "Quizzy has N warning(s) about this quiz".
+  Missing estimation bands in a quiz that records all answers now fail
+  validation.
+
+### Fixed
+
+- **The lobby shows the quiz title as text.** It inserted the title as markup,
+  while the preview and the upload escaped it, so a title such as
+  `Lists <ul> and <ol>` lost its tags and could change the lobby's layout.
 
 ## 1.0.1 — 2026-08-23
 

@@ -183,15 +183,76 @@ settings:
 
 importers:
 
-  .:
+  .: {}
+
+  apps/server:
     dependencies:
       '@lecturedoc2/libcrypto':
         specifier: ^1.1.0
         version: 1.1.0
+      '@lecturedoc2/quizzy':
+        specifier: workspace:*
+        version: link:../../packages/ld-quiz
+      '@quizzy/core':
+        specifier: workspace:*
+        version: link:../../packages/quiz-core
+      express:
+        specifier: ^5.3.0
+        version: 5.3.0
+      highlight.js:
+        specifier: ^11.13.0
+        version: 11.13.0
+      katex:
+        specifier: ^0.19.1
+        version: 0.19.1
+      ws:
+        specifier: ^8.23.4
+        version: 8.23.4
     devDependencies:
+      fast-check:
+        specifier: ^5.0.1
+        version: 5.0.1
+
+  apps/web:
+    dependencies:
+      '@lecturedoc2/libcrypto':
+        specifier: ^1.1.0
+        version: 1.1.0
+      '@lecturedoc2/quizzy':
+        specifier: workspace:*
+        version: link:../../packages/ld-quiz
+      '@quizzy/core':
+        specifier: workspace:*
+        version: link:../../packages/quiz-core
+    devDependencies:
+      '@quizzy/server':
+        specifier: workspace:*
+        version: link:../server
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
+      fast-check:
+        specifier: ^5.0.1
+        version: 5.0.1
+      playwright:
+        specifier: ^1.66.1
+        version: 1.66.1
+      ws:
+        specifier: ^8.23.4
+        version: 8.23.4
+
+  packages/cli:
+    dependencies:
+      '@quizzy/core':
+        specifier: workspace:*
+        version: link:../quiz-core
+      '@quizzy/server':
+        specifier: workspace:*
+        version: link:../../apps/server
+    devDependencies:
+      '@lecturedoc2/libcrypto':
+        specifier: ^1.1.0
+        version: 1.1.0
 
   packages/ld-quiz:
     dependencies:
@@ -202,27 +263,11 @@ importers:
         specifier: ^2.0.4
         version: 2.0.4
 
-  packages/server:
+  packages/quiz-core:
     dependencies:
       '@lecturedoc2/libcrypto':
         specifier: ^1.1.0
         version: 1.1.0
-      express:
-        specifier: ^5.3.0
-        version: 5.3.0
-      highlight.js:
-        specifier: ^11.12.0
-        version: 11.12.0
-      katex:
-        specifier: ^0.19.1
-        version: 0.19.1
-      ws:
-        specifier: ^8.23.1
-        version: 8.23.1
-    devDependencies:
-      playwright:
-        specifier: ^1.65.2
-        version: 1.65.2
 
 packages:
 
@@ -478,6 +523,10 @@ packages:
     resolution: {integrity: sha512-qCqy1xSoaugxOD4IVHb1ZWdkvCF2W3aE2okKouWj8VwJ+ztskSiXoBnCSJqfKT+cVPJhuJqe9YLbY425+Zh00g==}
     engines: {node: '>= 18'}
 
+  fast-check@5.0.1:
+    resolution: {integrity: sha512-QhqzI5HwDBlYie0+RelgFvb/M8vadSaq23nAGsVU8KDYrVAog+2xMJ7OOLLhQEsCR4hjQ+UMSNMXaBBnKjZ7fA==}
+    engines: {node: '>=22.12.0'}
+
   finalhandler@2.1.1:
     resolution: {integrity: sha512-S8KoZgRZN+a5rNwqTxlZZePjT/4cnm0ROV70LedRHZ0p8u9fRID0hJUZQpkKLzro8LfmC8sx23bY6tVNxv8pQA==}
     engines: {node: '>= 18.0.0'}
@@ -513,9 +562,9 @@ packages:
     resolution: {integrity: sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==}
     engines: {node: '>= 0.4'}
 
-  highlight.js@11.12.0:
-    resolution: {integrity: sha512-nbfWpyRMcMrPMmDwJB+dhX/eiaPKtc2RB+0QZskqJ3WjRA/FDS0e9hZrx8EC/lbEv8gXy98FcDbNa/dspAaJMg==}
-    engines: {node: '>=12.0.0'}
+  highlight.js@11.13.0:
+    resolution: {integrity: sha512-eyn4tCkC3kKevzvqd8cCxa2q32BRvWj9unB3+4X+2O1JYYuet+bOcKi5eSmnj/T4efffovvinVoYZa0qO/PgQw==}
+    engines: {node: '>=20.0.0'}
 
   http-errors@2.0.1:
     resolution: {integrity: sha512-4FbRdAX+bSdmo4AUFuS0WNiPz8NgFt+r8ThgNWmlrjQjt1Q7ZR9+zTlce2859x4KSXrwIsaeTqDoKQmtP8pLmQ==}
@@ -584,19 +633,22 @@ packages:
   path-to-regexp@8.4.2:
     resolution: {integrity: sha512-qRcuIdP69NPm4qbACK+aDogI5CBDMi1jKe0ry5rSQJz8JVLsC7jV8XpiJjGRLLol3N+R5ihGYcrPLTno6pAdBA==}
 
-  playwright-core@1.65.2:
-    resolution: {integrity: sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==}
+  playwright-core@1.66.1:
+    resolution: {integrity: sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==}
     engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.65.2:
-    resolution: {integrity: sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==}
+  playwright@1.66.1:
+    resolution: {integrity: sha512-dc9JMi1mUPTn0lNKkxLZQBFbFV3pU2xJjjCKx6mNi20ipII36WjWGsf+Yh/J7HrL5dxl4QtR3G892K/FLabMPw==}
     engines: {node: '>=20'}
     hasBin: true
 
   proxy-addr@2.0.8:
     resolution: {integrity: sha512-5nnx0yGyVUcY6t9RnWcARWtwT9F1D8O9rt08htPvnd49W1IgZtmLkhu9WfMzQj1cFxjHIO6connUNVW5k7AVyQ==}
     engines: {node: '>= 0.10'}
+
+  pure-rand@8.4.2:
+    resolution: {integrity: sha512-vvuOGgcuPJAirlHvuQw1TrOiw7ptaIXXmIbNuiNOY6lNGJJH49PQ1Kj4nd783nPdQhQdicgOjVI2yI/9BD6/Ng==}
 
   qrcode-generator@2.0.4:
     resolution: {integrity: sha512-mZSiP6RnbHl4xL2Ap5HfkjLnmxfKcPWpWe/c+5XxCuetEenqmNFf1FH/ftXPCtFG5/TDobjsjz6sSNL0Sr8Z9g==}
@@ -670,8 +722,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.23.1:
-    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -895,6 +947,10 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  fast-check@5.0.1:
+    dependencies:
+      pure-rand: 8.4.2
+
   finalhandler@2.1.1:
     dependencies:
       debug: 4.4.3
@@ -938,7 +994,7 @@ snapshots:
     dependencies:
       function-bind: 1.1.2
 
-  highlight.js@11.12.0: {}
+  highlight.js@11.13.0: {}
 
   http-errors@2.0.1:
     dependencies:
@@ -994,16 +1050,18 @@ snapshots:
 
   path-to-regexp@8.4.2: {}
 
-  playwright-core@1.65.2: {}
+  playwright-core@1.66.1: {}
 
-  playwright@1.65.2:
+  playwright@1.66.1:
     dependencies:
-      playwright-core: 1.65.2
+      playwright-core: 1.66.1
 
   proxy-addr@2.0.8:
     dependencies:
       forwarded: 0.2.0
       ipaddr.js: 1.9.1
+
+  pure-rand@8.4.2: {}
 
   qrcode-generator@2.0.4: {}
 
@@ -1104,4 +1162,4 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.23.1: {}
+  ws@8.23.4: {}

@@ -195,6 +195,7 @@ class QuizHost extends HTMLElement {
 
     const container = document.createElement("div");
     container.className = "quiz-container";
+    container.part.add("container");
     this.contentEl = document.createElement("div");
     this.contentEl.id = "content";
     container.appendChild(this.contentEl);
@@ -249,13 +250,7 @@ class QuizHost extends HTMLElement {
   }
 
   disconnectedCallback() {
-    try {
-      if (this.ws) {
-        this.ws.close();
-      }
-    } catch (e) {
-      console.error("closing websocket connection failed", e);
-    }
+    this.ws?.close();
   }
 
   renderLogin() {
@@ -263,13 +258,11 @@ class QuizHost extends HTMLElement {
     this.contentEl.innerHTML = `
       <h2 class="quiz-title">Quiz Login</h2>
       <form class="quiz-form" id="login-form">
-        <input type="text" class="quiz-input" id="presenter-name" placeholder="Your name (at least 4 characters)"
-               autocomplete="off" autocapitalize="off" spellcheck="false" minlength="${QuizHost.MIN_PRESENTER_NAME_LENGTH}">
+        ${QuizHost.presenterNameFieldHtml()}
         <input type="password" class="quiz-input" id="password" placeholder="Enter your password" autocomplete="off">
         <button type="submit" class="quiz-btn quiz-btn-primary">Start Quiz</button>
       </form>
-      <div class="quiz-info">Use the same name again to reattach to a running session.</div>
-      <div id="error" class="quiz-error" style="display:none"></div>
+      <div id="error" class="quiz-error" hidden></div>
     `;
 
     const form = this.shadowRoot.getElementById("login-form");
@@ -285,13 +278,8 @@ class QuizHost extends HTMLElement {
       if (!password) return;
 
       const name = QuizHost.normalizePresenterName(nameInput.value);
-      if (name.length < QuizHost.MIN_PRESENTER_NAME_LENGTH) {
-        errorEl.textContent = `Please enter a name of at least ${QuizHost.MIN_PRESENTER_NAME_LENGTH} characters.`;
-        errorEl.style.display = "block";
-        return;
-      }
+      if (QuizHost.showNameError(errorEl, name)) return;
 
-      errorEl.style.display = "none";
       passwordInput.disabled = true;
       nameInput.disabled = true;
       form.querySelector("button").textContent = "Decrypting...";
@@ -305,7 +293,7 @@ class QuizHost extends HTMLElement {
       } catch (e) {
         console.error("decrypting quiz failed", e);
         errorEl.textContent = "Invalid password or corrupted quiz data";
-        errorEl.style.display = "block";
+        errorEl.hidden = false;
         passwordInput.disabled = false;
         nameInput.disabled = false;
         form.querySelector("button").textContent = "Start Quiz";
@@ -319,11 +307,7 @@ class QuizHost extends HTMLElement {
    * different tokens and the second one would silently fail to reattach.
    */
   static normalizePresenterName(name) {
-    return String(name || "")
-      .normalize("NFKC")
-      .trim()
-      .replace(/\s+/g, " ")
-      .toLowerCase();
+    return QuizHost.displayPresenterName(name).toLowerCase();
   }
 
   /**
@@ -397,32 +381,51 @@ class QuizHost extends HTMLElement {
 
   renderQuizPreview() {
     this.currentState = "preview";
-    this.contentEl.innerHTML = `
-      <div class="quiz-preview">
-        <h2 class="quiz-title">${this.escapeHtml(this.quiz.title || "Quiz")}</h2>
-        <div class="quiz-meta">${this.quiz.questions.length} questions</div>
-        ${QuizHost.presenterNameFieldHtml()}
-        <button class="quiz-btn quiz-btn-primary" id="btn-start">Start Quiz</button>
-        <div id="name-error" class="quiz-error" style="display:none"></div>
-      </div>
-    `;
-
-    this.bindPresenterNameField();
-    const btnStart = this.shadowRoot.getElementById("btn-start");
-    btnStart.addEventListener("click", () => this.startWithPresenterName());
+    this.contentEl.innerHTML = `<div class="quiz-preview"></div>`;
+    this.renderPreview(this.contentEl.firstElementChild, "h2");
   }
 
-  /** The presenter-name input, shared by every entry path. */
+  /**
+   * The quiz's title and size, the presenter name and Start, in `container`.
+   * `heading` is the title's element: h3 under the upload's own heading.
+   */
+  renderPreview(container, heading) {
+    container.innerHTML = `
+      <${heading} class="quiz-title">${this.escapeHtml(this.quiz.title || "Quiz")}</${heading}>
+      <div class="quiz-meta">${this.quiz.questions.length} questions</div>
+      ${QuizHost.presenterNameFieldHtml()}
+      <button class="quiz-btn quiz-btn-primary" id="btn-start">Start Quiz</button>
+      <div id="name-error" class="quiz-error" hidden></div>
+    `;
+    this.prefillPresenterName(this.shadowRoot.getElementById("presenter-name"));
+    this.shadowRoot.getElementById("btn-start").addEventListener("click", () => this.startWithPresenterName());
+  }
+
+  /**
+   * Say in `errorEl` that the normalized presenter `name` is too short, or
+   * hide the element. True if it was.
+   */
+  static showNameError(errorEl, name) {
+    const tooShort = name.length < QuizHost.MIN_PRESENTER_NAME_LENGTH;
+    errorEl.textContent = tooShort
+      ? `Please enter a name of at least ${QuizHost.MIN_PRESENTER_NAME_LENGTH} characters.`
+      : "";
+    errorEl.hidden = !tooShort;
+    return tooShort;
+  }
+
+  /**
+   * The presenter-name input and its hint, shared by every entry path. One
+   * element, so that in the login's form the hint stays with the name.
+   */
   static presenterNameFieldHtml() {
     return `
-      <input type="text" class="quiz-input" id="presenter-name"
-             placeholder="Your name (at least ${QuizHost.MIN_PRESENTER_NAME_LENGTH} characters)"
-             autocomplete="off" autocapitalize="off" spellcheck="false">
-      <div class="quiz-info">Use the same name again to reattach to a running session.</div>`;
-  }
-
-  bindPresenterNameField() {
-    this.prefillPresenterName(this.shadowRoot.getElementById("presenter-name"));
+      <div class="quiz-name-field">
+        <input type="text" class="quiz-input" id="presenter-name"
+               placeholder="Your name (at least ${QuizHost.MIN_PRESENTER_NAME_LENGTH} characters)"
+               autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="quiz-info">Use the same name again to reattach to a running session.</div>
+      </div>`;
   }
 
   /**
@@ -441,7 +444,6 @@ class QuizHost extends HTMLElement {
    * person at this lectern happened to type.
    */
   prefillPresenterName(input) {
-    if (!input) return;
     const name = this.presenterNameHint || QuizHost.loadPresenterName();
     if (name) input.value = name;
   }
@@ -454,17 +456,9 @@ class QuizHost extends HTMLElement {
   async startWithPresenterName() {
     const input = this.shadowRoot.getElementById("presenter-name");
     const errorEl = this.shadowRoot.getElementById("name-error");
-    const name = QuizHost.normalizePresenterName(input ? input.value : "");
+    const name = QuizHost.normalizePresenterName(input.value);
+    if (QuizHost.showNameError(errorEl, name)) return;
 
-    if (name.length < QuizHost.MIN_PRESENTER_NAME_LENGTH) {
-      if (errorEl) {
-        errorEl.textContent = `Please enter a name of at least ${QuizHost.MIN_PRESENTER_NAME_LENGTH} characters.`;
-        errorEl.style.display = "block";
-      }
-      return;
-    }
-
-    if (errorEl) errorEl.style.display = "none";
     this.presenterName = name;
     this.sessionName = QuizHost.displayPresenterName(input.value);
     QuizHost.savePresenterName(input.value);
@@ -474,16 +468,16 @@ class QuizHost extends HTMLElement {
   renderFileUpload() {
     this.currentState = "upload";
     this.contentEl.innerHTML = `
-      <div class="quiz-upload">
-        <h2 class="quiz-title">Upload Quiz</h2>
+      <div class="quiz-upload" part="upload">
+        <h2 class="quiz-title" part="upload-title">Upload Quiz</h2>
         <p class="quiz-info">Select a JSON quiz file to upload</p>
-        <label class="quiz-file-label">
+        <label class="quiz-file-label" part="file-label">
           <input type="file" class="quiz-file-input" id="quiz-file" accept=".json">
-          <span class="quiz-file-btn">Choose File</span>
+          <span class="quiz-btn quiz-btn-secondary" part="file-button">Choose File</span>
         </label>
         <div id="quiz-file-name" class="quiz-file-name"></div>
-        <div id="quiz-preview" class="quiz-preview-container" style="display:none"></div>
-        <div id="error" class="quiz-error" style="display:none"></div>
+        <div id="quiz-preview" class="quiz-preview-container" hidden></div>
+        <div id="error" class="quiz-error" hidden></div>
       </div>
     `;
 
@@ -496,7 +490,7 @@ class QuizHost extends HTMLElement {
       const file = e.target.files[0];
       if (!file) return;
 
-      errorEl.style.display = "none";
+      errorEl.hidden = true;
       fileName.textContent = file.name;
 
       try {
@@ -504,24 +498,13 @@ class QuizHost extends HTMLElement {
         const quiz = JSON.parse(text);
         this.quiz = quiz;
 
-        // Show preview
-        previewContainer.style.display = "block";
-        previewContainer.innerHTML = `
-          <h3 class="quiz-title">${this.escapeHtml(quiz.title || "Quiz")}</h3>
-          <div class="quiz-meta">${quiz.questions.length} questions</div>
-          ${QuizHost.presenterNameFieldHtml()}
-          <button class="quiz-btn quiz-btn-primary" id="btn-start-upload">Start Quiz</button>
-          <div id="name-error" class="quiz-error" style="display:none"></div>
-        `;
-
-        this.bindPresenterNameField();
-        const btnStart = this.shadowRoot.getElementById("btn-start-upload");
-        btnStart.addEventListener("click", () => this.startWithPresenterName());
+        this.renderPreview(previewContainer, "h3");
+        previewContainer.hidden = false;
       } catch (e) {
         console.error("failed processing JSON file", e);
         errorEl.textContent = "Invalid JSON file";
-        errorEl.style.display = "block";
-        previewContainer.style.display = "none";
+        errorEl.hidden = false;
+        previewContainer.hidden = true;
       }
     });
   }
@@ -544,7 +527,7 @@ class QuizHost extends HTMLElement {
         protocolVersion: PROTOCOL_VERSION,
         presenterToken: this.presenterToken,
         // Only for the results export; see displayPresenterName().
-        presenterName: this.sessionName || this.presenterName || undefined,
+        presenterName: this.sessionName,
         quiz: this.quiz,
       });
       const payloadSize = new TextEncoder().encode(payload).length;
@@ -592,7 +575,7 @@ class QuizHost extends HTMLElement {
         if (msg.code === PROTOCOL_MISMATCH) {
           this.currentState = "ended";
         }
-        this.showError(msg.message || "An error occurred");
+        this.showError(msg.message);
         break;
 
       case "room_created":
@@ -607,7 +590,7 @@ class QuizHost extends HTMLElement {
         // options that probably do not do what the author means. Say so
         // loudly: silently dropping part of a question would be worse than
         // the markup.
-        if (Array.isArray(msg.warnings) && msg.warnings.length > 0) {
+        if (msg.warnings.length > 0) {
           console.warn(
             `Quizzy has ${msg.warnings.length} warning(s) about this quiz:\n  ` +
               msg.warnings.join("\n  "),
@@ -618,9 +601,6 @@ class QuizHost extends HTMLElement {
         break;
 
       case "participant_joined":
-        this.updateParticipantCount(msg.count);
-        break;
-
       case "participant_left":
         this.updateParticipantCount(msg.count);
         break;
@@ -634,7 +614,7 @@ class QuizHost extends HTMLElement {
 
     this.contentEl.innerHTML = `
       <div class="quiz-lobby">
-        <h2 class="quiz-title">${this.quiz.title || "Quiz"}</h2>
+        <h2 class="quiz-title">${this.escapeHtml(this.quiz.title || "Quiz")}</h2>
         <div class="quiz-participant-count">Participants: <span id="count">0</span></div>
         <div class="quiz-qr-container">
           <canvas id="qr-canvas"></canvas>
@@ -690,7 +670,6 @@ class QuizHost extends HTMLElement {
   async copyRoomCode(roomCodeEl) {
     const statusEl = this.shadowRoot.getElementById("copy-status");
     const say = (text, failed = false) => {
-      if (!statusEl) return;
       statusEl.textContent = text;
       statusEl.classList.toggle("quiz-copy-failed", failed);
       clearTimeout(this.copyStatusTimer);
@@ -705,13 +684,13 @@ class QuizHost extends HTMLElement {
       say("Copied");
     } catch (e) {
       console.warn("copying the room code to the clipboard failed", e);
-      const selection = window.getSelection();
-      selection?.selectAllChildren(roomCodeEl);
+      window.getSelection().selectAllChildren(roomCodeEl);
       say("Press Ctrl+C or ⌘C to copy", true);
     }
   }
 
   updateParticipantCount(count) {
+    // Gone if an error has taken the lobby's place since.
     const countElement = this.shadowRoot.getElementById("count");
     if (countElement) countElement.textContent = count;
   }
@@ -721,12 +700,7 @@ class QuizHost extends HTMLElement {
       token: this.presenterToken,
       room: this.roomId,
     });
-    console.log(`opening control window`, controlUrl);
-    const popup = window.open(
-      controlUrl,
-      "quiz-control",
-      "width=900,height=700,scrollbars=yes",
-    );
+    window.open(controlUrl, "quiz-control", "width=900,height=700,scrollbars=yes");
   }
 
   showError(message) {

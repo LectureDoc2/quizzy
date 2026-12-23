@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!--
+    The demo page: one complete quiz per way of running a live quiz, so that
+    a visitor can try every major feature of Quizzy as presenter and as
+    student. English only, in the plain language of the documentation page,
+    whose design (and table-of-contents script) it shares.
+
+    The quizzes are not written here. Each lives in quizzes/demo/, served at
+    /demo-quizzes/, and js/demo.js loads it into an <ld-quiz> element; so the
+    quiz a visitor runs is exactly the file they can download.
+
+    AGENTS.md ("Keep the demo page current") lists the rules for this page,
+    and test/demo-page.test.js checks them: among others, every demo quiz
+    against the overview table below.
+  -->
+  <title>Demos – Quizzy</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles/quiz-ui.css">
+  <link rel="stylesheet" href="/styles/site.css">
+  <link rel="stylesheet" href="/styles/documentation.css">
+  <link rel="stylesheet" href="/styles/demo.css">
+</head>
+<body>
+  <!-- site-header -->
+  <div class="topbar">
+    <button class="menu-button" type="button" id="toc-button" aria-expanded="false" aria-controls="toc">☰ Contents</button>
+    <span class="topbar__title">Demos</span>
+  </div>
+
+  <div class="layout">
+    <nav class="toc" id="toc" aria-label="Contents">
+      <a class="toc__home" href="/">← Quizzy</a>
+      <ol>
+        <li><a href="#try">How to try a demo</a></li>
+        <li><a href="#overview">What each demo shows</a></li>
+        <li><a href="#demos">The demos</a>
+          <ol>
+            <li><a href="#solar-system">A first quiz</a></li>
+            <li><a href="#mathematics">Formulas</a></li>
+            <li><a href="#programming">Source code</a></li>
+            <li><a href="#diagrams">Pictures</a></li>
+            <li><a href="#bonus">Bonus points</a></li>
+            <li><a href="#exam">Exam</a></li>
+          </ol>
+        </li>
+        <li><a href="#practice">Practice on your own</a></li>
+      </ol>
+    </nav>
+
+    <main class="content" id="main">
+      <header class="section">
+        <h1>Quizzy Demos</h1>
+        <p>
+          Run a quiz as both presenter and student. Download the plain JSON
+          to <a href="/documentation.html">create your own quiz</a>.
+          Each demo names the AI that wrote it.
+        </p>
+        <noscript><p class="message message--error">This page needs JavaScript to run the demos.</p></noscript>
+      </header>
+
+      <!-- ================================================================= try -->
+      <section class="section" id="try">
+        <h2>How to try a demo</h2>
+        <ol class="steps">
+          <li>
+            <b>Start it.</b> Type a name of your own (at least 4 characters)
+            and press <i>Start Quiz</i>. The bonus-points and exam demos are
+            encrypted; their password is <code>test123</code>.
+          </li>
+          <li>
+            If the control window does not open, select <b>Open Control Window</b>
+            under the quiz.
+          </li>
+          <li>
+            <b>Join as a student.</b> Scan the QR code on this page with your
+            phone or open the join link in a new tab.
+          </li>
+          <li>
+            <b>Play.</b> Start the quiz in the control window, answer on the
+            phone, and move from question to question. After the last question,
+            download the results file in the control window.
+          </li>
+        </ol>
+        <aside class="note">
+          <ul>
+            <li>
+              Two people who start the same demo under the same name share one
+              room. Choose a name nobody else is likely to use, not “Test”.
+            </li>
+            <li>
+              These quiz files are public, so their rooms are not protected. Use
+              them to explore Quizzy, and your own quizzes to teach.
+            </li>
+          </ul>
+        </aside>
+        <p>
+          Every demo is an <code>&lt;ld-quiz&gt;</code> element, just as a quiz in
+          your slides is; <a href="/documentation.html#slides">Quizzes in your
+          slides</a> shows how to add one.
+        </p>
+      </section>
+
+      <!-- ============================================================ overview -->
+      <section class="section" id="overview">
+        <h2>What each demo shows</h2>
+        <p>
+          The settings of each demo, and where to find each kind of question.
+          The <a href="/documentation.html">documentation</a> explains them all.
+        </p>
+        <div class="table-scroll">
+          <table class="matrix" id="matrix">
+            <thead>
+              <tr>
+                <th scope="col"></th>
+                <th scope="col" data-demo="solar-system"><a href="#solar-system">First quiz</a></th>
+                <th scope="col" data-demo="mathematics"><a href="#mathematics">Formulas</a></th>
+                <th scope="col" data-demo="programming"><a href="#programming">Code</a></th>
+                <th scope="col" data-demo="diagrams"><a href="#diagrams">Pictures</a></th>
+                <th scope="col" data-demo="bonus"><a href="#bonus">Bonus</a></th>
+                <th scope="col" data-demo="exam"><a href="#exam">Exam</a></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="matrix__group"><th scope="rowgroup" colspan="7">Settings</th></tr>
+              <tr data-feature="recordResults"><th scope="row"><code>recordResults</code></th><td>none</td><td>none</td><td>named</td><td>none</td><td>all</td><td>all</td></tr>
+              <tr data-feature="leaderboard"><th scope="row"><code>leaderboard</code></th><td>complete</td><td>complete</td><td>complete</td><td>complete</td><td>rank-only</td><td>none</td></tr>
+              <tr data-feature="showCorrectAnswers"><th scope="row"><code>showCorrectAnswers</code></th><td>false</td><td>true</td><td>true</td><td>true</td><td>true</td><td>false</td></tr>
+              <tr data-feature="encrypted"><th scope="row">Encrypted (password)</th><td></td><td></td><td></td><td></td><td>✓</td><td>✓</td></tr>
+
+              <tr class="matrix__group"><th scope="rowgroup" colspan="7"><a href="/documentation.html#multiple-choice">Multiple choice</a></th></tr>
+              <tr data-feature="mc-one"><th scope="row">One option correct</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td></td><td>✓</td></tr>
+              <tr data-feature="mc-several"><th scope="row">Several options correct</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+              <tr data-feature="mc-all"><th scope="row">All options correct</th><td></td><td>✓</td><td></td><td></td><td></td><td></td></tr>
+              <tr data-feature="mc-none"><th scope="row">No option correct</th><td></td><td></td><td>✓</td><td></td><td></td><td></td></tr>
+              <tr data-feature="mc-random-order"><th scope="row">Options in each student's own order</th><td></td><td></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+
+              <tr class="matrix__group"><th scope="rowgroup" colspan="7"><a href="/documentation.html#short-answer">Short answer</a></th></tr>
+              <tr data-feature="sa-fuzzy"><th scope="row">Compared leniently (<code>"fuzzy"</code>)</th><td>✓</td><td></td><td></td><td></td><td>✓</td><td>✓</td></tr>
+              <tr data-feature="sa-strict"><th scope="row">No typo forgiven (<code>"strict"</code>)</th><td></td><td>✓</td><td></td><td>✓</td><td>✓</td><td></td></tr>
+              <tr data-feature="sa-exact"><th scope="row">Compared exactly (<code>"exact"</code>)</th><td></td><td></td><td>✓</td><td></td><td></td><td></td></tr>
+              <tr data-feature="sa-ignore-spaces"><th scope="row">Spaces around symbols ignored</th><td></td><td></td><td>✓</td><td></td><td></td><td></td></tr>
+              <tr data-feature="sa-several-answers"><th scope="row">Several accepted answers</th><td></td><td></td><td></td><td></td><td>✓</td><td>✓</td></tr>
+
+              <tr class="matrix__group"><th scope="rowgroup" colspan="7"><a href="/documentation.html#estimation">Estimation</a></th></tr>
+              <tr data-feature="est-ranked"><th scope="row">Closest estimates win</th><td>✓</td><td>✓</td><td>✓</td><td></td><td></td><td></td></tr>
+              <tr data-feature="est-bands"><th scope="row">Scored by bands</th><td></td><td>✓</td><td></td><td>✓</td><td>✓</td><td>✓</td></tr>
+
+              <tr class="matrix__group"><th scope="rowgroup" colspan="7"><a href="/documentation.html#ordering">Ordering</a></th></tr>
+              <tr data-feature="ordering"><th scope="row">Put items in order</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+
+              <tr class="matrix__group"><th scope="rowgroup" colspan="7"><a href="/documentation.html#formatting">Math, code and pictures</a></th></tr>
+              <tr data-feature="math-question"><th scope="row">Formulas in questions</th><td></td><td>✓</td><td></td><td>✓</td><td></td><td>✓</td></tr>
+              <tr data-feature="math-answer"><th scope="row">Formulas in answers</th><td></td><td>✓</td><td></td><td>✓</td><td></td><td>✓</td></tr>
+              <tr data-feature="code-question"><th scope="row">Code in questions</th><td></td><td></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+              <tr data-feature="code-answer"><th scope="row">Code in answers</th><td></td><td></td><td>✓</td><td></td><td>✓</td><td></td></tr>
+              <tr data-feature="picture-question"><th scope="row">Pictures in questions</th><td></td><td></td><td></td><td>✓</td><td></td><td>✓</td></tr>
+              <tr data-feature="picture-answer"><th scope="row">Pictures in answers</th><td></td><td></td><td></td><td>✓</td><td></td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- =============================================================== demos -->
+      <section class="section section--intro" id="demos">
+        <h2>The demos</h2>
+        <p>
+          From the simplest quiz to an exam. Every demo has one question of
+          each type at least, and at most eight questions.
+        </p>
+      </section>
+
+      <!-- ---------------------------------------------------------- solar system -->
+      <section class="section demo" id="solar-system">
+        <h2>A first quiz: The Solar System</h2>
+        <ul class="tags">
+          <li class="tag">Default settings</li>
+          <li class="tag">No password</li>
+          <li class="tag tag--ai" data-ai="Claude Opus 5.5">AI-generated: Claude Opus 5.5</li>
+        </ul>
+        <p>
+          The simplest kind of quiz: five questions in plain text, and no
+          settings at all, so that Quizzy's defaults apply. Students see a
+          leaderboard with everybody's name and score, and whether they were
+          right, but not the correct answer. Your results file has an anonymous
+          summary per question.
+        </p>
+        <h3>Try this</h3>
+        <ul>
+          <li>The rings question has two correct options: students are never told how many.</li>
+          <li>In the short-answer question, type the answer in lower case: case does not count.</li>
+          <li>Change your answer after <i>Submit</i>: until everybody has answered, the last answer counts.</li>
+          <li>Reload the join page on your phone: you keep your name and your score.</li>
+          <li>Join with several students and give different estimates: the closest scores 100 points, the second 50, the third 25.</li>
+          <li>Move the planets by dragging their handle, or with the ↑ and ↓ buttons.</li>
+        </ul>
+        <div class="demo-quiz" data-quiz="/demo-quizzes/solar-system-quiz.en.json"><p class="demo-quiz__loading">Loading the quiz …</p></div>
+        <p class="downloads">Download: <a href="/demo-quizzes/solar-system-quiz.en.json" download>solar-system-quiz.en.json</a></p>
+      </section>
+
+      <!-- ----------------------------------------------------------- mathematics -->
+      <section class="section demo" id="mathematics">
+        <h2>Formulas: Mathematics</h2>
+        <ul class="tags">
+          <li class="tag">Check during a lecture</li>
+          <li class="tag">Formulas</li>
+          <li class="tag tag--ai" data-ai="Claude Opus 5.5">AI-generated: Claude Opus 5.5</li>
+        </ul>
+        <p>
+          Formulas in the questions, in the options and in the items to order,
+          written as in LaTeX. With <code>"showCorrectAnswers": true</code>,
+          students see the correct answer after each question. One, several or
+          all options are correct, and the two estimation questions are scored
+          in the two ways Quizzy offers: by rank, and by bands.
+        </p>
+        <h3>Try this</h3>
+        <ul>
+          <li>
+            Estimate <i>e</i><sup>π</sup> with several students: the closest
+            estimate scores 100 points, the second 50, the third 25, and the
+            others nothing.
+          </li>
+          <li>
+            For ln 1000, every estimate scores on its own: within 2 % of the
+            correct value 100 points, within 5 % 50, within 10 % 25.
+          </li>
+          <li>
+            Answer the power-set question with <code>8.0</code>. It scores 0,
+            because the question is compared strictly. Press <i>Accept</i>
+            next to it in the control window, and the student gets the points
+            after all.
+          </li>
+        </ul>
+        <div class="demo-quiz" data-quiz="/demo-quizzes/mathematics-quiz.en.json"><p class="demo-quiz__loading">Loading the quiz …</p></div>
+        <p class="downloads">Download: <a href="/demo-quizzes/mathematics-quiz.en.json" download>mathematics-quiz.en.json</a></p>
+      </section>
+
+      <!-- ----------------------------------------------------------- programming -->
+      <section class="section demo" id="programming">
+        <h2>Source code: Programming</h2>
+        <ul class="tags">
+          <li class="tag">Check during a lecture</li>
+          <li class="tag">Students may agree to be named</li>
+          <li class="tag">Source code</li>
+          <li class="tag tag--ai" data-ai="Claude Opus 5.5">AI-generated: Claude Opus 5.5</li>
+        </ul>
+        <p>
+          Code in the questions and as options, in JavaScript, Python and Java,
+          coloured by Quizzy. With <code>"recordResults": "named"</code>, the
+          join page offers an unticked box: students who tick it appear in your
+          results file with their name and final score, nobody else does.
+        </p>
+        <h3>Try this</h3>
+        <ul>
+          <li>Join twice, tick the box only once, and compare the results file.</li>
+          <li>Open the Python question on two phones: each shows the options in an order of its own.</li>
+          <li>No declaration in the Java question compiles: the right answer is to tick nothing.</li>
+          <li>Type <code>a[a.length-1]</code> without spaces: it counts, because spaces around <code>[</code>, <code>]</code> and <code>-</code> are ignored.</li>
+        </ul>
+        <div class="demo-quiz" data-quiz="/demo-quizzes/programming-quiz.en.json"><p class="demo-quiz__loading">Loading the quiz …</p></div>
+        <p class="downloads">Download: <a href="/demo-quizzes/programming-quiz.en.json" download>programming-quiz.en.json</a></p>
+      </section>
+
+      <!-- -------------------------------------------------------------- diagrams -->
+      <section class="section demo" id="diagrams">
+        <h2>Pictures: Diagrams</h2>
+        <ul class="tags">
+          <li class="tag">Check during a lecture</li>
+          <li class="tag">Pictures</li>
+          <li class="tag tag--ai" data-ai="Claude Opus 5.5">AI-generated: Claude Opus 5.5</li>
+        </ul>
+        <p>
+          Drawings in the questions and as answers: pick the UML class diagram
+          that matches the code, read a logic circuit, recognise trees, find a
+          shortest path, estimate an angle and order pie charts. The drawings
+          are SVG, written into the quiz file.
+        </p>
+        <h3>Try this</h3>
+        <ul>
+          <li>Look at the questions on a small phone: every drawing fits the screen.</li>
+          <li>Estimate the angle: the estimate scores by bands, so it does not matter how the others did.</li>
+        </ul>
+        <div class="demo-quiz" data-quiz="/demo-quizzes/diagrams-quiz.en.json"><p class="demo-quiz__loading">Loading the quiz …</p></div>
+        <p class="downloads">Download: <a href="/demo-quizzes/diagrams-quiz.en.json" download>diagrams-quiz.en.json</a></p>
+      </section>
+
+      <!-- ----------------------------------------------------------------- bonus -->
+      <section class="section demo" id="bonus">
+        <h2>Bonus points: Internet Basics</h2>
+        <ul class="tags">
+          <li class="tag">Bonus points</li>
+          <li class="tag">Encrypted</li>
+          <li class="tag">All answers recorded</li>
+          <li class="tag tag--ai" data-ai="Claude Opus 5.5">AI-generated: Claude Opus 5.5</li>
+        </ul>
+        <p>
+          A graded quiz. Every student's name and every answer are recorded for
+          your results file, and the join page says so before anybody joins.
+          Students see the correct answers and their own score and place, but
+          nobody else's. The plain JSON below is public, even for this encrypted demo.
+        </p>
+        <p class="password">Password: <code>test123</code></p>
+        <h3>Try this</h3>
+        <ul>
+          <li>Join twice under the same name: the second student is refused.</li>
+          <li>
+            Remove a student in the control window's list of participants: the
+            name is free again, and their answers stay in the results file.
+          </li>
+          <li>After the last question, download the results: one row per student, with every answer and its points.</li>
+        </ul>
+        <div class="demo-quiz" data-quiz="/demo-quizzes/internet-bonus-quiz.en.encrypted.txt" data-encrypted><p class="demo-quiz__loading">Loading the quiz …</p></div>
+        <p class="downloads">
+          Download: <a href="/demo-quizzes/internet-bonus-quiz.en.json" download>internet-bonus-quiz.en.json</a>
+          (unencrypted) · <a href="/demo-quizzes/internet-bonus-quiz.en.encrypted.txt" download>internet-bonus-quiz.en.encrypted.txt</a>
+        </p>
+      </section>
+
+      <!-- ------------------------------------------------------------------ exam -->
+      <section class="section demo" id="exam">
+        <h2>Exam: Algorithms and Data Structures</h2>
+        <ul class="tags">
+          <li class="tag">Exam</li>
+          <li class="tag">Encrypted</li>
+          <li class="tag">All answers recorded</li>
+          <li class="tag tag--ai" data-ai="Claude Opus 5.5">AI-generated: Claude Opus 5.5</li>
+        </ul>
+        <p>
+          The settings for an <a href="/documentation.html#scenarios">exam</a>:
+          every name and every answer are recorded, and students see neither a
+          leaderboard nor the correct answers, only whether they were right and
+          their own score. Quizzy shuffles most multiple-choice options separately for each student.
+        </p>
+        <p class="password">Password: <code>test123</code></p>
+        <h3>Try this</h3>
+        <ul>
+          <li>
+            Compare two phones. The options may appear in different orders.
+            The running times always stay in sequence.
+          </li>
+          <li>After a question, look at the phone: it shows whether the answer was right, but not the correct answer.</li>
+        </ul>
+        <div class="demo-quiz" data-quiz="/demo-quizzes/algorithms-exam-quiz.en.encrypted.txt" data-encrypted><p class="demo-quiz__loading">Loading the quiz …</p></div>
+        <p class="downloads">
+          Download: <a href="/demo-quizzes/algorithms-exam-quiz.en.json" download>algorithms-exam-quiz.en.json</a>
+          (unencrypted) · <a href="/demo-quizzes/algorithms-exam-quiz.en.encrypted.txt" download>algorithms-exam-quiz.en.encrypted.txt</a>
+        </p>
+      </section>
+
+      <!-- ============================================================= practice -->
+      <section class="section" id="practice">
+        <h2>Practice on your own</h2>
+        <p>
+          Students can also play quizzes alone, whenever they like, without a
+          presenter: on the <a href="/practice.html">practice page</a>.
+        </p>
+      </section>
+
+      <footer class="footer">
+        <a href="/">← Back to Quizzy</a>
+        <span>(c) 2026 – Created by M. Eichberg using Claude and other AI assistants; the background image was created using ChatGPT.</span>
+      </footer>
+    </main>
+  </div>
+  <div class="backdrop" id="toc-backdrop" hidden></div>
+
+  <script type="module" src="/component/ld-quiz.js"></script>
+  <script type="module" src="/js/documentation.js"></script>
+  <script type="module" src="/js/demo.js"></script>
+</body>
+</html>

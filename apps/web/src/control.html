@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!--
+    The control URL contains the presenter token. Render participant input as text.
+    Mirror the Caddyfile policy for deployments without Caddy.
+    Only the HTTP header enforces frame-ancestors. See SECURITY_ARCHITECTURE.md §7.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self';
+    style-src 'self';
+    style-src-attr 'unsafe-inline';
+    img-src 'self' data:;
+    font-src 'self';
+    connect-src 'self';
+    base-uri 'none';
+    object-src 'none';
+    form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Quiz Control</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles/quiz-ui.css">
+  <link rel="stylesheet" href="/styles/control.css">
+  <link rel="stylesheet" href="/katex/katex.min.css">
+<link rel="stylesheet" href="/highlight/highlight.min.css">
+</head>
+<body>
+  <div class="container">
+    <div id="control-error" class="error control-error" role="alert" hidden></div>
+    <div id="content"></div>
+  </div>
+  <script type="module" src="/js/quiz-control.js"></script>
+</body>
+</html>

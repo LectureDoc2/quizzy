@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 400" preserveAspectRatio="xMidYMid slice">
+<defs>
+<pattern id="grid" width="54" height="76" patternUnits="userSpaceOnUse">
+<rect width="54" height="76" fill="#72848d"/>
+<path d="M0 0H54V12H0" fill="#364750"/>
+<path d="M0 12L54 50V76H0" fill="#8fa0a8"/>
+<path d="M0 0V76M27 12V76" stroke="#374852" stroke-width="4"/>
+<path d="M4 0V76M0 74H54" stroke="white" opacity=".8"/>
+</pattern>
+</defs>
+<rect width="480" height="400" fill="#dce4e7"/>
+<path d="M0 70L480 360V400H0" fill="#bcc9ce"/>
+<g transform="translate(230 28) skewY(-32)">
+<rect x="-300" width="300" height="500" fill="url(#grid)"/>
+<path d="M-300 0H0V16H-300M-300 152H0V198H-300M-300 304H0V350H-300" fill="#f3f5f6"/>
+</g>
+<g transform="translate(230 28) skewY(29)">
+<rect width="300" height="450" fill="url(#grid)"/>
+<rect width="300" height="450" fill="#142833" opacity=".52"/>
+<path d="M0 0H300V16H0M0 152H300V198H0M0 304H300V350H0" fill="#aab9bf"/>
+</g>
+<path d="M0 355L480 55V400H0" fill="#e2001a" style="mix-blend-mode:multiply"/>
+<path d="M0 355L480 55" stroke="white" stroke-width="5"/>
+</svg>

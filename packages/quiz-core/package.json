@@ -1,0 +1,22 @@
+{
+  "name": "@quizzy/core",
+  "version": "1.0.0",
+  "description": "The quiz logic shared by the API server, the web pages and the command-line tools: validation, authoring advice, encryption, short answers, ordering",
+  "type": "module",
+  "private": true,
+  "license": "BSD-3-Clause",
+  "//": "Runs in Node and in the browser alike: no module here may import a Node built-in (quiz-authoring-advice.test.js checks one of them).",
+  "exports": {
+    "./*.js": "./src/*.js",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@lecturedoc2/libcrypto": "^1.1.0"
+  }
+}

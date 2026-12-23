@@ -1,0 +1,87 @@
+/*
+ * The demo page. Its layout, the table of contents and the cards are the
+ * documentation page's (site.css and documentation.css, loaded first); this
+ * file adds what only the demos need: the tags under each title, the overview
+ * table, and the frame around each quiz.
+ */
+@layer page {
+  /* A short heading card that introduces the demos; nothing to scroll past. */
+  .section--intro p {
+    margin-bottom: 0;
+  }
+
+  /* ------------------------------------------------------------- tags */
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    list-style: none;
+    margin: 0 0 var(--quiz-space-md);
+    padding: 0;
+  }
+
+  .tag {
+    padding: 0.15rem 0.6rem;
+    border: 1px solid var(--quiz-border-strong);
+    border-radius: 999px;
+    background: var(--quiz-surface);
+    font-size: 0.8125rem;
+    color: var(--quiz-text);
+  }
+
+  /* Who wrote the quiz: an AI, named. Distinct, so it cannot be overlooked. */
+  .tag--ai {
+    border-color: #a78bfa;
+    background: #f5f3ff;
+    color: #5b21b6;
+    font-weight: 500;
+  }
+
+  .password {
+    font-weight: 500;
+  }
+
+  /* ---------------------------------------------------------- the quiz */
+
+  .demo-quiz {
+    margin: var(--quiz-space-lg) 0 var(--quiz-space-sm);
+  }
+
+  .demo-quiz__loading {
+    color: var(--quiz-text-secondary);
+    font-style: italic;
+  }
+
+  .downloads {
+    font-size: 0.9375rem;
+    color: var(--quiz-text-secondary);
+    margin-bottom: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* ---------------------------------------------------- overview table */
+
+  .matrix {
+    font-size: 0.875rem;
+
+    thead th {
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    tbody th {
+      font-weight: 400;
+    }
+
+    td {
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .matrix__group th {
+      font-weight: 600;
+      background: var(--quiz-primary-alpha-5);
+    }
+  }
+}

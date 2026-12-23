@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Quizzy</title>
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="icon" href="/favicon.ico" sizes="32x32" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="stylesheet" href="/katex/katex.min.css" />
+        <link rel="stylesheet" href="/highlight/highlight.min.css" />
+        <link rel="stylesheet" href="/styles/quiz-ui.css" />
+        <link rel="stylesheet" href="/styles/site.css" />
+    </head>
+    <body>
+        <!-- site-header -->
+        <!-- The default design uses the section headings and paragraphs.
+             Themed layouts can show .intro and .tasks instead. -->
+        <main class="home">
+            <div class="section">
+                <h2>Upload Your Quiz</h2>
+                <div class="intro"><strong>For presenters</strong><h1>Start a live quiz</h1></div>
+                <ld-quiz></ld-quiz>
+            </div>
+
+            <div class="section">
+                <h2>Practice on Your Own</h2>
+                <p>
+                    <a href="/practice.html">Choose a practice quiz</a> and play
+                    without a presenter.
+                </p>
+            </div>
+
+            <div class="section">
+                <h2>Creating Quizzes</h2>
+                <p>
+                    <a href="/demo.html">Try a demo</a> or
+                    <a href="/documentation.html">create, check and encrypt a quiz</a>.
+                </p>
+            </div>
+
+            <nav class="tasks">
+                <a href="/practice.html"><strong>Practice</strong>Take a quiz on your own.</a>
+                <a href="/demo.html"><strong>Demos</strong>Try both sides of a live quiz.</a>
+                <a href="/documentation.html"><strong>Authoring tools</strong>Create, check or encrypt a quiz.</a>
+            </nav>
+
+            <footer class="footer">
+                <span
+                    >(c) 2026 – Created by M. Eichberg using Claude and other AI assistants;
+                    the background image was created using ChatGPT.</span
+                >
+            </footer>
+        </main>
+        <script type="module" src="/component/ld-quiz.js"></script>
+    </body>
+</html>

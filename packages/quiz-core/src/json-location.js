@@ -427,6 +427,36 @@ function locateJsonPath(text, path) {
 }
 
 /**
+ * Property names given more than once in the same object of the valid JSON
+ * `text`. `JSON.parse` keeps the last value and says nothing about the others,
+ * so the one the author looks at may not be the one that counts.
+ *
+ * @returns {string[]} One message per repetition, with its line and a caret.
+ */
+function repeatedNames(text) {
+  const messages = [];
+  const open = []; // per open object the offset of each of its names; null for an array
+  let nameNext = false;
+  for (const { 0: token, index } of text.matchAll(/"(?:[^"\\]+|\\.)*"|[{}[\],]/g)) {
+    if (token === '{') open.push(new Map());
+    else if (token === '[') open.push(null);
+    else if (token === '}' || token === ']') open.pop();
+    else if (token !== ',' && nameNext) {
+      const names = open.at(-1);
+      const name = JSON.parse(token);
+      if (names.has(name)) {
+        const [first, again] = [names.get(name), index].map((offset) => lineAndColumn(text, offset).line);
+        messages.push(`line ${again}: ${JSON.stringify(name)} is given again, after line ${first}; ` +
+          `only the last value counts.\n${excerptAt(text, index).replace(/^/gm, '  ')}`);
+      }
+      names.set(name, index);
+    }
+    nameNext = token === '{' || (token === ',' && open.at(-1) instanceof Map);
+  }
+  return messages;
+}
+
+/**
  * `JSON.parse(text)`, throwing a JsonSyntaxError with the position of the
  * first error. Errors that are not syntax errors pass through untouched.
  */
@@ -460,4 +490,4 @@ function formatJsonError(err) {
   return `invalid JSON: ${err.message}`;
 }
 
-export { parseJson, locateJsonError, locateJsonPath, formatJsonError, JsonSyntaxError };
+export { parseJson, locateJsonError, locateJsonPath, repeatedNames, formatJsonError, JsonSyntaxError };

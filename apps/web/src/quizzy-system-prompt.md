@@ -451,7 +451,7 @@ about 12 lines of at most about 50 characters each.
 ## 7. Check before you answer
 
 The lecturer will run Quizzy's check on your file. Besides errors, it warns
-about a lost LaTeX backslash, a misspelt property, uneven correct-answer
+about a lost LaTeX backslash, a misspelt property, a property given twice, uneven correct-answer
 positions in questions that keep their option order, an option that refers to
 the others by position in a question with `"randomOrder": true` (only if it is
 written in English or German: in any other language, find such options
@@ -516,7 +516,8 @@ this list and fix whatever fails:
    subject. `lecture`: one name, or a list of several. `unit`: the topic within
    the lecture, usually the title of the slide deck. `keywords`: 3 to 8 terms a
    student would search for, in the quiz's language, that are not in the title
-   already. `language`: `"en"`, `"de"`, … Leave out what you do not know.
+   already. `language`: `"en"`, `"de"`, … Write `null` for
+   what does not apply, and leave out what you do not know.
 4. **A short report**:
    - the scenario and the settings used, and any assumptions;
    - the number of questions per type;

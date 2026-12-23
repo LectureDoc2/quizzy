@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { fileURLToPath } from 'url';
-import { parseJson, locateJsonError, locateJsonPath, formatJsonError, JsonSyntaxError } from '../src/json-location.js';
+import { parseJson, locateJsonError, locateJsonPath, repeatedNames, formatJsonError, JsonSyntaxError } from '../src/json-location.js';
 
 const DEMO_QUIZZES = fileURLToPath(new URL('../../../apps/web/demo-quizzes/', import.meta.url));
 
@@ -172,6 +172,28 @@ describe('locateJsonError agrees with JSON.parse', () => {
     const deep = '['.repeat(200000) + ']'.repeat(199999);
     assert.strictEqual(locateJsonError(deep), null);
     assert.throws(() => parseJson(deep), (err) => err instanceof SyntaxError && !(err instanceof JsonSyntaxError));
+  });
+});
+
+describe('repeatedNames', () => {
+  it('finds a name given twice in one object, however it is written, and no other', () => {
+    const text = [
+      '{ "a": { "b": 1, "c": ["b", "b", { "b": 2 }] },', '  "b": "a", "{": "\\"a\\":",',
+      '  "\\u0061": [],', '  "a": 3, "": 0 }'
+    ].join('\n');
+    const messages = repeatedNames(text);
+    assert.deepStrictEqual(messages.map((message) => message.split('\n')[0]), [
+      'line 3: "a" is given again, after line 1; only the last value counts.',
+      'line 4: "a" is given again, after line 3; only the last value counts.'
+    ]);
+    assert.strictEqual(messages[1].split('\n').slice(1).join('\n'), '  4 |   "a": 3, "": 0 }\n    |   ^');
+  });
+
+  it('finds none in lists, plain values and the demo quizzes', () => {
+    for (const text of ['[["a", "a"], "a"]', '"a"', '{}', '12']) assert.deepStrictEqual(repeatedNames(text), []);
+    for (const file of readdirSync(DEMO_QUIZZES).filter((name) => name.endsWith('.json'))) {
+      assert.deepStrictEqual(repeatedNames(readFileSync(join(DEMO_QUIZZES, file), 'utf8')), [], file);
+    }
   });
 });
 

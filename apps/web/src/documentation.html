@@ -681,6 +681,8 @@ My name, for the author note: [Prof. Jane Doe]</pre>
               written with one backslash;</li>
             <li>a misspelt or misplaced property, which Quizzy ignores, such as
               <code>hints</code> instead of <code>hint</code>;</li>
+            <li>a property written twice in the same place, of which only the
+              last one counts;</li>
             <li>an option such as “all of the above” in a question with
               <code>"randomOrder": true</code>, if it is written in English or
               German;</li>
@@ -912,7 +914,9 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         <p>
           Only <code>id</code> and <code>file</code> are required. The rest is how
           students find your quiz: they can search for every word of it, and
-          choose a lecture, a lecturer or a language from a list.
+          choose a lecture, a lecturer or a language from a list. If something does
+          not apply, write <code>null</code> without quotation marks, for example
+          <code>"lecture": null</code>. That shows that you did not just forget it.
         </p>
         <div class="table-scroll">
           <table>

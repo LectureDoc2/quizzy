@@ -382,3 +382,10 @@ test('the module can be bundled for the browser', () => {
   const source = readFileSync(new URL('../src/quiz-authoring-advice.js', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /from 'node:|from '(?:fs|path|url|crypto)'/);
 });
+
+test('a property given twice is reported once the text is known', () => {
+  const text = JSON.stringify(goodQuiz(), null, 2).replace('"questions"', '"title": "Other",\n  "questions"');
+  const quiz = JSON.parse(text);
+  assert.strictEqual(matching(quiz, /"title" is given again/, text).length, 1);
+  assert.deepStrictEqual(matching(quiz, /is given again/), []);
+});

@@ -214,8 +214,10 @@ function emptyPracticeCatalog() {
  *   Returns a catalog named in `include`, parsed, with what loads *its* quizzes;
  *   throws if it cannot.
  * @param {string|null} [options.version] See PracticeCatalog.
- * @returns {Promise<{catalog: PracticeCatalog, errors: string[], warnings: string[], ignored: string[]}>}
- *   `ignored`: those of the warnings that are about properties without effect.
+ * @returns {Promise<{catalog: PracticeCatalog, errors: string[], warnings: string[], ignored: string[],
+ *   temporary: boolean}>} `ignored`: those of the warnings that are about properties
+ *   without effect. `temporary`: some of the errors may be gone at the next try,
+ *   without any change to the catalog.
  */
 async function buildPracticeCatalog(definition, loadQuiz, {
   prepareQuiz = createRenderSandbox().prepareQuiz,
@@ -230,6 +232,7 @@ async function buildPracticeCatalog(definition, loadQuiz, {
   const errors = [];
   const warnings = [];
   const ignored = [];
+  let temporary = false;
   const reportIgnored = (messages) => {
     warnings.push(...messages);
     ignored.push(...messages);
@@ -242,7 +245,8 @@ async function buildPracticeCatalog(definition, loadQuiz, {
       catalog: emptyPracticeCatalog(),
       errors: ['the catalog must be a JSON object with a "quizzes" array, an "include" array, or both.'],
       warnings,
-      ignored
+      ignored,
+      temporary
     };
   }
 
@@ -334,9 +338,11 @@ async function buildPracticeCatalog(definition, loadQuiz, {
     const prepared = await prepareQuiz(quiz, { practice: true });
     if (performance.now() > deadline) {
       errors.push('The practice catalog took too long to prepare.');
+      temporary = true;
       break;
     }
     if (!prepared.valid) {
+      temporary ||= prepared.temporary === true;
       const source = sourceOf(entry.file);
       skip(source === undefined
         ? `the quiz is invalid: ${prepared.errors.join('; ')}`
@@ -373,7 +379,8 @@ async function buildPracticeCatalog(definition, loadQuiz, {
     catalog: new PracticeCatalog({ resultsMs: resultsSeconds * 1000, entries, version }),
     errors,
     warnings,
-    ignored
+    ignored,
+    temporary
   };
 }
 
@@ -522,12 +529,13 @@ function readVersion(directory) {
  * @param {string} [path]
  * @param {object} [options] Passed on to buildPracticeCatalog().
  * @returns {Promise<{catalog: PracticeCatalog, errors: string[], warnings: string[],
- *   ignored: string[], missing: boolean, unreadable: boolean, files: string[]}>} `files`: every file
- *   the catalog names, itself included, relative to its directory. `unreadable`:
- *   there is a catalog, but not one that can be used at all.
+ *   ignored: string[], temporary: boolean, missing: boolean, unreadable: boolean, files: string[]}>}
+ *   `files`: every file the catalog names, itself included, relative to its
+ *   directory. `unreadable`: there is a catalog, but not one that can be used at
+ *   all. `temporary`: see buildPracticeCatalog().
  */
 async function loadPracticeCatalog(path = DEFAULT_PRACTICE_CATALOG_PATH, options = {}) {
-  const nothing = { catalog: emptyPracticeCatalog(), errors: [], warnings: [], ignored: [], missing: false, unreadable: false, files: [] };
+  const nothing = { catalog: emptyPracticeCatalog(), errors: [], warnings: [], ignored: [], temporary: false, missing: false, unreadable: false, files: [] };
   // Count every read, including repeated references to the same file.
   let budget = options.maxSourceBytes ?? MAX_PRACTICE_TOTAL_BYTES;
   function charge(bytes) {

@@ -370,12 +370,21 @@ The design assumes that one of their accounts may be taken over.
   sizes ([practice-files.js](../../packages/quiz-core/src/practice-files.js)). One bad file
   refuses the version; the one in use stays.
 - **The check on GitHub is a service to authors, not a protection.** Whoever can change
-  the workflow can make it pass. The server repeats every check: files by the helper,
-  confinement, validation and the render sandbox by the API server (§5, §6).
+  the workflow can make it pass. The server repeats every check: the helper checks the
+  files, then loads and renders the quizzes as the API server will, which does it once
+  more before it uses them (§5, §6).
+- **The helper renders in the same sandbox as the API server** (§6). With DEPLOY.md
+  §11c, that is the render service: the helper reads `RENDER_SOCKET` like the API
+  server, and its user may connect to that socket. In child mode, the helper is what a
+  hostile quiz would reach if it broke out of the worker. The price of the shared
+  service: a helper that was taken over could keep its connections busy, and new
+  lecture quizzes could then not be prepared. Running lectures need no renderer.
 - **The refresh address needs no password** because there is nothing to gain. The body
   is discarded, the answer is always the same, and the helper decides by asking the
-  repository. A flood leads to one `git ls-remote` a minute. Caddy reaches the helper
-  through a socket only Caddy may open.
+  repository. A flood leads to one `git ls-remote` a minute: a version that was refused
+  is neither fetched nor rendered again. Only if the renderer failed, which says nothing
+  about the quizzes, is it tried again, after pauses that grow from ten minutes to a day.
+  Caddy reaches the helper through a socket only Caddy may open.
 - **What remains is content.** An author, or whoever has their account, can publish a wrong
   or offensive quiz under the name of the institution. Practice markup
   is an allowlist ([quiz-sanitizer.js](../../apps/server/src/quiz-sanitizer.js)):

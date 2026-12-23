@@ -95,6 +95,7 @@ describe('Render sandbox', () => {
     const result = await scripted({ maxOutputBytes: 200_000 }).prepareQuiz(quiz('flood'));
     assert.strictEqual(result.valid, false);
     assert.match(result.errors[0], /too large/);
+    assert.strictEqual(result.temporary, false, 'it will be as large the next time');
   });
 
   for (const title of ['not-json', 'too-few', 'bad-options', 'not-strings']) {
@@ -102,7 +103,8 @@ describe('Render sandbox', () => {
       const result = await scripted().prepareQuiz(quiz(title));
       assert.deepStrictEqual(result, {
         valid: false,
-        errors: ['The quiz could not be prepared for display. Please try again.']
+        errors: ['The quiz could not be prepared for display. Please try again.'],
+        temporary: true
       });
     });
   }

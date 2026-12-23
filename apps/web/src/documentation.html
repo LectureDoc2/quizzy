@@ -472,7 +472,6 @@ My name, for the author note: [Prof. Jane Doe]</pre>
       <!-- ========================================================== formatting -->
       <section class="section" id="formatting">
         <h2>Math, code and pictures</h2>
-        <p>In practice quizzes, links keep their text but cannot be opened. Use simple formatting, math, code and inline SVG shapes with solid colours. Quizzy removes external images and other resource links. Only text alignment is kept in inline styles.</p>
         <p>
           Questions and options may use simple formatting:
           <code>&lt;b&gt;bold&lt;/b&gt;</code>, <code>&lt;i&gt;italic&lt;/i&gt;</code>,
@@ -484,6 +483,20 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           <code>&amp;lt;</code>. A <code>&lt;</code> that does not start a
           complete tag is shown as it is, and Quizzy warns about it. In a
           formula, <code>$i&lt;n$</code> works as well.
+        </p>
+        <p>
+          Text and drawings may have colours:
+          <code>&lt;span style='color: #b00020'&gt;red&lt;/span&gt;</code>, or
+          <code>fill='teal'</code> in a drawing. Never let colour alone carry
+          the meaning: some students cannot tell colours apart.
+        </p>
+        <p>
+          Practice quizzes are stricter. Links keep their text but cannot be
+          opened, and <code>&lt;img&gt;</code> pictures are removed. Of the
+          styles in <code>style='…'</code>, only colours, text alignment, bold,
+          italic, underline, and the look of lines and areas (such as
+          <code>stroke-width</code> and <code>opacity</code>) are kept.
+          Positions and sizes, for example, are removed.
         </p>
 
         <h3 id="math">Math</h3>
@@ -552,6 +565,7 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           <li>give it a <code>viewBox</code>, a <code>width</code> and a <code>height</code>;</li>
           <li>write its attributes in single quotes (<code>fill='none'</code>), so no quote needs a backslash;</li>
           <li>use <code>currentColor</code> for lines and text, so the drawing takes the colour of the text;</li>
+          <li>define arrowheads, gradients and patterns in the same drawing, each with an <code>id</code> that no other drawing of the quiz uses, and refer to them with <code>url(#id)</code>: <code>marker-end='url(#tip)'</code>;</li>
           <li>no <code>&lt;style&gt;</code> (it is removed), no scripts, and no images from other websites.</li>
         </ul>
         <p>

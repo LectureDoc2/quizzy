@@ -12,6 +12,7 @@ import {
 } from '../src/practice-catalog.js';
 
 import { prepareQuiz } from '../src/quiz-pipeline.js';
+import { createRenderSandbox } from '../src/render-sandbox.js';
 
 const QUIZ = {
   title: 'Catalog Quiz',
@@ -58,6 +59,15 @@ describe('Practice catalog', () => {
     assert.equal(rendered.catalog.size, 1);
     assert.match(rendered.errors[0], /rendered practice quizzes/);
     assert.match((await run({ maxLoadMs: 0 })).errors[0], /too long/);
+  });
+
+  it('says whether another try may help', async () => {
+    write('practice.json', { quizzes: [{ id: 'a', file: 'quiz.json' }, { id: 'b', file: 'invalid.json' }] });
+    const run = async options => (await loadPracticeCatalog(join(dir, 'practice.json'), options)).temporary;
+    assert.strictEqual(await run({ prepareQuiz }), false, 'an invalid quiz stays invalid');
+    assert.strictEqual(await run({ prepareQuiz, maxLoadMs: 0 }), true);
+    const { prepareQuiz: unanswered } = createRenderSandbox({ socketPath: join(dir, 'missing.sock') });
+    assert.strictEqual(await run({ prepareQuiz: unanswered }), true);
   });
 
   it('keeps formatting but removes navigation, resource loads and layout styles in practice', async () => {

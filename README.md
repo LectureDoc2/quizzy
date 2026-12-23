@@ -353,7 +353,14 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
   links are removed, and so are comments. A `<` that does not start a complete
   tag is shown as text, with a warning; write `&lt;` for a literal `<`. Within a
   formula, `<` and `&lt;` both work.
-  In practice quizzes, links keep their text but cannot be opened. Use simple formatting, math, code and inline SVG shapes with solid colours. Quizzy removes external images and other resource links. Only text alignment is kept in inline styles.
+  Practice quizzes are stricter. Links keep their text but cannot be opened, and
+  `<img>` is removed. Formatting, math, code and inline SVG work, in colour:
+  `<span style='color: #b00020'>red</span>`, `fill='teal'`. An SVG may refer to
+  its own arrowheads, gradients, patterns, masks and clip paths with
+  `url(#id)`; every other `url(...)` is removed. An inline style keeps colours,
+  `text-align`, `font-style`, `font-weight`, `text-decoration` and how lines and
+  areas are drawn, such as `stroke-width` and `opacity`. The rest of it is
+  removed, such as positions and sizes.
 - `options`: Array of 2–26 strings (for multiple-choice), or for ordering 2–10
   distinct strings **in the correct order** — participants get them shuffled.
   Each at most 5,000 characters, rendered as HTML like `text`.

@@ -199,6 +199,8 @@ const MAX_SESSION_NAME_LENGTH = 80;
 const HEARTBEAT_INTERVAL_MS = 30_000;
 // How much of a day's practice statistics a crash can cost; see practice-stats.js.
 const PRACTICE_STATS_FLUSH_INTERVAL_MS = 5 * 60 * 1000;
+// The longest pause before a practice catalog that could not be rendered is tried again.
+const MAX_CATALOG_RETRY_MS = 60 * 60 * 1000;
 // How often at most the control view hears where the students of an exam are.
 const EXAM_PROGRESS_INTERVAL_MS = 500;
 
@@ -2171,12 +2173,26 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     missing: result.missing, unreadable: result.unreadable
   });
 
-  // What the catalog in service was loaded from; see PRACTICE_CATALOG_WATCH_SECONDS.
+  // How often to look for another catalog; undefined if never.
+  const watchSeconds = positiveNumberFromEnv('PRACTICE_CATALOG_WATCH_SECONDS');
+  // What the last catalog read was loaded from.
   let loadedFingerprint;
+  // When to read that one again, because what went wrong may have passed: a
+  // render worker that did not answer, say. Each time after twice the pause, as
+  // reading it costs the lectures on this host some of their processor.
+  let retryAt = Infinity;
+  let failures = 0;
   const readPracticeCatalog = async () => {
     // Before reading: a change while it is read must count as one.
-    loadedFingerprint = practiceCatalogFingerprint(PRACTICE_CATALOG);
+    const fingerprint = practiceCatalogFingerprint(PRACTICE_CATALOG);
+    if (fingerprint !== loadedFingerprint) failures = 0;
+    loadedFingerprint = fingerprint;
+    retryAt = Infinity;
     const result = await loadPracticeCatalog(PRACTICE_CATALOG, { prepareQuiz });
+    if (watchSeconds && result.temporary) {
+      retryAt = Date.now() + Math.min(watchSeconds * 1000 * 2 ** failures, MAX_CATALOG_RETRY_MS);
+      failures++;
+    }
     const { catalog, errors, warnings, missing } = result;
     if (missing) {
       console.log(`No practice catalog at ${PRACTICE_CATALOG}; practice mode is off.`);
@@ -2258,14 +2274,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
    * Where something else keeps the catalog up to date, look every so often
    * whether it did, so that it needs no right to signal this process. Nobody is
    * watching then: a catalog that has vanished or cannot be read at all does not
-   * replace one that works.
+   * replace one that works, nor does one with errors.
    */
-  const watchSeconds = positiveNumberFromEnv('PRACTICE_CATALOG_WATCH_SECONDS');
   if (watchSeconds) {
     console.log(`Looking for a new practice catalog every ${watchSeconds} s.`);
     setInterval(() => {
-      if (reloading || practiceCatalogFingerprint(PRACTICE_CATALOG) === loadedFingerprint) return;
-      console.log('The practice catalog has changed: reloading it.');
+      const changed = practiceCatalogFingerprint(PRACTICE_CATALOG) !== loadedFingerprint;
+      if (reloading || !(changed || Date.now() >= retryAt)) return;
+      console.log(changed
+        ? 'The practice catalog has changed: reloading it.'
+        : 'Not every practice quiz could be rendered: reloading the catalog.');
       reloadPracticeCatalog(({ missing, unreadable, catalog, errors }) =>
         !missing && !unreadable && errors.length === 0 && catalog.size > 0);
     // A longer delay than a timer can hold would make it fire all the time.

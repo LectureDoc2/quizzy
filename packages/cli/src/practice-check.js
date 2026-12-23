@@ -9,6 +9,7 @@ import { checkAuthoring, checkIgnored } from '@quizzy/core/quiz-authoring-advice
 import { validateQuiz } from '@quizzy/core/quiz-validator.js';
 import { selectPracticeFiles, REGULAR_FILE_MODE } from '@quizzy/core/practice-files.js';
 import { loadPracticeCatalog } from '@quizzy/server/practice-catalog.js';
+import { createRenderSandbox, renderOptionsFromEnv } from '@quizzy/server/render-sandbox.js';
 
 export const CATALOG = 'practice.json';
 
@@ -96,12 +97,19 @@ function review(directory, listed, catalog) {
   return { ignored, warnings };
 }
 
-/** @returns {Promise<{errors: string[], warnings: string[], count: number}>} */
+/**
+ * Renders the quizzes as the backend would, with the same settings (RENDER_SOCKET,
+ * RENDER_TIMEOUT_MS, ...), so that both come to the same verdict.
+ *
+ * @returns {Promise<{errors: string[], warnings: string[], count: number, temporary: boolean}>}
+ *   `temporary`: some of the errors may be gone at the next try, without any
+ *   change to the files.
+ */
 export async function check(directory) {
   const { files, problems } = selectPracticeFiles(listFiles(directory));
   // Without the files refused here, every catalog naming one would fail as
   // well, and bury the reason.
-  if (problems.length > 0) return { errors: problems, warnings: [], count: 0 };
+  if (problems.length > 0) return { errors: problems, warnings: [], count: 0, temporary: false };
 
   const copy = mkdtempSync(join(tmpdir(), 'quizzy-validate-practice-'));
   try {
@@ -109,8 +117,10 @@ export async function check(directory) {
       mkdirSync(join(copy, dirname(path)), { recursive: true });
       copyFileSync(join(directory, path), join(copy, path));
     }
-    const { catalog, errors, warnings, ignored, missing, files: listed } = await loadPracticeCatalog(join(copy, CATALOG));
-    if (missing) return { errors: [`there is no ${CATALOG} in ${directory}.`], warnings: [], count: 0 };
+    const { prepareQuiz } = createRenderSandbox(renderOptionsFromEnv());
+    const { catalog, errors, warnings, ignored, temporary, missing, files: listed } =
+      await loadPracticeCatalog(join(copy, CATALOG), { prepareQuiz });
+    if (missing) return { errors: [`there is no ${CATALOG} in ${directory}.`], warnings: [], count: 0, temporary };
 
     if (!catalog.size && !errors.length) errors.push('empty practice catalog');
     const reviewed = review(copy, listed, catalog);
@@ -125,7 +135,8 @@ export async function check(directory) {
           : `${path}: no catalog lists this file, so nobody would see it. Add an entry for it.`)
       ],
       warnings: [...warnings.filter((warning) => !ignored.includes(warning)), ...reviewed.warnings],
-      count: catalog.size
+      count: catalog.size,
+      temporary
     };
   } finally {
     rmSync(copy, { recursive: true, force: true });

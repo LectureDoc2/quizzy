@@ -192,6 +192,64 @@ describe('The server process', () => {
     }
   });
 
+  it('tries a catalog again that it could not render, until it can', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'quizzy-retry-'));
+    const socketPath = join(home, 'render.sock');
+    // The render service: one worker per connection, or, while `away`, none.
+    let away = false;
+    const service = createServer({ allowHalfOpen: true }, (connection) => {
+      if (away) { connection.destroy(); return; }
+      const worker = spawn(process.execPath, [join(here, '../src/render-worker.js')], { stdio: [connection, connection, 'inherit'] });
+      worker.on('exit', () => connection.destroy());
+    });
+    await new Promise((resolve) => service.listen(socketPath, resolve));
+    const release = (name, ...ids) => {
+      mkdirSync(join(home, name));
+      writeFileSync(join(home, name, 'quiz.json'), JSON.stringify(QUIZ));
+      writeFileSync(join(home, name, 'practice.json'), JSON.stringify({ quizzes: ids.map((id) => ({ id, file: 'quiz.json' })) }));
+      writeFileSync(join(home, name, '.commit'), `${name}\n`);
+      symlinkSync(name, join(home, 'next'));
+      renameSync(join(home, 'next'), join(home, 'current'));
+    };
+    release('aaaaaaa', 'one');
+    const port = await freePort();
+    const child = start({
+      PORT: String(port),
+      HOST: host,
+      RENDER_SOCKET: socketPath,
+      PRACTICE_CATALOG: join(home, 'current', 'practice.json'),
+      PRACTICE_CATALOG_WATCH_SECONDS: '0.05'
+    });
+    const version = async () => (await (await fetch(`${originFor('http', host, port)}/api/practice`)).json()).version;
+    const retrying = /Not every practice quiz could be rendered: reloading the catalog\./;
+    try {
+      await printed(child, 'stdout', /backend: bound to this host only/);
+      away = true;
+      release('bbbbbbb', 'one', 'two');
+      await printed(child, 'stderr', /keeping the one in service/);
+      await printed(child, 'stdout', retrying, { times: 2 });
+      assert.strictEqual(await version(), 'aaaaaaa');
+
+      away = false;
+      await printed(child, 'stdout', /: 2 quiz\(zes\) available\./);
+      for (let tries = 0; tries < 100 && await version() === 'aaaaaaa'; tries++);
+      assert.strictEqual(await version(), 'bbbbbbb');
+
+      // Once it is in service, there is nothing left to try.
+      const tried = child.output.stdout.match(new RegExp(retrying, 'g')).length;
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      assert.strictEqual(child.output.stdout.match(new RegExp(retrying, 'g')).length, tried);
+
+      child.kill('SIGTERM');
+      assert.deepStrictEqual(await child.exited, { code: 0, signal: null });
+    } finally {
+      child.kill('SIGKILL');
+      await child.exited;
+      await new Promise((resolve) => service.close(resolve));
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
   it('as started by `pnpm dev`: every interface, no catalog, no statistics, a render service', async () => {
     const port = await freePort();
     const child = start({

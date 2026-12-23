@@ -81,7 +81,7 @@ describe('The demo page (browser, full stack)', () => {
     try {
       const slots = await page.$$eval('.demo-quiz', (nodes) =>
         nodes.map((node) => ({ id: node.closest('section').id, file: node.dataset.quiz, encrypted: 'encrypted' in node.dataset })));
-      assert.strictEqual(slots.length, 6);
+      assert.strictEqual(slots.length, 7);
       await page.waitForFunction((count) => {
         const quizzes = [...document.querySelectorAll('.demo-quiz > ld-quiz')];
         return quizzes.length === count &&
@@ -111,7 +111,7 @@ describe('The demo page (browser, full stack)', () => {
   it('opens each encrypted demo with the password the page gives', async () => {
     const { page, errors } = await openDemoPage();
     try {
-      for (const id of ['bonus', 'exam']) {
+      for (const id of ['bonus', 'exam', 'student-exam']) {
         const quiz = page.locator(`#${id} ld-quiz`);
         await quiz.locator('#password').waitFor();
         await quiz.locator('#presenter-name').fill(`Demo test ${id}`);
@@ -127,7 +127,7 @@ describe('The demo page (browser, full stack)', () => {
         await quiz.locator('.quiz-lobby').waitFor();
       }
       const rooms = [...quizServer.roomManager.rooms.values()].map((room) => room.quiz.title);
-      for (const file of ['internet-bonus-quiz.en.json', 'algorithms-exam-quiz.en.json']) {
+      for (const file of ['internet-bonus-quiz.en.json', 'algorithms-exam-quiz.en.json', 'databases-exam-quiz.en.json']) {
         assert.ok(rooms.includes(demoQuiz(file).title), `${file}: no room was opened`);
       }
       assert.deepStrictEqual(errors, []);
@@ -203,6 +203,24 @@ describe('The demo page (browser, full stack)', () => {
 
   const phone = 'Android phone';
 
+  /** A student-driven exam: the questions come in the student's own order, and the results at the end. */
+  async function takeExam(page, quiz, look) {
+    const total = quiz.questions.length;
+    for (let number = 1; number <= total; number++) {
+      await page.waitForFunction(
+        (text) => document.getElementById('exam-position')?.textContent === text, `Question ${number} of ${total}`
+      );
+      const typed = await page.locator('#answer').count() > 0;
+      const type = await page.locator('#ordering').count() > 0 ? 'ordering' : typed ? 'typed' : 'multiple-choice';
+      await look(`${String(number).padStart(2, '0')}-${type}`);
+      if (typed) await page.fill('#answer', '1200');
+      await page.click(number < total ? '#exam-next' : '#exam-end');
+      if (!typed || number === total) await page.click('#confirm-dialog-confirm');
+    }
+    await page.waitForSelector('.exam-review');
+    await look('results');
+  }
+
   for (const file of demoFiles) {
     it(`${file}: every question and its results fit a ${PHONES[phone].viewport.width} px phone`, async () => {
       const quiz = demoQuiz(file);
@@ -225,8 +243,12 @@ describe('The demo page (browser, full stack)', () => {
         await page.waitForSelector('#join-form');
         await page.fill('#name', 'Alice Adams');
         await page.click('#join-btn');
-        await page.waitForSelector('.waiting');
+        await page.waitForSelector('.waiting, .exam-rules');
         presenter.sendJson({ type: 'start_game' });
+        if (quiz.mode === 'exam') {
+          await takeExam(page, quiz, look);
+          return;
+        }
 
         for (const [index, question] of quiz.questions.entries()) {
           const number = index + 1;

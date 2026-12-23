@@ -46,7 +46,8 @@
             <li><a href="#programming">Source code</a></li>
             <li><a href="#diagrams">Pictures</a></li>
             <li><a href="#bonus">Bonus points</a></li>
-            <li><a href="#exam">Exam</a></li>
+            <li><a href="#exam">Lecturer-driven exam</a></li>
+            <li><a href="#student-exam">Student-driven exam</a></li>
           </ol>
         </li>
         <li><a href="#practice">Practice on your own</a></li>
@@ -70,7 +71,7 @@
         <ol class="steps">
           <li>
             <b>Start it.</b> Type a name of your own (at least 4 characters)
-            and press <i>Start Quiz</i>. The bonus-points and exam demos are
+            and press <i>Start Quiz</i>. The bonus-points demo and both exam demos are
             encrypted; their password is <code>test123</code>.
           </li>
           <li>
@@ -84,7 +85,8 @@
           <li>
             <b>Play.</b> Start the quiz in the control window, answer on the
             phone, and move from question to question. After the last question,
-            download the results file in the control window.
+            download the results file in the control window. In the
+            student-driven exam, the student moves on, not you.
           </li>
         </ol>
         <aside class="note">
@@ -123,44 +125,49 @@
                 <th scope="col" data-demo="programming"><a href="#programming">Code</a></th>
                 <th scope="col" data-demo="diagrams"><a href="#diagrams">Pictures</a></th>
                 <th scope="col" data-demo="bonus"><a href="#bonus">Bonus</a></th>
-                <th scope="col" data-demo="exam"><a href="#exam">Exam</a></th>
+                <th scope="col" data-demo="exam"><a href="#exam">Lecturer-driven exam</a></th>
+                <th scope="col" data-demo="student-exam"><a href="#student-exam">Student-driven exam</a></th>
               </tr>
             </thead>
             <tbody>
-              <tr class="matrix__group"><th scope="rowgroup" colspan="7">Settings</th></tr>
-              <tr data-feature="recordResults"><th scope="row"><code>recordResults</code></th><td>none</td><td>none</td><td>named</td><td>none</td><td>all</td><td>all</td></tr>
-              <tr data-feature="leaderboard"><th scope="row"><code>leaderboard</code></th><td>complete</td><td>complete</td><td>complete</td><td>complete</td><td>rank-only</td><td>none</td></tr>
-              <tr data-feature="showCorrectAnswers"><th scope="row"><code>showCorrectAnswers</code></th><td>false</td><td>true</td><td>true</td><td>true</td><td>true</td><td>false</td></tr>
-              <tr data-feature="encrypted"><th scope="row">Encrypted (password)</th><td></td><td></td><td></td><td></td><td>✓</td><td>✓</td></tr>
+              <tr class="matrix__group"><th scope="rowgroup" colspan="8">Settings</th></tr>
+              <tr data-feature="mode"><th scope="row"><code>mode</code></th><td>live</td><td>live</td><td>live</td><td>live</td><td>live</td><td>live</td><td>exam</td></tr>
+              <tr data-feature="recordResults"><th scope="row"><code>recordResults</code></th><td>none</td><td>none</td><td>named</td><td>none</td><td>all</td><td>all</td><td>all</td></tr>
+              <tr data-feature="leaderboard"><th scope="row"><code>leaderboard</code></th><td>complete</td><td>complete</td><td>complete</td><td>complete</td><td>rank-only</td><td>none</td><td>none</td></tr>
+              <tr data-feature="showCorrectAnswers"><th scope="row"><code>showCorrectAnswers</code></th><td>false</td><td>true</td><td>true</td><td>true</td><td>true</td><td>false</td><td>true</td></tr>
+              <tr data-feature="encrypted"><th scope="row">Encrypted (password)</th><td></td><td></td><td></td><td></td><td>✓</td><td>✓</td><td>✓</td></tr>
 
-              <tr class="matrix__group"><th scope="rowgroup" colspan="7"><a href="/documentation.html#multiple-choice">Multiple choice</a></th></tr>
-              <tr data-feature="mc-one"><th scope="row">One option correct</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td></td><td>✓</td></tr>
-              <tr data-feature="mc-several"><th scope="row">Several options correct</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-              <tr data-feature="mc-all"><th scope="row">All options correct</th><td></td><td>✓</td><td></td><td></td><td></td><td></td></tr>
-              <tr data-feature="mc-none"><th scope="row">No option correct</th><td></td><td></td><td>✓</td><td></td><td></td><td></td></tr>
-              <tr data-feature="mc-random-order"><th scope="row">Options in each student's own order</th><td></td><td></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+              <tr data-feature="question-order"><th scope="row">Questions in each student's own order</th><td></td><td></td><td></td><td></td><td></td><td></td><td>✓</td></tr>
+              <tr data-feature="order-rules"><th scope="row">Some questions only after others (<code>after</code>)</th><td></td><td></td><td></td><td></td><td></td><td></td><td>✓</td></tr>
 
-              <tr class="matrix__group"><th scope="rowgroup" colspan="7"><a href="/documentation.html#short-answer">Short answer</a></th></tr>
-              <tr data-feature="sa-fuzzy"><th scope="row">Compared leniently (<code>"fuzzy"</code>)</th><td>✓</td><td></td><td></td><td></td><td>✓</td><td>✓</td></tr>
-              <tr data-feature="sa-strict"><th scope="row">No typo forgiven (<code>"strict"</code>)</th><td></td><td>✓</td><td></td><td>✓</td><td>✓</td><td></td></tr>
-              <tr data-feature="sa-exact"><th scope="row">Compared exactly (<code>"exact"</code>)</th><td></td><td></td><td>✓</td><td></td><td></td><td></td></tr>
-              <tr data-feature="sa-ignore-spaces"><th scope="row">Spaces around symbols ignored</th><td></td><td></td><td>✓</td><td></td><td></td><td></td></tr>
-              <tr data-feature="sa-several-answers"><th scope="row">Several accepted answers</th><td></td><td></td><td></td><td></td><td>✓</td><td>✓</td></tr>
+              <tr class="matrix__group"><th scope="rowgroup" colspan="8"><a href="/documentation.html#multiple-choice">Multiple choice</a></th></tr>
+              <tr data-feature="mc-one"><th scope="row">One option correct</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td></td><td>✓</td><td></td></tr>
+              <tr data-feature="mc-several"><th scope="row">Several options correct</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+              <tr data-feature="mc-all"><th scope="row">All options correct</th><td></td><td>✓</td><td></td><td></td><td></td><td></td><td></td></tr>
+              <tr data-feature="mc-none"><th scope="row">No option correct</th><td></td><td></td><td>✓</td><td></td><td></td><td></td><td></td></tr>
+              <tr data-feature="mc-random-order"><th scope="row">Options in each student's own order</th><td></td><td></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
 
-              <tr class="matrix__group"><th scope="rowgroup" colspan="7"><a href="/documentation.html#estimation">Estimation</a></th></tr>
-              <tr data-feature="est-ranked"><th scope="row">Closest estimates win</th><td>✓</td><td>✓</td><td>✓</td><td></td><td></td><td></td></tr>
-              <tr data-feature="est-bands"><th scope="row">Scored by bands</th><td></td><td>✓</td><td></td><td>✓</td><td>✓</td><td>✓</td></tr>
+              <tr class="matrix__group"><th scope="rowgroup" colspan="8"><a href="/documentation.html#short-answer">Short answer</a></th></tr>
+              <tr data-feature="sa-fuzzy"><th scope="row">Compared leniently (<code>"fuzzy"</code>)</th><td>✓</td><td></td><td></td><td></td><td>✓</td><td>✓</td><td>✓</td></tr>
+              <tr data-feature="sa-strict"><th scope="row">No typo forgiven (<code>"strict"</code>)</th><td></td><td>✓</td><td></td><td>✓</td><td>✓</td><td></td><td></td></tr>
+              <tr data-feature="sa-exact"><th scope="row">Compared exactly (<code>"exact"</code>)</th><td></td><td></td><td>✓</td><td></td><td></td><td></td><td></td></tr>
+              <tr data-feature="sa-ignore-spaces"><th scope="row">Spaces around symbols ignored</th><td></td><td></td><td>✓</td><td></td><td></td><td></td><td></td></tr>
+              <tr data-feature="sa-several-answers"><th scope="row">Several accepted answers</th><td></td><td></td><td></td><td></td><td>✓</td><td>✓</td><td>✓</td></tr>
 
-              <tr class="matrix__group"><th scope="rowgroup" colspan="7"><a href="/documentation.html#ordering">Ordering</a></th></tr>
-              <tr data-feature="ordering"><th scope="row">Put items in order</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+              <tr class="matrix__group"><th scope="rowgroup" colspan="8"><a href="/documentation.html#estimation">Estimation</a></th></tr>
+              <tr data-feature="est-ranked"><th scope="row">Closest estimates win</th><td>✓</td><td>✓</td><td>✓</td><td></td><td></td><td></td><td></td></tr>
+              <tr data-feature="est-bands"><th scope="row">Scored by bands</th><td></td><td>✓</td><td></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
 
-              <tr class="matrix__group"><th scope="rowgroup" colspan="7"><a href="/documentation.html#formatting">Math, code and pictures</a></th></tr>
-              <tr data-feature="math-question"><th scope="row">Formulas in questions</th><td></td><td>✓</td><td></td><td>✓</td><td></td><td>✓</td></tr>
-              <tr data-feature="math-answer"><th scope="row">Formulas in answers</th><td></td><td>✓</td><td></td><td>✓</td><td></td><td>✓</td></tr>
-              <tr data-feature="code-question"><th scope="row">Code in questions</th><td></td><td></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-              <tr data-feature="code-answer"><th scope="row">Code in answers</th><td></td><td></td><td>✓</td><td></td><td>✓</td><td></td></tr>
-              <tr data-feature="picture-question"><th scope="row">Pictures in questions</th><td></td><td></td><td></td><td>✓</td><td></td><td>✓</td></tr>
-              <tr data-feature="picture-answer"><th scope="row">Pictures in answers</th><td></td><td></td><td></td><td>✓</td><td></td><td></td></tr>
+              <tr class="matrix__group"><th scope="rowgroup" colspan="8"><a href="/documentation.html#ordering">Ordering</a></th></tr>
+              <tr data-feature="ordering"><th scope="row">Put items in order</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+
+              <tr class="matrix__group"><th scope="rowgroup" colspan="8"><a href="/documentation.html#formatting">Math, code and pictures</a></th></tr>
+              <tr data-feature="math-question"><th scope="row">Formulas in questions</th><td></td><td>✓</td><td></td><td>✓</td><td></td><td>✓</td><td></td></tr>
+              <tr data-feature="math-answer"><th scope="row">Formulas in answers</th><td></td><td>✓</td><td></td><td>✓</td><td></td><td>✓</td><td></td></tr>
+              <tr data-feature="code-question"><th scope="row">Code in questions</th><td></td><td></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+              <tr data-feature="code-answer"><th scope="row">Code in answers</th><td></td><td></td><td>✓</td><td></td><td>✓</td><td></td><td>✓</td></tr>
+              <tr data-feature="picture-question"><th scope="row">Pictures in questions</th><td></td><td></td><td></td><td>✓</td><td></td><td>✓</td><td></td></tr>
+              <tr data-feature="picture-answer"><th scope="row">Pictures in answers</th><td></td><td></td><td></td><td>✓</td><td></td><td></td><td></td></tr>
             </tbody>
           </table>
         </div>
@@ -170,7 +177,7 @@
       <section class="section section--intro" id="demos">
         <h2>The demos</h2>
         <p>
-          From the simplest quiz to an exam. Every demo has one question of
+          From the simplest quiz to an exam every student takes alone. Every demo has one question of
           each type at least, and at most eight questions.
         </p>
       </section>
@@ -323,16 +330,16 @@
 
       <!-- ------------------------------------------------------------------ exam -->
       <section class="section demo" id="exam">
-        <h2>Exam: Algorithms and Data Structures</h2>
+        <h2>Lecturer-driven exam: Algorithms and Data Structures</h2>
         <ul class="tags">
-          <li class="tag">Exam</li>
+          <li class="tag">Lecturer-driven exam</li>
           <li class="tag">Encrypted</li>
           <li class="tag">All answers recorded</li>
           <li class="tag tag--ai" data-ai="Claude Opus 5.5">AI-generated: Claude Opus 5.5</li>
         </ul>
         <p>
-          The settings for an <a href="/documentation.html#scenarios">exam</a>:
-          every name and every answer are recorded, and students see neither a
+          The settings for a <a href="/documentation.html#scenarios">lecturer-driven
+          exam</a>: you move the whole room from question to question, every name and every answer are recorded, and students see neither a
           leaderboard nor the correct answers, only whether they were right and
           their own score. Quizzy shuffles most multiple-choice options separately for each student.
         </p>
@@ -349,6 +356,36 @@
         <p class="downloads">
           Download: <a href="/demo-quizzes/algorithms-exam-quiz.en.json" download>algorithms-exam-quiz.en.json</a>
           (unencrypted) · <a href="/demo-quizzes/algorithms-exam-quiz.en.encrypted.txt" download>algorithms-exam-quiz.en.encrypted.txt</a>
+        </p>
+      </section>
+
+      <!-- ---------------------------------------------------------- student exam -->
+      <section class="section demo" id="student-exam">
+        <h2>Student-driven exam: Databases and SQL</h2>
+        <ul class="tags">
+          <li class="tag">Student-driven exam</li>
+          <li class="tag">Encrypted</li>
+          <li class="tag">All answers recorded</li>
+          <li class="tag tag--ai" data-ai="Claude Opus 5.6">AI-generated: Claude Opus 5.6</li>
+        </ul>
+        <p>
+          A <a href="/documentation.html#student-driven-exam">student-driven
+          exam</a>: after you start it, every student works alone for up to 15
+          minutes, with the questions in an order of their own. Students can end
+          early. Scores and correct answers appear once everybody has finished.
+        </p>
+        <p class="password">Password: <code>test123</code></p>
+        <h3>Try this</h3>
+        <ul>
+          <li>Join with two devices and compare: the questions come in different orders. The question about deleting students always comes after the one about foreign keys, because it gives that answer away.</li>
+          <li>End the exam on one device: it has to wait for the other one. End it there, too, and both show their results.</li>
+          <li>Give one student more time in the control window, or join late and let yourself in.</li>
+          <li>Afterwards, accept a short answer that counted as wrong: the score on the student's device changes.</li>
+        </ul>
+        <div class="demo-quiz" data-quiz="/demo-quizzes/databases-exam-quiz.en.encrypted.txt" data-encrypted><p class="demo-quiz__loading">Loading the quiz …</p></div>
+        <p class="downloads">
+          Download: <a href="/demo-quizzes/databases-exam-quiz.en.json" download>databases-exam-quiz.en.json</a>
+          (unencrypted) · <a href="/demo-quizzes/databases-exam-quiz.en.encrypted.txt" download>databases-exam-quiz.en.encrypted.txt</a>
         </p>
       </section>
 

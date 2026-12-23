@@ -202,10 +202,10 @@
     }
   }
 
-  /* Five columns of prose and settings. It fits a content column of 47.5rem
-     without scrolling because the row labels wrap in a narrow first column,
-     the settings are set a little smaller, and a setting may break after its
-     colon -- never inside a name or a value. */
+  /* Six columns of prose. It fits a content column of 47.5rem without
+     scrolling because the row labels wrap in a narrow first column, code is
+     set a little smaller, and a setting may break after its colon -- never
+     inside a name or a value. The long settings are in a list of their own. */
   .scenarios {
     font-size: 0.875rem;
 
@@ -226,7 +226,7 @@
   }
 
   /* Where even that is too wide (a phone, a narrow window), each row becomes
-     a block: its label as a heading, then the four scenarios, each named by
+     a block: its label as a heading, then the five scenarios, each named by
      its cell's data-label. A container query, because the column is narrow
      next to the table of contents as well as on a small screen. */
   .scenarios-box {

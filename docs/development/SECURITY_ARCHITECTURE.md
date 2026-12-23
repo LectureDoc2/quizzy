@@ -14,6 +14,7 @@ and links to the documents that hold the details. Terms such as *Quizzy server*,
 |---|---|---|
 | **Availability of running lectures** | Every room lives in the memory of one API server process. Whatever stops or freezes that process ends every lecture on the host at once | §5, §6, §8 |
 | **Control of a room** | The presenter token starts, advances and ends questions, kicks participants and decides what is scored | §3 |
+| **Correct answers during an exam** | In a student-driven exam, students who have finished sit next to students who have not | §11a |
 | **Quiz content before it is shown** | An encrypted quiz ships inside the deck, so every participant holds the ciphertext; its plaintext also determines the presenter token | §4 |
 | **Participant data** | Names, answers and scores, in a setting where results may count towards a grade | §3, §11 |
 | **The site itself** | `dist/app` and the component are loaded by every presenter and participant. Whoever can change them runs code in all of those browsers | §9, §10 |
@@ -119,6 +120,11 @@ tabs cannot share a seat. Details: [PARTICIPANT-REATTACH.md](../decisions/PARTIC
 32-symbol alphabet, about 10⁹ values of which a handful are live. Every probe
 gets the same opaque rejection, wrong guesses spend a per-address failure budget
 (§8), and there is no endpoint that lists rooms.
+
+**In a running student-driven exam** the room id is no longer enough to join: the
+lecturer has to agree, and sees whether the name is new, away, connected or
+finished. The resume token of an exam seat stays valid as long as the exam runs.
+A seat whose student pressed *Leave* cannot be entered again.
 
 **Practice games** have a random presenter token that is never handed out, and
 are invisible to everyone but their student: `join_room`, `room_status` and
@@ -288,6 +294,8 @@ start.
 | `MAX_SOCKETS_PER_IP` | 500 | Connections one address can hold |
 | `MAX_PRACTICE_GAMES_PER_IP` | 300 | Practice games, counted apart from lectures |
 | Rooms on the host | 500 lecture, 2000 practice | Memory |
+| Seats per exam | 1000 | Seats stay when their connection goes, so `MAX_SOCKETS_PER_IP` does not bound them |
+| Requests to be let into an exam | 50 per room | What the lecturer's window has to list |
 | Message size | 1 MB | Memory per message |
 | `RENDER_*` | §6 | CPU and memory spent rendering |
 
@@ -301,7 +309,8 @@ start.
 - **Failure budgets survive a reconnect.** Otherwise a prober would get a fresh
   budget with every new socket.
 - **Rooms expire:** empty after 90 minutes, finished after
-  `ENDED_ROOM_RETENTION_MINUTES`, always after 12 hours. A swept room returns its
+  `ENDED_ROOM_RETENTION_MINUTES` (a student-driven exam after at least 90 minutes), always
+  after 12 hours (an exam: counted from its start). A swept room returns its
   slot to its creator's address.
 - **The process stays up on an unexpected exception.** One broken room beats
   twenty ended lectures. That is acceptable only because rooms are independent and
@@ -456,6 +465,22 @@ presenter still gets the leaderboard. `showCorrectAnswers` adds the correct
 answer to a participant's feedback, which without it never carries it; the
 feedback is only sent once the question has closed.
 
+### 11a. Student-driven exams
+
+**Invariant: no student is sent anything about a correct answer before every
+student's exam has ended.** The server does not even compute points until
+then (`Room.finishExam()`), and `game_ended` is the only message that carries them.
+Neither the control window nor the slide receives answers or scores while the exam
+runs. Students are never sent a question's place in the quiz file, its `number` or its `after`.
+
+`apps/server/test/exam.test.js` checks this on every message to every
+student in every test, also while students send random messages. Keep new messages to
+students inside that check (`student()` in the test).
+
+The export contains no order, no times, no connection losses and no extra time.
+The threats and countermeasures are listed in
+[EXAM-MODE.md](../decisions/EXAM-MODE.md#5-security).
+
 ---
 
 ## 12. Known gaps and residual risks
@@ -465,6 +490,9 @@ feedback is only sent once the question has closed.
 | Anyone can open rooms | Rooms and render capacity can be occupied up to the per-address limits; a flood from many addresses can make room creation answer "busy" (running lectures are unaffected) | Needs lecturer identities: a product decision |
 | Presenter token in the control window's URL | Visible on a shared screen and in browser history | [Proposed cookie](../decisions/PRESENTER-TOKEN.md#3-proposed-change) |
 | Child mode is not a hard boundary | A worker exploit that defeats Node's permission model has the backend's (hardened) privileges, including loopback access and read access to the quiz files | Socket mode (DEPLOY.md §11c) closes it |
+| An exam is only in memory | A restart or crash loses all answers of a running exam | Accepted: storing them would keep names and graded answers on the server. Do not restart during exams ([UPDATE.md](../operations/UPDATE.md)); have a plan B |
+| A name is only typed | In a graded quiz or an exam, somebody can join under another name, or twice before the start | Needs supervision; the lecturer sees all names, and lets in whoever comes after the start |
+| Students talk | Orders of their own make copying harder, not impossible; a group that takes an exam first can tell the next | Supervision; different questions per group |
 | Decks on other origins | The component renders quiz markup under the deck's own policy | Outside Quizzy's control |
 | One process holds every room | A bug in Quizzy's own code can still affect every lecture | Mitigated by validation and the stay-up policy (§8) |
 | Loopback is trusted for `X-Forwarded-For` | Any local process can choose its rate-limit bucket | Accepted; it buys nothing beyond the limits |

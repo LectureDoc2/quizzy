@@ -8,6 +8,10 @@ implementation departs from the original design, the section says so and why.
 §11 collects the departures. The 2026-08-22 review listed this as an open item
 ("Participants never reconnect ... feature-sized, not a patch").
 
+This describes live quizzes and practice games. In a
+[student-driven exam](EXAM-MODE.md#4-joining-coming-back-leaving) the same token
+is valid as long as the exam runs, however long the student was away.
+
 ---
 
 ## 1. The problem (before this change)

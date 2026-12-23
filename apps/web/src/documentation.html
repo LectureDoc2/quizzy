@@ -79,6 +79,7 @@
         </li>
         <li><a href="#slides">Quizzes in your slides</a></li>
         <li><a href="#running">Running a live quiz</a></li>
+        <li><a href="#student-driven-exam">Student-driven exams</a></li>
         <li><a href="#self-study">Quizzes for self-study</a></li>
         <li><a href="#privacy">Privacy</a></li>
       </ol>
@@ -109,7 +110,7 @@
             Read the <a href="#privacy">privacy guidance</a> before sharing slides.
             Attach the instructions and slides to your chat. Fill in the brackets.
             <pre class="copyable">Follow the attached instructions (quizzy-system-prompt.md) and create a quiz from the attached slides.
-Usage: [self-study / check during the lecture / bonus points / exam]
+Usage: [self-study / check during the lecture / bonus points / lecturer-driven exam / student-driven exam]
 My name, for the author note: [Prof. Jane Doe]</pre>
           </li>
           <li>
@@ -141,13 +142,13 @@ My name, for the author note: [Prof. Jane Doe]</pre>
       <section class="section" id="scenarios">
         <h2>Usage scenarios</h2>
         <p>
-          These are suggested settings. Try the live versions in the
+          Choose how you want to use the quiz; the settings are below the table. Try the live versions in the
           <a href="/demo.html">demos</a>.
         </p>
         <div class="table-scroll scenarios-box">
           <table class="scenarios">
             <thead>
-              <tr><th></th><th>Self-study</th><th>Check during a lecture</th><th>Bonus points</th><th>Exam</th></tr>
+              <tr><th></th><th>Self-study</th><th>Check during a lecture</th><th>Bonus points</th><th>Lecturer-driven exam</th><th>Student-driven exam</th></tr>
             </thead>
             <tbody>
               <tr>
@@ -159,39 +160,44 @@ My name, for the author note: [Prof. Jane Doe]</pre>
                         <b>For grading, we recommend providing devices with AI access disabled.</b>
                     </p>
                 </td>
-                <td data-label="Exam">You run it live, in the room; students join with their real name or matriculation number, on hardware you provide and without access to any AI.</td>
+                <td data-label="Lecturer-driven exam">You run it live, in the room; students join with their real name or matriculation number, on hardware you provide and without access to any AI.</td>
+                <td data-label="Student-driven exam">You start and watch it, in the room; then every student works alone, in an order of their own, until they end the exam or the time is up. Real names, hardware and AI as for the lecturer-driven exam.</td>
               </tr>
               <tr>
                 <th>Students see</th>
                 <td data-label="Self-study">After each question, whether they were right, and the correct answer.</td>
                 <td data-label="Check during a lecture">The correct answer, and a leaderboard with names and scores.</td>
                 <td data-label="Bonus points">The correct answer, and only their own score and place.</td>
-                <td data-label="Exam">Whether each of their answers was right, and their own score; never the correct answer, and nothing about the others.</td>
+                <td data-label="Lecturer-driven exam">Whether each of their answers was right, and their own score; never the correct answer, and nothing about the others.</td>
+                <td data-label="Student-driven exam">Nothing about right or wrong until everybody has finished; then their own score and, if you like, their answers and the correct ones.</td>
               </tr>
               <tr>
                 <th>You get</th>
                 <td data-label="Self-study">No individual results. See <a href="#privacy">practice statistics</a>.</td>
                 <td data-label="Check during a lecture">A results file with an anonymous summary per question.</td>
                 <td data-label="Bonus points">A results file with each student’s name or ID, answers and points.</td>
-                <td data-label="Exam">A results file with each student’s name or ID, answers and points.</td>
-              </tr>
-              <tr>
-                <th>Settings</th>
-                <td data-label="Self-study"><code>"showCorrectAnswers": true</code></td>
-                <td data-label="Check during a lecture"><code>"recordResults": "none"</code>, <code>"leaderboard": "complete"</code>, <code>"showCorrectAnswers": true</code></td>
-                <td data-label="Bonus points"><code>"recordResults": "all"</code>, <code>"leaderboard": "rank-only"</code>, <code>"showCorrectAnswers": true</code></td>
-                <td data-label="Exam"><code>"recordResults": "all"</code>, <code>"leaderboard": "none"</code>, <code>"showCorrectAnswers": false</code>, and <code>"randomOrder": true</code> where option order does not matter</td>
+                <td data-label="Lecturer-driven exam">A results file with each student’s name or ID, answers and points.</td>
+                <td data-label="Student-driven exam">The same results file.</td>
               </tr>
               <tr>
                 <th>Good to know</th>
                 <td data-label="Self-study">Students can repeat a quiz as often as they like.</td>
                 <td data-label="Check during a lecture">With <code>"recordResults": "named"</code>, students can agree to have their name and final score in your results file.</td>
                 <td data-label="Bonus points">Estimation questions need <a href="#estimation"><code>bands</code></a>. Use a <a href="#tool-secret">fresh secret</a>.</td>
-                <td data-label="Exam">As for bonus points. Check your examination regulations before you use Quizzy for an exam.</td>
+                <td data-label="Lecturer-driven exam">As for bonus points. Check your examination regulations before you use Quizzy for an exam.</td>
+                <td data-label="Student-driven exam">Has rules of its own: see <a href="#student-driven-exam">student-driven exams</a>. Check your examination regulations.</td>
               </tr>
             </tbody>
           </table>
         </div>
+        <h3>Settings for each scenario</h3>
+        <dl class="props">
+          <dt>Self-study</dt><dd><code>"showCorrectAnswers": true</code></dd>
+          <dt>Check during a lecture</dt><dd><code>"recordResults": "none"</code>, <code>"leaderboard": "complete"</code>, <code>"showCorrectAnswers": true</code></dd>
+          <dt>Bonus points</dt><dd><code>"recordResults": "all"</code>, <code>"leaderboard": "rank-only"</code>, <code>"showCorrectAnswers": true</code></dd>
+          <dt>Lecturer-driven exam</dt><dd><code>"recordResults": "all"</code>, <code>"leaderboard": "none"</code>, <code>"showCorrectAnswers": false</code>, and <code>"randomOrder": true</code> where option order does not matter</dd>
+          <dt>Student-driven exam</dt><dd><code>"mode": "exam"</code>, <code>"examMinutes": 45</code>, and <code>"showCorrectAnswers": true</code> if students may see the correct answers at the end</dd>
+        </dl>
       </section>
 
       <!-- ================================================================ file -->
@@ -227,10 +233,12 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           <dt><code>description</code></dt><dd>What the quiz is for.</dd>
           <dt><code>author</code></dt><dd>One sentence: who created the quiz, with which help, when, and from which material.</dd>
           <dt><code>secret</code></dt><dd>A random string that makes the quiz file harder to reconstruct. Use <a href="#tool-secret">Generate a secret</a>.</dd>
+          <dt><code>mode</code></dt><dd><code>"live"</code> (default): you move everybody from question to question. <code>"exam"</code>: a <a href="#student-driven-exam">student-driven exam</a>.</dd>
+          <dt><code>examMinutes</code></dt><dd>Only for a student-driven exam, and required there: how long it takes, 1 to 480 minutes.</dd>
           <dt><code>recordResults</code></dt><dd><code>"none"</code> (default), <code>"named"</code> or <code>"all"</code>: what your results file says about individual students; see <a href="#scenarios">usage scenarios</a>.</dd>
           <dt><code>leaderboard</code></dt><dd><code>"complete"</code> (default), <code>"rank-only"</code> or <code>"none"</code>: what students see of the others' scores.</dd>
-          <dt><code>showCorrectAnswers</code></dt><dd><code>true</code> or <code>false</code> (default): show students the correct answer after each question.</dd>
-          <dt><code>questions</code></dt><dd>1 to 200 questions, in the order you want to ask them.</dd>
+          <dt><code>showCorrectAnswers</code></dt><dd><code>true</code> or <code>false</code> (default): show students the correct answer after each question; in a student-driven exam, once everybody has finished.</dd>
+          <dt><code>questions</code></dt><dd>1 to 200 questions, in the order you want to ask them. In a student-driven exam, every student gets an order of their own.</dd>
         </dl>
 
         <h3>Settings for each question</h3>
@@ -238,7 +246,8 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           <dt><code>type</code></dt><dd><code>"multiple-choice"</code>, <code>"short-answer"</code>, <code>"estimation"</code> or <code>"ordering"</code>; see <a href="#types">question types</a>.</dd>
           <dt><code>text</code></dt><dd>The question. It may contain formatting, math, code and simple SVG-based pictures.</dd>
           <dt><code>options</code></dt><dd>List the choices for multiple-choice questions or the items for ordering questions. Leave this out for estimation and short-answer questions.</dd>
-          <dt><code>timeLimit</code></dt><dd>Up to 3,600 seconds. Omit it or use 0 for no timer. A question also closes when everyone connected has answered.</dd>
+          <dt><code>timeLimit</code></dt><dd>Up to 3,600 seconds. Omit it or use 0 for no timer. A question also closes when everyone connected has answered. Not for a student-driven exam.</dd>
+          <dt><code>number</code>, <code>after</code></dt><dd>Only for a student-driven exam: which questions come <a href="#exam-order">after which others</a>.</dd>
           <dt><code>hint</code></dt><dd>A short reminder of what to revisit. Quizzy does not display hints yet.</dd>
           <dt><code>comment</code></dt><dd>Notes for yourself, for example why an answer is right or which slide it comes from. Never shown to students.</dd>
         </dl>
@@ -419,7 +428,7 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           the estimates in each band; without bands, it counts those within
           10 % of the correct answer. A quiz with
           <code>"recordResults": "all"</code> needs bands on every estimation
-          question.
+          question, and so does a student-driven exam.
         </p>
         <script type="application/json" class="snippet" data-kind="question" data-label="Estimation with bands">
 {
@@ -888,6 +897,156 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         </ul>
       </section>
 
+      <!-- ================================================= student-driven exam -->
+      <section class="section" id="student-driven-exam">
+        <h2>Student-driven exams</h2>
+        <p>
+          In a live quiz, everybody sees the same question at the same time. In a
+          student-driven exam, every student works alone: they get the questions
+          one at a time, in an order of their own, and move on when they are
+          ready. They cannot go back. The time runs for the exam as a whole.
+          <a href="/demo.html#student-exam">Try the demo</a>.
+        </p>
+        <script type="application/json" class="snippet" data-kind="fragment" data-label="Settings of a student-driven exam">
+{
+  "mode": "exam",
+  "examMinutes": 45,
+  "showCorrectAnswers": true
+}
+        </script>
+
+        <h3>Rules for the quiz file</h3>
+        <ul>
+          <li>Set <code>"mode": "exam"</code> and <code>examMinutes</code>.</li>
+          <li>Leave out <code>timeLimit</code>, <code>recordResults</code> and
+            <code>leaderboard</code>: an exam has one time limit, always records
+            every answer, and never shows a leaderboard.</li>
+          <li><b>Multiple choice</b> needs <code>"randomOrder": true</code> and at
+            least one correct option.</li>
+          <li><b>Estimation</b> needs <a href="#estimation"><code>bands</code></a>.</li>
+        </ul>
+        <p>
+          A multiple-choice question scores all points or none. That is easy to
+          defend only if there is not too much to get wrong. <a href="#tool-check">The
+          check</a> therefore warns about more than 5 options, about 4 options
+          that are all correct, and about 5 options unless 2 or 3 are correct.
+          It also warns if there are so few possible orders that neighbours would
+          often see the same question.
+        </p>
+
+        <h3 id="exam-order">Which question comes after which</h3>
+        <p>
+          The order is random for every student. If a question gives away the
+          answer to another one, or builds on it, make it come later: give the
+          earlier question a <code>number</code>, and name that number in the
+          later one's <code>after</code>. For several, write a list:
+          <code>"after": [1, 4]</code>. Other questions may still come in between.
+          Numbers are free to choose, from 1 to 9999, and students never see them.
+        </p>
+        <script type="application/json" class="snippet" data-kind="fragment" data-label="Two questions, the second always after the first">
+[
+  {
+    "number": 1,
+    "type": "short-answer",
+    "text": "What do you call a column that refers to the primary key of another table?",
+    "acceptedAnswers": ["foreign key"]
+  },
+  {
+    "number": 2,
+    "after": 1,
+    "type": "multiple-choice",
+    "text": "<code>student_id</code> is a foreign key that refers to <code>student</code>. What does the database refuse?",
+    "options": [
+      "Enrolling a student who does not exist",
+      "Deleting a student who is still enrolled",
+      "Adding a student without any enrolment",
+      "Deleting an enrolment"
+    ],
+    "correctIndices": [0, 1],
+    "randomOrder": true
+  }
+]
+        </script>
+
+        <h3>During the exam</h3>
+        <ol class="steps">
+          <li>
+            <b>Students join</b> with their real name or matriculation number. Each
+            can be used only once. Check the list in the control window.
+          </li>
+          <li>
+            <b>Select Start Exam.</b> The time starts for everybody at once.
+            Whoever comes later has to be let in by you, and gets the time that
+            is left.
+          </li>
+          <li>
+            <b>Students answer.</b> Every change is saved at once. The control
+            window shows who is at which question, but neither answers nor scores.
+          </li>
+          <li>
+            <b>An exam ends</b> when the student ends it, when the time is up, or
+            when you select <b>End Exam</b>. After that, the student can change
+            nothing. When the time is up, the last saved answers count.
+          </li>
+          <li>
+            <b>Once everybody has finished</b>, students see their score, and with
+            <code>"showCorrectAnswers": true</code> all their answers and the
+            correct ones. Until then nobody sees any of it, not even you.
+          </li>
+        </ol>
+        <p>
+          Students who have ended their exam can wait for the results, or select
+          <b>Leave</b>. Leaving is final: they do not see their score or the
+          correct answers. Their answers still count.
+        </p>
+        <ul>
+          <li>
+            <b>Extra time</b>: in the control window, for one student or for
+            everybody, before or during the exam. The results have to wait for the
+            last student. An exam takes at most 600 minutes, extra time included.
+          </li>
+          <li>
+            <b>If a phone locks or loses its connection</b>, the student returns to
+            the same question, with everything saved, as long as there is time
+            left. The time keeps running. On another device, they join under the
+            same name and you let them in; the first device is then disconnected.
+          </li>
+          <li>
+            <b>Remove</b> ends a student's exam without results. Their answers stay
+            in the results file.
+          </li>
+        </ul>
+
+        <h3>After the exam</h3>
+        <p>
+          The control window now shows the scores and all short answers. Accept
+          those that should have counted: everybody who gave one gets the points,
+          and the students' results change too. Then <b>download the results</b>.
+          A finished exam is kept for at least 90 minutes after everyone has
+          disconnected.
+        </p>
+        <aside class="note">
+          <h3>Before you rely on it</h3>
+          <ul>
+            <li>
+              <b>The exam exists only while the server runs.</b> If it restarts, all
+              answers are lost. Arrange the date with your administrator, and have a
+              plan B, such as the exam on paper.
+            </li>
+            <li>
+              Quizzy does not know who sits in front of a device, and does not keep
+              students from talking or using other programs. An exam needs
+              supervision, and ideally devices you provide.
+            </li>
+            <li>
+              If two groups take the same exam one after the other, the first can
+              tell the second. Use different questions.
+            </li>
+            <li><b>Encrypt the file</b> and use a <a href="#tool-secret">fresh secret</a>.</li>
+          </ul>
+        </aside>
+      </section>
+
       <!-- ========================================================== self-study -->
       <section class="section" id="self-study">
         <h2>Quizzes for self-study</h2>
@@ -957,7 +1116,8 @@ My name, for the author note: [Prof. Jane Doe]</pre>
             final score of each student who agrees by ticking a box (unticked at
             first, and changeable until the quiz ends). With <code>"all"</code>,
             every student's name (or matriculation number) and every answer;
-            students are told so before they join. For graded quizzes, check the
+            students are told so before they join. A <a href="#student-driven-exam">student-driven
+            exam</a> always records everything. For graded quizzes, check the
             rules of your institution and your examination regulations.
           </li>
           <li><b>Once downloaded, the results file is your responsibility:</b> keep it only as long as you need it.</li>
@@ -970,6 +1130,12 @@ My name, for the author note: [Prof. Jane Doe]</pre>
             without names.
           </li>
           <li>
+            <b>In a student-driven exam</b>, students see nothing of each other. The
+            control window shows every student's name, progress and extra time, so
+            do not show it on the projector. The results file contains neither the
+            extra time nor when somebody answered.
+          </li>
+          <li>
             <b>On the practice page</b> students play anonymously. What they
             search for stays in their browser; a chosen lecture, lecturer or
             language becomes part of the page's address. If enabled,
@@ -978,7 +1144,8 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           </li>
           <li>
             <b>Students' browsers</b> keep a key in the tab for reconnecting,
-            deleted when the quiz ends or the tab is closed.
+            deleted when the quiz ends or the tab is closed; in a student-driven
+            exam, when the student leaves it or closes the tab.
           </li>
           <li><b>The tools on this page</b> run in your browser. Your quiz and your password are not uploaded.</li>
           <li>

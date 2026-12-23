@@ -997,6 +997,12 @@ lecturer has to download the CSV when the quiz ends, and is from then on
 responsible for the file. A participant who leaves such a quiz stays in its
 records until then, beyond `DETACHED_RETENTION_MINUTES`.
 
+A **student-driven exam** (`"mode": "exam"`) records the same, always. Its control
+window also shows who is at which question, who has no connection, and who has
+extra time; none of that goes into the CSV. Extra time may point to a student's health, so lecturers should
+not show the control window on the projector. A finished exam stays in RAM for at least
+90 minutes after its last connection has closed, or for `ENDED_ROOM_RETENTION_MINUTES` if that is longer.
+
 **Practice usage statistics** (`PRACTICE_STATS_DIR`) contain no personal data.
 They are totals per quiz and calendar day: games started, finished and
 abandoned, final scores in four bands, and per question how often it was

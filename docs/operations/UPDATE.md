@@ -4,8 +4,14 @@ These steps assume the [production layout](DEPLOY.md) with a root-owned
 checkout in `/srv/quizzy` and Caddy configuration in `/etc/caddy`.
 
 **Restarting the backend ends every running lecture and practice game**, because
-room state lives only in its memory. Restart it when no lecture is running. The
-steps below say which of them restart something:
+room state lives only in its memory. Restart it when no lecture is running.
+
+**Never restart it during an exam.** All answers would be lost, and nobody can bring
+them back. Ask lecturers to announce their exams. On those days also mind the
+[automatic security updates](#5a-automatic-security-updates-once) between 6:00 and 7:00: an exam must not begin before
+they are done.
+
+The steps below say which of them restart something:
 
 | Step | Ends running lectures? |
 |---|---|

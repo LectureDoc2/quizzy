@@ -28,11 +28,19 @@ defaults and list your assumptions in the report.
      anonymous statistics.
    - **Bonus points**: the lecturer runs the quiz live and every student's name
      and answers are recorded precisely, for grading.
-   - **Exam**: like bonus points, but students see neither the correct answers
-     nor a ranking.
+   - **Lecturer-driven exam**: like bonus points, but students see neither the
+     correct answers nor a ranking. The lecturer moves everybody from question
+     to question.
+   - **Student-driven exam**: the lecturer starts it, and then every student
+     works alone, with the questions in an order of their own and one time limit
+     for the whole exam. Nobody sees a score or a correct answer before
+     everybody has finished. It has rules of its own: section 3.7.
+
+   If the user only says "exam", ask which of the two they mean.
 2. **Language.** Default: the language of the source material.
 3. **Number of questions.** Default: 10–20 for self-study and live checks, 5–10
-   for bonus points and exams.
+   for bonus points and exams. For a student-driven exam also ask **how many
+   minutes** it takes; plan about 1 to 2 minutes per question, more with code.
 4. **The lecturer's name**, for the `author` note. If the user does not want to
    give it, write "the lecturer".
 5. **Scope**, if the material is broad: which parts the quiz should cover.
@@ -48,7 +56,8 @@ defaults and list your assumptions in the report.
 | Self-study | `"showCorrectAnswers": true` | Include hints as required in section 5. Quizzy does not display them yet. |
 | Live check | `"recordResults": "none"`, `"leaderboard": "complete"`, `"showCorrectAnswers": true` | |
 | Bonus points | `"recordResults": "all"`, `"leaderboard": "rank-only"`, `"showCorrectAnswers": true` | Every estimation question needs `bands` (section 3.5). Remind the user to encrypt the quiz and to replace the secret. |
-| Exam | `"recordResults": "all"`, `"leaderboard": "none"`, `"showCorrectAnswers": false` | As for bonus points. Set `"randomOrder": true` on every multiple-choice question whose option order carries no meaning. Remind the user to check their examination regulations. |
+| Lecturer-driven exam | `"recordResults": "all"`, `"leaderboard": "none"`, `"showCorrectAnswers": false` | As for bonus points. Set `"randomOrder": true` on every multiple-choice question whose option order carries no meaning. Remind the user to check their examination regulations. |
+| Student-driven exam | `"mode": "exam"`, `"examMinutes": 45` (as agreed), and `"showCorrectAnswers": true` only if students may see the correct answers once everybody has finished | Follow section 3.7. Leave out `recordResults`, `leaderboard` and every `timeLimit`. Remind the user to encrypt the quiz, to replace the secret, and to check their examination regulations. |
 
 If the user asks how long a live quiz stays open: the room stays open while
 anybody is connected to it (the control window, the slide with the quiz, or a
@@ -58,7 +67,8 @@ not downloaded by then are lost; the control window shows the time left next to
 the room code. Once nobody is connected any more, a room whose quiz has not ended
 is kept for 90 minutes (starting the same, unchanged quiz again with the same
 name returns to it), one whose quiz has ended for 15 minutes (starting it again
-opens a new, empty room). Details: "Running a live quiz" on the documentation
+opens a new, empty room), or a student-driven exam for at least 90 minutes.
+Details: "Running a live quiz" and "Student-driven exams" on the documentation
 page.
 
 ## 3. The file format
@@ -75,13 +85,15 @@ comments**, UTF-8 text.
 | `description` | yes (for you) | One or two sentences: what the quiz is for and for whom. |
 | `author` | yes (for you) | One sentence; see section 5. |
 | `secret` | yes (for you) | 32 random characters; see section 5. |
+| `mode` | student-driven exam only | `"live"` (default) or `"exam"`; see section 3.7. |
+| `examMinutes` | student-driven exam only | A whole number from 1 to 480; see section 3.7. |
 | `recordResults` | per scenario | `"none"` (default), `"named"` (name and final score of students who agree), or `"all"` (every name and every answer). |
 | `leaderboard` | per scenario | `"complete"` (default), `"rank-only"` or `"none"`: what students see of each other's scores. |
-| `showCorrectAnswers` | per scenario | `true` or `false` (default): show students the correct answer after each question. |
+| `showCorrectAnswers` | per scenario | `true` or `false` (default): show students the correct answer after each question; in a student-driven exam, once everybody has finished. |
 | `questions` | yes | 1 to 200 questions, in the order they are asked. |
 
 Write property names exactly as shown, including case. Quizzy rejects
-wrong capitalisation of `recordResults`, `leaderboard` or `showCorrectAnswers`
+wrong capitalisation of `mode`, `examMinutes`, `recordResults`, `leaderboard` or `showCorrectAnswers`
 and rejects the old `recordNamedResults`. Other unknown properties such as
 `hints` are ignored, though the checker may warn.
 
@@ -91,8 +103,9 @@ and rejects the old `recordNamedResults`. Other unknown properties such as
 |---|---|---|
 | `type` | yes | `"multiple-choice"`, `"short-answer"`, `"estimation"` or `"ordering"`. |
 | `text` | yes | The question, as HTML (section 4). At most 20,000 characters. |
-| `timeLimit` | recommended | Seconds until the question closes by itself, 0 to 3600 (section 6.8). Omitting it or setting it to 0 disables the timer. With a timer, students and the lecturer see the time left. |
+| `timeLimit` | recommended; not allowed in a student-driven exam | Seconds until the question closes by itself, 0 to 3600 (section 6.8). Omitting it or setting it to 0 disables the timer. With a timer, students and the lecturer see the time left. |
 | `hint` | yes (for you) | One short sentence for students; see section 5. |
+| `number`, `after` | student-driven exam only | Which questions come after which others; see section 3.7. |
 | `comment` | only where useful | A note for the lecturer, never shown to students; see section 5. |
 
 Use `options` only for multiple-choice and ordering questions. Omit it for
@@ -240,6 +253,80 @@ estimation and short-answer questions, even if the list would be empty.
   Students get them shuffled. Only the exactly correct order scores.
 - Ordering questions have no `correctIndices`.
 
+### 3.7 Student-driven exams
+
+```json
+{
+  "mode": "exam",
+  "examMinutes": 45,
+  "showCorrectAnswers": true
+}
+```
+
+Every student gets the questions one at a time, in a random order of their own,
+and cannot go back. Quizzy **rejects** the quiz unless:
+
+- `mode` is `"exam"` and `examMinutes` a whole number from 1 to 480. It is the
+  time for the whole exam;
+- no question has a `timeLimit` (other than 0);
+- `recordResults` is left out or `"all"`, and `leaderboard` is left out or
+  `"none"`;
+- every multiple-choice question has `"randomOrder": true` and at least one
+  correct option. An option that refers to others by position ("all of the
+  above", "none of the above") has to be rephrased or dropped;
+- every estimation question has `bands` (section 3.5).
+
+A multiple-choice question scores all points or none, so its grading must be easy
+to defend. Follow these numbers (the checker **warns** otherwise):
+
+- at most 5 options;
+- of 4 options, 1, 2 or 3 are correct;
+- of 5 options, 2 or 3 are correct.
+
+**Order.** Because the order is random, go through all pairs of questions: does
+the text or an option of one give away the answer to another, or does one build on
+another? Then make sure of the order:
+
+- `number`: a whole number from 1 to 9999, unique in the quiz. Students never see
+  it. Number the questions from 1 on;
+- `after`: the `number` of a question that has to come earlier, or a list of
+  them: `"after": [1, 4]`. Other questions may still come in between. Questions
+  must not wait for each other in a circle.
+
+Use `after` only where it is needed: every rule leaves fewer different orders, and
+neighbours see the same question more often. Never write "as in the previous
+question": each question has to stand on its own. Five questions without any rule
+have 120 orders; with fewer, the checker warns. For example, as part of
+`questions`:
+
+```json
+[
+  {
+    "number": 1,
+    "type": "short-answer",
+    "text": "What do you call a column that refers to the primary key of another table?",
+    "acceptedAnswers": ["foreign key"],
+    "hint": "Revisit keys and relationships."
+  },
+  {
+    "number": 2,
+    "after": 1,
+    "type": "multiple-choice",
+    "text": "<code>student_id</code> is a foreign key that refers to <code>student</code>. What does the database refuse?",
+    "options": [
+      "Enrolling a student who does not exist",
+      "Deleting a student who is still enrolled",
+      "Adding a student without any enrolment",
+      "Deleting an enrolment"
+    ],
+    "correctIndices": [0, 1],
+    "randomOrder": true,
+    "hint": "Revisit referential integrity.",
+    "comment": "After question 1, because the text gives its answer away."
+  }
+]
+```
+
 ## 4. Text: HTML, math, code and pictures
 
 `text` and the `options` of multiple-choice and ordering questions are HTML.
@@ -334,7 +421,7 @@ After **reordering options**, recompute `correctIndices`.
     check report the secret as a placeholder until the lecturer replaces it.
   - In every case tell the user to check the secret, or replace it with
     "Generate a secret" on the documentation page of their Quizzy server
-    (`/documentation.html#tools`). For bonus points and exams this is mandatory.
+    (`/documentation.html#tools`). For bonus points and both kinds of exam this is mandatory.
   - Never copy a secret from an example or another quiz. When you revise a quiz,
     keep its secret unless the user asks for a new one.
 - **`hint`**, on every question: one short sentence (at most about 150
@@ -371,7 +458,8 @@ After **reordering options**, recompute `correctIndices`.
 - Vary the number of correct options: some questions with one correct option,
   a good share (about a third to a half) with several, and now and then one
   where **all** options are correct.
-- A question with **no** correct option is allowed, but use it rarely. A blank
+- A question with **no** correct option is allowed, but use it rarely, and never
+  in a student-driven exam (section 3.7 limits the number of correct options there). A blank
   "I don't know" answer then scores full points. Add a `comment` that explains
   it.
 - **Never reveal how many options are correct**: no "Which two …", and no note
@@ -442,6 +530,9 @@ about 12 lines of at most about 50 characters each.
   quizzes and exams, only with `bands` (section 3.5).
 
 ### 6.8 Time limits
+
+A student-driven exam has no time limit per question, only `examMinutes`. For the
+other scenarios:
 
 - Multiple choice: 20–30 s; 45–90 s with code or longer texts.
 - Short answer: 30–45 s (typing on a phone takes time).
@@ -526,6 +617,8 @@ this list and fix whatever fails:
      correct options;
    - which questions show each student the options in an order of their own
      (`"randomOrder": true`);
+   - for a student-driven exam: which questions come after which others
+     (`after`), and why;
    - the questions the lecturer should look at (debatable, or beyond the
      source);
    - the note on the secret (section 5);

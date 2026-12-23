@@ -8,6 +8,7 @@
 | **deck** | The presentation carrying `<ld-quiz>` — a page on the Quizzy server or a slide set published elsewhere. |
 | **`server-url`** | The attribute on `<ld-quiz>` naming the Quizzy server the deck talks to. Defaults to the origin the deck itself was served from. |
 | **participant** / **presenter** | The two human roles. The presenter has the deck plus a control window; participants have their phones. |
+| **student-driven exam** | A room in which every participant works through the questions alone, in an order of their own, within one time limit (`"mode": "exam"`). |
 | **practice** | A game one participant plays alone, with no presenter, from a quiz in the server's **practice catalog**. The API server moves it on by itself. |
 
 The component resolves the API, pages and stylesheets against `server-url`,
@@ -100,7 +101,7 @@ flowchart TB
         vendor["<b>apps/web/vendor/</b><br/>katex/ · highlight/"]
         themes["<b>apps/web/themes/</b><br/>dhbw/ · installed.json"]
         core["<b>packages/quiz-core/</b><br/>quiz-validator.js · short-answer.js<br/>quiz-encryption.js · …"]
-        srv["<b>apps/server/src/</b><br/>server.js · rooms.js<br/>render-sandbox.js"]
+        srv["<b>apps/server/src/</b><br/>server.js · rooms.js<br/>exam.js · questions.js<br/>render-sandbox.js"]
     end
 
     subgraph out["dist/"]
@@ -301,6 +302,54 @@ backoff and jitter and presents the resume token it received in `joined`
 (`rejoin_room`). The token lives in memory and, for a reload, in the tab's
 `sessionStorage`. Detached participants are forgotten after
 `DETACHED_RETENTION_MINUTES`. See `PARTICIPANT-REATTACH.md`.
+
+## An exam: one lane per student
+
+A live quiz has one open question for the whole room. In a student-driven exam every
+student has a *lane*: their own order, position, answers and deadline
+(`apps/server/src/exam.js`). The room is in the state `exam` from start to
+end, and the lecturer only watches.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant K as Control window
+    participant A as API server
+    participant P as Student
+    participant L as Latecomer
+
+    P->>A: join_room
+    A-->>P: joined { exam }
+    K->>A: start_game
+    A-->>K: exam_started
+    A-->>P: exam_question { position 0, timeRemainingMs }
+    Note over A,K: exam_progress, at most twice a second:<br/>who is where, no answers, no scores
+
+    P->>A: exam_answer (on every change)
+    A-->>P: exam_saved
+    P->>A: exam_next { answer }
+    A-->>P: exam_question { position 1 }
+
+    L->>A: join_room
+    A-->>L: admission_pending
+    A-->>K: exam_progress { admissions }
+    K->>A: admit_participant
+    A-->>L: joined, exam_question
+
+    P->>A: exam_end { answer }
+    A-->>P: exam_waiting
+    Note over A: the last lane ends: by its student,<br/>the time, or the lecturer
+    Note over A: only now are answers scored
+    A-->>P: game_ended { score, review? }
+    A-->>L: game_ended { score, review? }
+    A-->>K: game_ended (statistics)
+```
+
+On the page, `exam-page.js` draws the student's screens and `exam-control.js` the
+lecturer's panel. `quiz-client.js` and `quiz-control.js` keep the connection.
+`answer-fields.js` holds the fields for answering a question, and `confirm-dialog.js`
+the question before something final; live quizzes use both as well. The
+reasons for the design are in [EXAM-MODE.md](../decisions/EXAM-MODE.md).
 
 ## Practice: a round with nobody presenting
 

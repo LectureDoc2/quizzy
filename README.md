@@ -10,6 +10,8 @@ your Quizzy server. See [Quick Start](#quick-start) to run your own quiz.
   revise an answer until the question closes. The last submission counts.
 - Include formulas, highlighted code and SVG in questions and options.
 - [Choose what students see and what the CSV records](#quiz-json-format).
+- Run [student-driven exams](#student-driven-exams): every student works alone,
+  in an order of their own, within one time limit.
 - Offer [self-study quizzes](#practice-mode) without a presenter.
 
 ## Supported Question Types
@@ -23,6 +25,34 @@ your Quizzy server. See [Quick Start](#quick-start) to run your own quiz.
 
 In practice, estimates within 10%, 25% and 50% earn 100, 50 and 25 points
 respectively. Custom [`bands`](#quiz-json-format) replace both scoring rules.
+
+## Student-Driven Exams
+
+In a live quiz the lecturer moves everybody from question to question; with
+`"recordResults": "all"` and `"leaderboard": "none"`, that is what the
+documentation calls a *lecturer-driven exam*. In a **student-driven exam**
+(`"mode": "exam"`) the lecturer only starts it. Then every student gets the
+questions one at a time, in a random order of their own, moves on when ready, and
+cannot go back. `examMinutes` limits the exam as a whole.
+
+- **Before the start** students join under unique names. **After it**, the
+  lecturer has to let everybody in, including a student who continues on
+  another device.
+- **A student's exam ends** when they end it, when the time is up, or when the
+  lecturer ends or removes it. After that, no answer changes.
+- **The lecturer can extend the time**, for one student or for everybody, up to
+  600 minutes in total.
+- **Nothing about right or wrong leaves the server before every exam has ended**:
+  not to students, and not to the control window. Then students see their score
+  and, with `"showCorrectAnswers": true`, their answers and the correct ones. Whoever
+  has pressed *Leave* gets neither.
+- **Afterwards** the lecturer can accept short answers that counted as wrong. Scores,
+  results file and the students' results follow.
+- The exam lives **in the server's memory only**: a restart loses it. See
+  [UPDATE.md](docs/operations/UPDATE.md) and
+  [SECURITY_ARCHITECTURE.md](docs/development/SECURITY_ARCHITECTURE.md).
+
+The design and its reasons are in [EXAM-MODE.md](docs/decisions/EXAM-MODE.md).
 
 ## Practice Mode
 
@@ -209,7 +239,7 @@ for how source files become the site in `dist/`.
 | [packages/ld-quiz/README.md](packages/ld-quiz/README.md) | Embedding the `<ld-quiz>` component: as an npm package or a hosted script, its attributes, and what it asks of the host page |
 | [QUIZ-MARKDOWN.md](docs/decisions/QUIZ-MARKDOWN.md) | Proposed authoring format. Quizzy currently reads JSON. |
 | [PUBLISH.md](docs/development/PUBLISH.md) | Releasing the npm package |
-| [EXAM-MODE.md](docs/decisions/EXAM-MODE.md) | The design of student-driven exams and the reasons for it |
+| [EXAM-MODE.md](docs/decisions/EXAM-MODE.md) | Decision record: how student-driven exams work, and the reasons for it |
 | [PRESENTER-TOKEN.md](docs/decisions/PRESENTER-TOKEN.md), [PARTICIPANT-REATTACH.md](docs/decisions/PARTICIPANT-REATTACH.md), [LECTUREDOC2-BUILD-STEP.md](docs/decisions/LECTUREDOC2-BUILD-STEP.md) | Design notes and decision records |
 
 ## Quick Start
@@ -322,6 +352,23 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
   distinct strings **in the correct order** — participants get them shuffled.
   Each at most 5,000 characters, rendered as HTML like `text`.
   Omit `options` for estimation and short-answer questions.
+- `mode`: Optional; `"live"` (default) or `"exam"` for a [student-driven exam](#student-driven-exams).
+  Any other value is an error. In an exam
+  - `examMinutes` is required: a whole number from 1 to 480, the time for the whole exam.
+    An error in a live quiz;
+  - `recordResults` is `"all"` and `leaderboard` is `"none"`. Leave them out; any other value is an error;
+  - `showCorrectAnswers` decides whether students see the correct answers once everybody has finished;
+  - a question must not have a `timeLimit` other than 0;
+  - every multiple-choice question needs `"randomOrder": true` and at least one correct option;
+  - every estimation question needs `bands`.
+
+  The authoring check warns about a multiple-choice question with more than 5 options, one whose
+  4 options are all correct, and one with 5 options unless 2 or 3 are correct, because all points
+  or none is then hard to defend. It also warns if the questions can be put in fewer than 120 orders.
+- `number` and `after`: Optional, only in an exam. `number` is a whole number from 1 to 9,999, unique in
+  the quiz. `after` names the `number` of a question that has to come earlier, or an array of several.
+  Everything else about the order stays random. An unknown number and a circle are errors. Students
+  are never sent either of them.
 - `randomOrder`: Optional, for multiple-choice: `true` or `false` (default).
   `true` shuffles options independently for each participant and keeps that
   order on rejoin. With four distinct options, a given pair has a 1 in 24
@@ -341,7 +388,7 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
   description; a formula as its LaTeX source, `$…$`.
 - `correctIndices`: Array of zero-based indices of correct options (for multiple-choice), in the order as written. Single-answer questions use a one-element array, e.g. `[0]`. Multi-select questions use multiple indices, e.g. `[0, 2]`.
 - `correctAnswer`: Numeric value (for estimation)
-- `bands`: Optional, for estimation; required when `recordResults` is `"all"`. 1–5 objects
+- `bands`: Optional, for estimation; required when `recordResults` is `"all"` and in an exam. 1–5 objects
   `{ "within": 5, "points": 100 }`: an estimate at most `within` percent off `correctAnswer` scores
   `points`, and the first band it fits in counts. `within` is a percentage from 0.001 to 1000
   with at most three decimals, and rises from band to band; `points` are whole numbers from 0 to 100 that never rise, and the first band
@@ -388,12 +435,12 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
   letters, digits or spaces. Participants are never sent the list. For code and
   formulas; `[ ]` suits one or two places and compound words.
 - `timeLimit`: 0–3,600 seconds. Omit it or use 0 for no timer. A question
-  also closes once everyone connected has answered.
+  also closes once everyone connected has answered. Not in an exam.
 - `hint` and `comment` are optional question notes. Quizzy does not display
   hints yet. Top-level `description` and `author` document the quiz file.
 - Unknown fields are generally ignored. The validator rejects the obsolete
-  `recordNamedResults` and incorrect capitalization of `recordResults`,
-  `leaderboard` and `showCorrectAnswers`.
+  `recordNamedResults` and incorrect capitalization of `mode`, `examMinutes`,
+  `recordResults`, `leaderboard` and `showCorrectAnswers`.
 - `recordResults`: Optional; what the results CSV says about individual participants. Has no effect
   in practice mode.
   - `"none"` (default): nothing; the CSV is an anonymous per-question summary.
@@ -431,6 +478,7 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
   results screen also shows the correct answer to the question that just closed: the correct
   options, the correct number, the accepted answers (optional parts written out), or the correct
   order. It is only ever sent once the question has closed. Also applies in practice mode.
+  In an exam, it adds a review of every question to the results, once everybody has finished.
 
 ### Code blocks
 
@@ -692,6 +740,39 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
 A practice game answers `start_practice` with `joined` (plus `practice: true` and
 `practiceQuizId`) and then the first `question`; `rejoined` carries the same two fields.
 An unknown quiz id is refused with an `error` whose `code` is `practice_unavailable`.
+
+**In a student-driven exam** the messages above apply to joining, rejoining, removing and
+exporting; `submit_answer`, `end_question` and `next_question` do nothing. `room_created`,
+`control_connected`, `room_status`, `joined` and `rejoined` carry `exam: { minutes, showCorrectAnswers }`,
+and the state of a running exam is `exam`. In addition:
+
+- Participant → Server. `position` counts a student's own questions from 0; a message for any other
+  than the current one is ignored or refused, never applied
+  - `exam_answer`: `position`, `answer` (`null` for none) and `revision`, a number the page counts up. Saves the answer
+  - `exam_next`: `position` and `answer`. Saves it and goes on for good
+  - `exam_end`: `position` and `answer`. Saves it and ends this student's exam
+  - `exam_leave`: Leaves for good, without results
+- Presenter → Server
+  - `start_game` starts the exam (refused with `exam_no_participants` in an empty room), `end_game` ends it for everybody
+  - `exam_extra_time`: `participantId` or `null` for everybody, and `minutes`: the extra time **in total**, not what to add
+  - `admit_participant`: `requestId`, and `seat` as the request showed it. Nothing happens if it has changed since
+  - `refuse_participant`: `requestId`
+  - `accept_answer`: as in a live quiz, for any `questionIndex`, after the exam
+  - `export_results`: refused with `exam_running` before the end
+- Server → Participant
+  - `exam_question`: `position`, `totalQuestions`, `question` (as in `question`), `yourAnswer` and `timeRemainingMs`
+  - `exam_saved`: `position` and `revision`
+  - `exam_time`: `minutes` and `timeRemainingMs` (`null` before the start), when the lecturer has changed the time
+  - `exam_waiting`: This student's exam has ended, others have not; `endedBy` is `student`, `time` or `lecturer`
+  - `exam_left`: Reply to `exam_leave`
+  - `admission_pending` / `admission_refused`: Replies to `join_room` after the start; `joined` follows if the lecturer agrees
+  - `game_ended`: `exam: true`, `score`, `maxScore` and, with `showCorrectAnswers`, `review`: one entry per question in this
+    student's order. Sent again with `revised: true` after `accept_answer`. No `score` if the exam never started
+- Server → Presenter
+  - `exam_started`: `timeRemainingMs`, `closesInMs` (when the room expires) and `participantCount`
+  - `exam_progress`: `state`, `minutes`, `extraMinutes`, `totalQuestions`, `timeRemainingMs`, `participants`
+    (`id`, `name`, `connected`, `status`: `waiting`, `working`, `ended`, `left` or `removed`, `extraMinutes`, `position`,
+    `timeRemainingMs`) and `admissions` (`id`, `name`, `seat`: `new`, `away`, `connected` or `ended`). No answers and no scores
 
 **Server → Any Client:**
 - `error`: Error message from the server

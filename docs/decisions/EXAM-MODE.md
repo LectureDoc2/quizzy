@@ -1,328 +1,210 @@
-# Plan: exam mode
+# Student-driven exams: Decision Record
 
-Status: agreed design, not implemented. Two parts of it were split off and
-built first:
+How a student-driven exam (`"mode": "exam"`) works, and why it works that way.
 
-- **shuffled multiple-choice options**: a question with `"randomOrder": true`
-  shows every participant its options in an order of their own, in every mode.
-  Without it, the options keep the order as written;
-- **estimation bands** set by the author (`bands`), which graded quizzes
-  require.
+**Status: implemented (2026-12-23).** This replaces the plan that stood here
+before. §10 lists where the result departs from it. For how to write and run an exam, see
+[the documentation page](../../apps/web/src/documentation.html#student-driven-exam);
+for the quiz format and the messages, the [README](../../README.md#student-driven-exams).
 
-This plan builds on both.
+---
 
-## 1. Why
+## 1. Two kinds of exam
 
-A graded quiz (`"recordResults": "all"`) runs in lockstep. The lecturer moves
-the whole room from question to question, so a student can copy a neighbour's
-screen or ask "what did you pick for this one?". An exam should make that
-pointless:
+| | Lecturer-driven | Student-driven |
+|---|---|---|
+| Quiz file | `"recordResults": "all"`, `"leaderboard": "none"` | `"mode": "exam"`, `"examMinutes": 45` |
+| Who moves on | The lecturer, everybody at once | Every student, alone |
+| Order of the questions | As written | Each student's own |
+| Time | Per question | For the exam as a whole |
+| Right or wrong | After each question | Once everybody has finished |
 
-- Every student gets the questions in their own random order. No two students
-  share an order, as far as the number of questions allows.
-- Every student moves on at their own pace. The server moves them on, not the
-  lecturer.
-- Nobody can go back.
-- Exams have the same question types and record the same data as a graded
-  quiz.
+The lecturer-driven exam is a live quiz with safeguards. It has a weakness no
+setting removes: everybody sees the same question at the same time, so a glance at
+the neighbour's screen helps. A student-driven exam takes that away.
 
-Decisions taken:
+## 2. Decisions
 
-- **No feedback during the exam.** Scores, verdicts and correct answers are
-  shown only after the exam has ended for everybody. Each of them, if shown
-  earlier, would pass the answer on to the students who get that question
-  later. So would a change of rank: a rank that moves after an answer is a
-  verdict too.
-- **Options are always shuffled per student.** An exam accepts a
-  multiple-choice question only if it sets `"randomOrder": true`; one without
-  it, or with `false`, is refused. The author has to state it, rather than the
-  exam turning it on silently, because an option such as "all of the above"
-  makes no sense shuffled: stating it is the moment to rephrase such options.
-  Ordering items are shuffled per student as well.
-- **Self-paced.** The lecturer starts the exam once everybody has joined. After
-  that, joining is possible **only with the lecturer's approval**.
-- **The pause between questions.** There is no correct answer to show during the
-  exam. After each answer the student sees "Answer recorded, question 4 of 12",
-  with a *Next question* button. The server sends the next question after at
-  most 30 s (`examPauseSeconds`, 0–30, default 30). A student can take a short
-  break this way but cannot stop the exam.
+- **One way.** A student gets one question at a time and can change the answer until
+  they move on. Then it is final. Students who could go back would have to be shown an overview,
+  and could collect answers for the questions they skipped.
+- **One time limit.** `examMinutes` counts for everybody from the moment the
+  lecturer starts the exam. How to divide it is up to the student. Whoever comes later gets
+  what is left.
+- **The order is random within constraints.** A question may give away the answer
+  to another. So a question can have a `number`, and another one can name it in
+  `after`: "at some point after", not "right after". Together that is a partial order, and
+  every student gets a random order that respects it.
+- **An exam ends** when the student ends it (after a confirmation), when the time is
+  up, or when the lecturer ends or removes it. **It never opens again.**
+- **Results come last.** Nothing that says whether an answer is right leaves the
+  server before every student's exam has ended (§5).
+- **Leaving is final.** Whoever has ended can wait for the results or press
+  *Leave*. Whoever leaves gets neither score nor correct answers. A lost connection, a
+  locked phone or a reload is not leaving: the student comes back to the same exam.
+- **What students see at the end** follows the quiz file: always their own score, and
+  with `"showCorrectAnswers": true` also their answers and the correct ones.
+- **Strict settings.** An exam rejects what it would otherwise ignore: a `timeLimit`, a leaderboard,
+  another `recordResults`. An author who writes `"leaderboard": "complete"` expects
+  one, and finds out before the exam that there is none.
+- **Multiple choice has to be defensible.** A question scores all points or none. So
+  `"randomOrder": true` and at least one correct option are required. The authoring check
+  warns about more than 5 options, 4 of 4 correct options, and 5 options unless 2 or 3 are correct.
+- **Existing quizzes do not change.** Everything needs `"mode": "exam"`.
 
-Effort: about as much as practice mode and graded mode together. Roughly
-2,500–3,500 changed lines including tests and documentation, in four PRs
-(§9).
+## 3. How it is built
 
-## 2. An extra page? No, the existing pages
+`Room` assumes one open question for everybody. An exam needs that state per
+student: a **lane**. `Exam` ([exam.js](../../apps/server/src/exam.js)) holds the lanes:
 
-The join page already has both halves of the exam flow:
+- `order`: the authored question indices in this student's order;
+- `position`: where they are in it;
+- `shown`: the order in which the options of each question were shown, drawn once;
+- `answers`: by authored index, in authored terms, as everywhere on the server;
+- `endedBy`: `student`, `time`, `lecturer`, or `null` while it runs.
 
-- the **graded join flow**: unique names, the "everything is recorded" notice,
-  resume tokens, removal by the lecturer;
-- the **server-driven practice flow**: the server closes questions and advances
-  the game, there is a countdown screen with a skip button, and a final summary.
+`exam.js` knows neither sockets nor names, and computes no points. `Room`
+([rooms.js](../../apps/server/src/rooms.js)) keeps the seats, and scores the
+answers when the exam is over. `server.js` passes the messages. The logic of a single
+question (what students are sent, what an answer may look like, how it is scored) is in
+[questions.js](../../apps/server/src/questions.js), shared by live quizzes and exams.
 
-A separate page would duplicate the connection, reconnect, rendering and i18n
-code of `quiz-client.js`.
+**Orders** ([question-order.js](../../packages/quiz-core/src/question-order.js)) come from
+`crypto.randomInt`: the state of `Math.random` can be worked out from a few of its results.
+With few possible orders they are dealt like cards, all of them before one repeats. With
+many, an order that somebody has already is drawn again.
 
-The structural change is on the server. `Room` assumes **one current question
-for the whole room**: `currentQuestionIndex`, `currentAnswers`, `currentOrder`
-and one `questionTimer`. An exam needs that state **per participant**: a
-*lane*. So:
+**Saving.** The page sends every change (`exam_answer`), half a second after the
+last one at the latest; moving on and ending carry the answer along. The server confirms with
+`exam_saved` and the page shows it. While the connection is gone, the student can go on
+working on the open question; the answer is sent when it is back. Two seconds before the end the page
+sends what is there, so that the last answer does not lose a race with the clock.
 
-- `join.html` + `quiz-client.js` get an exam branch, as they have one for
-  practice.
-- `control.html` + `quiz-control.js`: during the exam, a progress panel takes
-  the place of the "current question" panel.
-- The `<ld-quiz>` component stays unchanged. Its lobby shows only the QR code
-  and the participant count.
+**Time.** One timer per room waits for the next lane whose time is up. Messages
+carry the time *left*, never a clock time, since phones' clocks are wrong. The
+server's clock decides: an answer after the deadline is refused.
 
-## 3. Quiz format
+**Extra time** is set as a total, not added, so that a slip can be corrected and a
+repeated message changes nothing. It can be set for one student or for all,
+before and during the exam. Taking time back cannot end anybody's exam on the spot.
 
-```json
-{ "title": "…", "mode": "exam", "showCorrectAnswers": true, "secret": "…",
-  "questions": [ … ] }
-```
+## 4. Joining, coming back, leaving
 
-- `mode`: `"live"` (default) or `"exam"`. In an exam:
-  - `recordResults` is `"all"`. Leaving it out means "all"; any other value is a
-    validation error with a hint.
-  - `leaderboard` is ignored during the exam. Participants get only their own
-    score, and only at the end.
-  - `showCorrectAnswers: true` means "show a review of every question once the
-    exam has ended".
-  - Estimation questions need `bands`, as in graded quizzes. A rank among
-    estimates given at different times would mean nothing.
-  - Every question needs a `timeLimit` (validation error otherwise). The server
-    must be able to close every question.
-  - Every multiple-choice question needs `"randomOrder": true` (validation
-    error otherwise, also for `false`). Error text, for example: "question 3:
-    a multiple-choice question in an exam needs "randomOrder": true, so that
-    every student sees its options in an order of their own. First rephrase any
-    option that refers to the others by position, such as "all of the
-    above"." The authoring check's warning about such options then covers
-    every multiple-choice question of an exam.
-- Validator warnings (`quiz-authoring-advice.js`):
-  - fewer than 5 questions (fewer than 120 orders);
-  - no `secret`.
-- The practice catalog **refuses** exam quizzes (`practice-catalog.js`), so an
-  exam cannot be rehearsed by accident.
+- **Before the start**: as in a graded quiz. Names are unique and the control window lists them.
+- **After the start** everybody needs the lecturer's approval, who sees what it would
+  mean:
 
-## 4. Server
+  | Request | Letting them in |
+  |---|---|
+  | A new name | A new lane, with the time that is left |
+  | A name whose student has no connection | Continues that lane |
+  | A name whose student is connected | Continues it, and disconnects the other device. The control window warns: this may be somebody else |
+  | A name whose exam has ended | Only gets to see the results |
+  | A name whose student has left | Refused without asking |
 
-### New module `packages/server/src/exam.js`
+  The lecturer agrees to what is on the screen: if it has changed in the meantime,
+  nothing happens. At most 50 people can wait, and 1000 can take part.
+- **The same tab** comes back by itself with its resume token, without approval, as
+  long as the exam runs, and while waiting for the results. Unlike in a live quiz, this does not end
+  after `DETACHED_RETENTION_MINUTES`.
+- **Removing** somebody ends their lane without results. Their answers stay in the results file,
+  marked. If the name is let in again, it starts from the beginning: removing is
+  for a stranger under somebody's name, not for a broken phone.
 
-- `distinctOrders(n)`: a per-room generator of question orders.
-  - Uses `crypto.randomInt`, not `Math.random`: V8's generator state can be
-    recovered from a few of its outputs.
-  - Remembers the orders already handed out and draws again on a repeat, with
-    a bounded number of tries.
-  - For n ≤ 7 (at most 5,040 orders) it draws from the orders not yet used, so
-    no order repeats before all n! have been handed out. After that, orders
-    repeat evenly.
-  - Pure functions with an injectable random source, like `ordering.js`.
-- `class ExamLane`, one per participant:
-  - `order`: the authored question indices in the order this student sees
-    them;
-  - `position`: where the student is in that order;
-  - `state`: `question` | `pause` | `finished`;
-  - the open question's `startedAt`, `answer`, `timer` and `pauseTimer`;
-  - its option order (multiple-choice) or item order (ordering).
-  - Answers are stored in **authored** indices, as live rooms already do.
+## 5. Security
 
-### Refactoring `rooms.js`
+**The rule: no student gets to see anything about a correct answer before every student's exam
+has ended.** It does not depend on the page hiding something:
 
-- Pull the scoring of one answer out of `scoreQuestion()` into a pure
-  `scoreAnswer(question, answer)` in a new `scoring.js`. The live ranking of
-  estimates without bands stays in `Room`.
-- Generalise answer validation to `validateAnswerFor(question, shownOrder,
-  answer)`, used by `Room` and by the lanes.
-- Generalise `getPublicQuestion()` and `getExpectedAnswer()` to take the
-  question and the shown order.
-- Generalise `recordQuestionStatistics()` to take a list of answers. An exam
-  builds its per-question statistics from `resultRecords` when it ends; there
-  is no single moment at which a question closes for everybody.
-
-### How an exam room behaves
-
-- **Lobby.** Joining works as in a graded quiz (unique names, the notice). The
-  control view lists every name with *Remove*, so the lecturer can check the
-  sign-ups before starting.
-- **`start_game`.** Creates a lane for every participant, present or detached.
-  Each lane has its own order and its own first question.
-- **Joining after the start.** The presenter gets `admission_requested`. The
-  student waits on an "Asking the lecturer to let you in" screen.
-  - *Admit* creates a lane.
-  - If the name belongs to an existing seat (a lost phone, a closed tab),
-    *Admit* **continues that seat**: same lane, same position, the clock not
-    reset. It never starts the exam afresh.
-  - *Refuse* tells the student.
-  - Pending requests are capped per room (e.g. 50) and validated like any name.
-  - This replaces the graded quiz's "removing frees the name" path.
-- **The question timer.** One per lane, on the server: the question's
-  `timeLimit`, counted from when the question was sent.
-  - It keeps running while the student is disconnected.
-  - An answer closes the question at once. An exam takes no changed answers:
-    they would only help a student who first rushes through and then
-    reconsiders.
-  - A missed question scores 0.
-- **The pause between questions.** At most `examPauseSeconds`; `exam_next`
-  skips it. While the student is disconnected, the lane **waits in the pause**,
-  as a practice game does, so a dead phone costs at most the open question. The
-  lecturer sees "offline" next to the name, and *End exam* bounds every pause.
-- **No going back.** There is no message for it. In an exam, `submit_answer`
-  must carry `position`, and an answer whose position is not the lane's open
-  question is refused. This also stops an answer for question k from landing
-  on question k+1 just after it opened.
-- **The end.**
-  - The exam ends when every lane has finished. Detached lanes are included:
-    their question timers keep running.
-  - The lecturer's *End exam* (`end_game`) ends it at once. Open questions
-    close, and an unanswered question scores 0.
-  - Then `game_ended` goes to each student, with their own score, plus the
-    review if `showCorrectAnswers` is set.
-  - Statistics and `individualResults` go to the presenter, as for a graded
-    quiz.
-- **Accepting short answers afterwards.** Once the exam has ended, the control
-  view shows the answer groups of each short-answer question, with *Accept* and
-  *Undo*.
-  - This re-scores `resultRecords`. It uses the grouping and `normalizeAnswer`
-    of `setAnswerAccepted()`, applied to records instead of `currentAnswers`.
-  - Students who are still connected get their new score.
-- **Timers.** Every timer callback is wrapped in `try`/`catch`, like
-  `Room.startQuestion()` and `schedulePracticeAdvance()`. All of them are
-  cleared in `endGame()` and when the room is removed.
-
-## 5. Protocol (additive; `PROTOCOL_VERSION` stays)
-
-- **Server → participant:**
-  - `question` gains `exam: true`. Its `questionIndex` is the **position in
-    this student's sequence**, never the authored index. With the authored
-    index, "what did you answer for #7?" would be easy to coordinate. It also
-    carries `timeRemainingMs`, not a timestamp.
-  - `results` in an exam is `{ exam: true, position, totalQuestions,
-    advanceInMs }`, with **no** feedback, verdict or score.
-  - `exam_finished`: this student's lane is done; they wait for the end.
-  - `admission_pending` / `admission_refused`.
-  - `game_ended` carries `{ score, maxScore, review? }`.
-- **Participant → server:** `exam_next`, and `submit_answer.position`.
-- **Server → presenter:**
-  - `exam_progress`, at most once a second: per participant `{ id, name,
-    position, total, finished, connected }`;
-  - `admission_requested`.
-- **Presenter → server:** `admit_participant` / `refuse_participant`, and
-  `accept_answer` after the end.
-
-The control view **never shows question texts or answers during an exam**. It
-is often on the projector.
-
-## 6. Security
+- Until the exam is over, no points are computed at all, not even for the server's own use. There
+  is no score that could end up in a message by mistake.
+- `game_ended` is the only message with a score or a correct answer, and is
+  sent only when `Exam.isOver()` holds: every lane has ended *and* nobody could still be let in
+  for the first time.
+- The tests listen to every message to every student, in every test, and fail if
+  one contains a correct answer, a score or a verdict while the exam runs
+  (`apps/server/test/exam.test.js`). One of them has twelve students send random
+  messages of every kind, the lecturer's included.
 
 | Threat | Countermeasure |
 |---|---|
-| Answer passed on by a student who has already had the question | No verdict, score, rank or correct answer before the exam ends for everybody. `leaderboard` is ignored, because a change in rank is a verdict too |
-| "Question 7, answer B" | Positions instead of authored indices; options and items shuffled per student (an exam refuses a multiple-choice question without `"randomOrder": true`); a distinct question order per student |
-| Predicting other students' orders | `crypto.randomInt`. Orders are never sent ahead: a student only ever holds their current question |
-| A second seat to preview the questions | Entry closes at the start; later joins only with the lecturer's approval; unique names; every seat that answered anything stays in the export (visible evidence) |
-| Restarting the exam by losing the resume token | A re-admitted name continues its lane; nothing ever resets a lane |
-| Stopping the clock | Question timers run on the server and keep running while the student is disconnected. Only the pause between questions waits, bounded by *End exam* and shown to the lecturer |
-| Late or replayed answers, going back | Server-authoritative state per lane; `position` must match; an answer after the deadline is refused |
-| Answers in the deck | Authoring advice warns about an exam without a `secret`. The documentation says an exam must be embedded **encrypted**, with a strong password: the deck may be published before the exam |
-| Rehearsing the exam in practice mode | The catalog refuses `mode: "exam"` |
-| Answers on the projector | The control view shows progress only, until the end |
-| Denial of service through many lanes | Lanes are bounded by participants, which the existing per-address and per-room caps bound; admission requests are capped; one timer per lane |
+| A finished student tells the others what was right | They do not know: no verdict, score, rank or correct answer before the end |
+| "What did you pick for question 7?" | Everybody's question 7 is another one. The page counts in the student's own order and is never sent the authored index, `number` or `after` |
+| "Take answer B" | Options and items are in an order of each student's own, without letters |
+| Working out somebody else's order | `crypto.randomInt`; the page only ever holds the open question |
+| Ending early to see the answers, and passing them on | Answers wait for the last student, extra time included |
+| Ending, then joining again for a second try | The name is known: its exam has ended. A new name needs the lecturer's approval, who sees that it is new |
+| Joining as somebody else | Names are unique; taking over a seat needs approval, with a warning while its student is connected |
+| Going back, or answering late | The server keeps the position. A message for another position is not applied; after the deadline it is refused |
+| Stopping the clock by pulling the plug | The time runs on the server, for everybody |
+| Acting as the lecturer | Only the holder of the presenter token can start, end, extend, admit or accept |
+| Reading the answers in the slides | Encrypt the quiz. The check warns if there is no `secret` |
+| Rehearsing the exam in practice mode | The practice catalog refuses exams |
+| Answers on the projector | The control window shows progress and names, no questions, answers or scores, and is not sent any before the end. The slide shows only the QR code and the number of participants |
+| Exhausting the server | Seats and requests are capped; one timer per room; progress is sent at most twice a second |
 
-**Residual risks** (go into SECURITY_ARCHITECTURE.md §12):
+What remains:
 
-- Students can still talk about a question in words ("the TCP one").
-- A student's identity is a typed name; Quizzy does not check who holds the
-  phone.
-- **Everything lives in memory.** A server restart or crash during an exam
-  loses the exam. UPDATE.md must say not to restart during exams. The
-  documentation must say that an exam with legal weight needs a fallback.
+- **Students can talk**, and can describe a question in words.
+- **A name is typed.** Quizzy does not know who holds the device, or what else runs
+  on it. An exam needs supervision.
+- **A second seat.** Somebody who joins twice before the start, under an invented name, sees two orders and
+  can use one seat to look ahead. The lecturer sees the extra name; it stays in the results file.
+- **Two groups, one exam.** Whoever takes it first can tell the others.
+- **The expected length** of a short answer is shown, as in a live quiz.
+- **Everything is in memory.** If the server restarts, the exam is lost. An exam that matters
+  needs a plan B. Storing exams on disk was left out: it would mean keeping names and graded answers
+  on the server, with everything that follows for data protection.
 
-## 7. Privacy
+## 6. Privacy
 
-This goes into the documentation's privacy section, the README and DEPLOY.md
-§13a.
+The results file contains what a graded quiz's does: name, answers and points. It
+deliberately contains neither the student's order, nor when somebody answered, nor
+connection losses, nor extra time: grading does not need them, and extra time may say something about a
+student's health. The control window shows progress, connection and extra time while the room exists.
 
-- **What is recorded:** the same as for a graded quiz: the name, and every
-  answer (in authored terms) with its points. Exam mode adds nothing to the
-  export: **no per-student question order, no timestamps, no connection
-  history**. Those would be behaviour monitoring that grading does not need.
-  While the exam runs, "offline" is shown to the lecturer only, and is not
-  stored.
-- **The join page** says, before the name field, that this is an exam, that
-  name and answers are recorded for grading, and that the results appear after
-  the exam. It also says whether the correct answers will be shown.
-- **Retention is unchanged:** in memory only, exported after the end, kept for
-  `ENDED_ROOM_RETENTION_MINUTES`.
-- **The review at the end** goes only to its own student.
+A finished exam is kept for at least 90 minutes after the last connection has closed
+(`ENDED_ROOM_RETENTION_MINUTES` if that is longer), so that a closed laptop does not
+cost the results. A live quiz is kept for 15 minutes.
+Every room closes 12 hours after its exam was started at the latest; that is why an exam
+takes at most 10 hours, extra time included.
 
-## 8. Critical files
+## 7. After the exam
 
-- `packages/server/src/rooms.js`: `Room` state, `scoreQuestion`,
-  `validateAnswer`, `getPublicQuestion`, `getExpectedAnswer`,
-  `recordQuestionStatistics`, `setAnswerAccepted`
-- `packages/server/src/server.js`:
-  - the handlers for `start_game`, `join_room`, `submit_answer`, `end_game` and
-    `accept_answer`;
-  - `endGame` and `handleDisconnect`;
-  - `schedulePracticeAdvance`, the pattern for lane timers.
-- `packages/server/src/ordering.js`: `shuffledOrder`, `randomPermutation`,
-  `invertOrder`, `isPermutation`
-- `packages/server/src/quiz-validator.js`, `quiz-authoring-advice.js`,
-  `practice-catalog.js`
-- `packages/server/web/js/quiz-client.js`, `js/quiz-control.js`,
-  `locales/*.json`
-- New: `packages/server/src/exam.js`, `packages/server/src/scoring.js`
+The control window lists the answers to every short-answer question. *Accept* works as during a
+live quiz: everybody who gave the answer gets the points, the results file changes, and
+students who are still there see their new score, with a note that it was revised.
 
-## 9. Stages, one PR each
+## 8. What was considered and left out
 
-1. **Server core.**
-   - Code: `exam.js` (orders, lanes), the `scoring.js` refactor, validator and
-     authoring advice, the catalog refusal, and the protocol and handlers in
-     `server.js`.
-   - Tests: a new `exam.test.js`, `rooms.test.js`, `quiz-validator.test.js`;
-     coverage 100 %.
-2. **Join page.**
-   - The exam branch in `quiz-client.js`: the question with the time left; the
-     "answer recorded" pause with *Next*; waiting for admission; finished and
-     waiting; the final score and review. Texts in `locales/de.json` and
-     `en.json`.
-   - Tests: phone-layout walkthrough steps (`test/browser/phone-layout.js`)
-     and a browser test `exam.test.js`. Look at the screenshots.
-3. **Control view.** The progress panel, admission requests, *End exam*, and
-   accepting short answers and the export after the exam.
-   `control-view.test.js`.
-4. **Documentation.**
-   - For authors: `documentation.html` (with JSON snippets),
-     `quizzy-system-prompt.md`, and the README's quiz format and protocol.
-   - The rest: ARCHITECTURE.md ("An exam: one lane per student"),
-     SECURITY_ARCHITECTURE.md, DEPLOY.md §13a, and UPDATE.md (no restarts
-     during exams).
+- **An overview with free navigation**: see §2.
+- **A time limit per question**, as the plan had it: it hurries slow readers, and a student who loses
+  the connection loses the question.
+- **A pause between questions**: with one time limit there is nothing to pause.
+- **Letting single students see their results early**: this is exactly what must not happen.
+- **Partial points** for multiple choice: not asked for, and it would make an exam's scores differ from a
+  live quiz's.
 
-## 10. Verification
+## 9. Tests
 
-- `pnpm test`: unit tests for
-  - distinct orders: for small n, all n! orders are handed out before any
-    repeats;
-  - mapping shuffled answers to authored indices;
-  - refusing an exam with a multiple-choice question that lacks
-    `"randomOrder": true` or sets it to `false`;
-  - refusing a wrong `position`;
-  - timers that run while a student is detached;
-  - continuing a lane on re-admission;
-  - no feedback field before the end;
-  - the automatic end once all lanes have finished;
-  - the export's contents.
+| What | Where |
+|---|---|
+| Orders, constraints, circles | `packages/quiz-core/test/question-order.test.js` |
+| Rules for the quiz file, advice | `packages/quiz-core/test/quiz-validator.test.js`, `quiz-authoring-advice.test.js` |
+| Lanes, time, joining, results, messages, leaks | `apps/server/test/exam.test.js` |
+| Both pages in a browser, against a real server | `apps/web/test/browser/exam.test.js` |
+| Every screen on six phone sizes, in Chromium and WebKit | `apps/web/test/browser/phone-layout.js` |
 
-  Coverage stays at 100 %, and the documentation snippets are checked.
-- `pnpm test:browser`: the phone walkthrough of the exam screens in Chromium
-  and WebKit. Look at the screenshots in `test-results/phone-layout/`.
-- By hand:
-  - Open an exam quiz and join with three tabs. Check that the question orders
-    and option orders differ.
-  - Answer a question and skip the pause. Drop a tab in the middle of a question
-    and come back: the clock kept running.
-  - Try a late join, admit it, and check that it continues the old lane.
-  - End the exam. Check the review and the CSV.
-  - Check that the control view showed no question text before the end.
+## 10. Departures from the plan
+
+- One time limit for the exam instead of one per question, and therefore no pause between questions
+  (`examPauseSeconds`).
+- Answers can be changed until the student moves on.
+- Order constraints (`number`, `after`) are new.
+- Students can end their exam early, and leave.
+- Extra time is new.
+- A finished exam is kept longer than a finished live quiz.
+- The number of seats is limited as such. The plan relied on the limits per address, but a
+  seat stays when its connection goes.
+- It was built and documented as one change rather than four, so that no state in between
+  is documented wrongly.

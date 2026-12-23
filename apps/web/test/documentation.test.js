@@ -38,8 +38,24 @@ const snippets = [...page.matchAll(
 /** The system prompt's `json` code blocks, including indented ones. */
 const promptBlocks = [...prompt.matchAll(/^( *)```json\n([\s\S]*?)\n\1```$/gm)].map(([, , text]) => text);
 
-/** A question alone is checked as the only question of a quiz. */
-const asQuiz = (value) => ('questions' in value ? value : { questions: [value] });
+/** Enough other questions that an exam has plenty of different orders. */
+const FILLER = [
+  { type: 'multiple-choice', text: 'Filler 1', options: ['A', 'B', 'C'], correctIndices: [0], randomOrder: true },
+  { type: 'multiple-choice', text: 'Filler 2', options: ['A', 'B', 'C'], correctIndices: [0, 1], randomOrder: true },
+  { type: 'short-answer', text: 'Filler 3', acceptedAnswers: ['tree'] },
+  { type: 'ordering', text: 'Filler 4', options: ['one', 'two', 'three'] },
+  { type: 'estimation', text: 'Filler 5', correctAnswer: 4, bands: [{ within: 10, points: 100 }] }
+];
+
+/** Part of a student-driven exam: its settings, or a list of some of its questions. */
+const isExamPart = (value) => Array.isArray(value) || (value.mode === 'exam' && !('questions' in value));
+
+/** A question alone is checked as the only question of a quiz, part of an exam as part of one. */
+function asQuiz(value) {
+  if (Array.isArray(value)) return { mode: 'exam', examMinutes: 45, questions: [...value, ...FILLER] };
+  if (isExamPart(value)) return { ...value, questions: FILLER };
+  return 'questions' in value ? value : { questions: [value] };
+}
 
 /**
  * Valid, nothing in it is changed or dropped on the way to a room, and the
@@ -74,6 +90,7 @@ test('the page has examples of every kind it renders', () => {
     assert.ok(['quiz', 'question', 'fragment'].includes(kind), `${label}: unknown data-kind "${kind}"`);
   }
   assert.ok(snippets.some(({ kind }) => kind === 'quiz'), 'no complete quiz');
+  assert.strictEqual(snippets.filter(({ text }) => isExamPart(JSON.parse(text))).length, 2, 'the parts of an exam');
 });
 
 test('every example on the page works as written', async () => {
@@ -81,7 +98,10 @@ test('every example on the page works as written', async () => {
     let value;
     assert.doesNotThrow(() => { value = JSON.parse(text); }, `${label}: not valid JSON`);
     if (isCatalogEntry(value)) await assertUsableEntry(value, label);
-    if (kind === 'fragment') continue;
+    if (kind === 'fragment') {
+      if (isExamPart(value)) assertUsable(asQuiz(value), label);
+      continue;
+    }
     if (kind === 'quiz') assert.ok(Array.isArray(value.questions), `${label}: a quiz needs questions`);
     else assert.ok(!('questions' in value), `${label}: a question, not a quiz`);
     assertUsable(asQuiz(value), label);

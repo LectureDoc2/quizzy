@@ -330,6 +330,8 @@ have 120 orders; with fewer, the checker warns. For example, as part of
 
 ## 4. Text: HTML, math, code and pictures
 
+In practice quizzes, links keep their text but cannot be opened. Use simple formatting, math, code and inline SVG shapes with solid colours. Quizzy removes external images and other resource links. Only text alignment is kept in inline styles.
+
 `text` and the `options` of multiple-choice and ordering questions are HTML.
 
 - **Formatting**: `<b>`, `<i>`, `<code>`, `<br>`, `<ul>`/`<li>`, `<table>` and

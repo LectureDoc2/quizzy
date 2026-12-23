@@ -153,6 +153,19 @@ describe('Following a practice repository', () => {
     await assert.rejects(follow().update(), /huge\.json": larger than 1 MB/);
   });
 
+  it('keeps the previous release on disk across empty and incomplete publications', async () => {
+    const good = commit();
+    const { update } = follow();
+    await update();
+    write('practice.json', catalogOf());
+    commit();
+    await assert.rejects(update(), /empty practice catalog/);
+    write('practice.json', JSON.stringify({ include: ['missing.json'] }));
+    commit();
+    await assert.rejects(update(), /cannot read missing.json/);
+    assert.equal(inUse('.commit').trim(), good);
+  });
+
   it('refuses a version whose main catalog is missing or no JSON', async () => {
     const { update } = follow();
     write('practice.json', '{ "quizzes": [');

@@ -320,6 +320,18 @@ describe('Practice (browser, full stack)', () => {
     ]);
   });
 
+  it('keeps link labels and SVG drawings without navigation in practice', async () => {
+    const quiz = { questions: [{ type: 'estimation', correctAnswer: 1,
+      text: '<a href="https://example.org">Read</a><svg width="8" height="8"><circle r="3" /></svg>' }] };
+    const result = await buildPracticeCatalog({ quizzes: [{ id: 'draw', file: 'draw' }] }, () => quiz, { prepareQuiz });
+    quizServer.setPracticeCatalog(result.catalog);
+    const page = await open('join.html?practice=draw');
+    await page.waitForSelector('input#answer');
+    assert.equal(await page.textContent('[data-quiz-markup] a'), 'Read');
+    assert.equal(await page.locator('[data-quiz-markup] [href]').count(), 0);
+    assert.equal(await page.locator('[data-quiz-markup] svg circle').count(), 1);
+  });
+
   it('plays a game whose markup uses the ids of the page', async () => {
     // Selectors below name the tag, so that they never pick one of the
     // pictures: those carry the same ids.

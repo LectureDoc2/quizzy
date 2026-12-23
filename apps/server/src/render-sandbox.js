@@ -344,14 +344,14 @@ function createRenderSandbox(overrides = {}) {
     }
   }
 
-  async function prepareQuiz(quiz) {
+  async function prepareQuiz(quiz, { practice = false } = {}) {
     // Shape first, and here: it is cheap, it is our own code, and a quiz that
     // fails it is not worth a process.
     const structure = validateQuiz(quiz);
     if (!structure.valid) return { valid: false, errors: structure.errors };
 
     try {
-      return adoptReply(quiz, await render(quiz));
+      return adoptReply(quiz, await render({ ...quiz, $practice: practice }));
     } catch (err) {
       const reason = err instanceof RenderError ? err.reason : 'failed';
       console.warn(`Rendering a quiz failed -- ${err.message}`);

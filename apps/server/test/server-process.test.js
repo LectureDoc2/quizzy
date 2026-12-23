@@ -171,9 +171,15 @@ describe('The server process', () => {
       await printed(child, 'stderr', /keeping the one in service/, { times: 2 });
       assert.deepStrictEqual(await served(), ['bbbbbbb', 'one', 'two']);
 
+      release('eeeeeee', catalogOf());
+      await printed(child, 'stderr', /keeping the one in service/, { times: 3 });
+      release('fffffff', JSON.stringify({ quizzes: [{ id: 'partial', file: 'quiz.json' }], include: ['missing.json'] }));
+      await printed(child, 'stderr', /keeping the one in service/, { times: 4 });
+      assert.deepStrictEqual(await served(), ['bbbbbbb', 'one', 'two']);
+
       // Each change was looked at once, not on every tick since.
       await new Promise((resolve) => setTimeout(resolve, 300));
-      assert.strictEqual(child.output.stdout.match(/has changed: reloading it/g).length, 3);
+      assert.strictEqual(child.output.stdout.match(/has changed: reloading it/g).length, 5);
       child.kill('SIGTERM');
       assert.deepStrictEqual(await child.exited, { code: 0, signal: null });
     } finally {

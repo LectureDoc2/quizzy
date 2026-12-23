@@ -140,7 +140,33 @@ function stripForbiddenElements(html, warnings) {
 }
 
 /** Rewrite the attribute list of a single tag, dropping unsafe attributes. */
-function cleanAttributes(tagName, attributeText, warnings) {
+// Practice authors are trusted. Keep the student on the quiz page and avoid
+// requests to other sites. Math styles are generated after this pass.
+const PRACTICE_TAGS = new Set((
+  'a abbr b bdi bdo blockquote br caption cite code col colgroup dd del div dl dt em figcaption figure ' +
+  'h1 h2 h3 h4 h5 h6 hr i ins kbd li mark ol p pre q rp rt ruby s samp small span strong sub sup ' +
+  'table tbody td tfoot th thead tr u ul var wbr svg g path rect circle ellipse line polyline polygon ' +
+  'text tspan title desc defs marker clippath lineargradient radialgradient stop'
+).split(' '));
+const PRACTICE_ATTRIBUTES = new Set((
+  'id class lang dir title role aria-label aria-hidden colspan rowspan scope start reversed type ' +
+  'xmlns viewbox width height preserveaspectratio x y x1 y1 x2 y2 cx cy r rx ry dx dy points d ' +
+  'transform opacity stroke-width stroke-linecap stroke-linejoin stroke-dasharray stroke-opacity ' +
+  'fill-opacity fill-rule font-size font-weight font-family text-anchor dominant-baseline offset ' +
+  'markerwidth markerheight refx refy orient stop-opacity'
+).split(' '));
+
+function practiceAttribute(name, raw) {
+  if (PRACTICE_ATTRIBUTES.has(name)) return true;
+  const value = (raw ?? '').replace(/^["']|["']$/g, '').trim();
+  if (name === 'style') return /^text-align\s*:\s*(left|right|center|start|end|justify)\s*;?$/i.test(value);
+  if (['fill', 'stroke', 'stop-color'].includes(name)) {
+    return /^(?:[a-z]+|#[a-f0-9]{3,8}|rgba?\([\d.,% ]+\))$/i.test(value);
+  }
+  return false;
+}
+
+function cleanAttributes(tagName, attributeText, warnings, practice) {
   let cleaned = '';
   let match;
   ATTRIBUTE_PATTERN.lastIndex = 0;
@@ -148,6 +174,10 @@ function cleanAttributes(tagName, attributeText, warnings) {
     const [, name, rawValue] = match;
     const lowerName = name.toLowerCase();
 
+    if (practice && !practiceAttribute(lowerName, rawValue)) {
+      warnings.push(`removed ${lowerName} from <${tagName}> in practice mode`);
+      continue;
+    }
     if (lowerName.startsWith('on')) {
       warnings.push(`removed inline event handler ${lowerName}="..." from <${tagName}>`);
       continue;
@@ -169,7 +199,7 @@ function cleanAttributes(tagName, attributeText, warnings) {
  * @param {string} html
  * @returns {{html: string, warnings: string[]}}
  */
-function sanitizeHtml(html) {
+function sanitizeHtml(html, practice = false) {
   const warnings = [];
   if (typeof html !== 'string' || html === '') {
     return { html: typeof html === 'string' ? html : '', warnings };
@@ -185,10 +215,14 @@ function sanitizeHtml(html) {
       warnings.push(`"${excerpt}" is not a complete tag and is shown as text; write &lt; for a "<" that starts no tag`);
       return '&lt;';
     }
+    if (practice && !PRACTICE_TAGS.has(tagName.toLowerCase())) {
+      warnings.push(`removed <${tagName}> in practice mode`);
+      return '';
+    }
     // A browser ignores the attributes of an end tag; dropping them keeps it that way.
     if (tag.startsWith('</')) return `</${tagName}>`;
     const selfClosing = /\/>$/.test(tag);
-    const cleanedAttributes = cleanAttributes(tagName, attributeText, warnings);
+    const cleanedAttributes = cleanAttributes(tagName, attributeText, warnings, practice);
     return `<${tagName}${cleanedAttributes}${selfClosing ? ' /' : ''}>`;
   });
 
@@ -203,20 +237,20 @@ function sanitizeHtml(html) {
  * @param {object} quiz
  * @returns {{quiz: object, warnings: string[]}}
  */
-function sanitizeQuiz(quiz) {
+function sanitizeQuiz(quiz, practice = false) {
   const warnings = [];
 
   const questions = quiz.questions.map((question, index) => {
     const sanitized = { ...question };
     const label = `question ${index + 1}`;
 
-    const text = sanitizeHtml(question.text);
+    const text = sanitizeHtml(question.text, practice);
     sanitized.text = text.html;
     warnings.push(...text.warnings.map(w => `${label}: ${w}`));
 
     if (Array.isArray(question.options)) {
       sanitized.options = question.options.map((option, optionIndex) => {
-        const cleaned = sanitizeHtml(option);
+        const cleaned = sanitizeHtml(option, practice);
         warnings.push(...cleaned.warnings.map(w => `${label}, option ${optionIndex + 1}: ${w}`));
         return cleaned.html;
       });

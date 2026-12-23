@@ -2250,7 +2250,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     setInterval(() => {
       if (reloading || practiceCatalogFingerprint(PRACTICE_CATALOG) === loadedFingerprint) return;
       console.log('The practice catalog has changed: reloading it.');
-      reloadPracticeCatalog(({ missing, unreadable }) => !missing && !unreadable);
+      reloadPracticeCatalog(({ missing, unreadable, catalog, errors }) =>
+        !missing && !unreadable && errors.length === 0 && catalog.size > 0);
     // A longer delay than a timer can hold would make it fire all the time.
     }, Math.min(watchSeconds * 1000, 2 ** 31 - 1)).unref();
   }

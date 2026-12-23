@@ -11,6 +11,7 @@ import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert';
 import { WebSocket } from 'ws';
 import { createHash } from 'crypto';
+import { once } from 'events';
 import {
   createQuizServer, limitsFromEnv, DEFAULT_LIMITS, GENERIC_REJECTION, QUIZ_FINISHED,
   REJOIN_FAILED, SUPERSEDED_CLOSE_CODE
@@ -1887,8 +1888,6 @@ describe('Bucketing behind a local reverse proxy', () => {
       headers: { 'x-forwarded-for': forwardedFor }
     });
     sockets.push(ws);
-    ws.inbox = [];
-    ws.on('message', (data) => ws.inbox.push(JSON.parse(data)));
     await new Promise((resolve, reject) => {
       ws.once('open', resolve);
       ws.once('error', reject);
@@ -1896,16 +1895,21 @@ describe('Bucketing behind a local reverse proxy', () => {
     return ws;
   }
 
+  /**
+   * Waits for the reply rather than for a fixed time: the quiz is rendered in a
+   * process of its own first, and a busy machine takes its time to start one.
+   */
   async function tryCreateRoom(ws, who) {
     ws.send(JSON.stringify(withProtocolVersion({
       type: 'create_room',
       presenterToken: tokenFor(who),
       quiz: QUIZ
     })));
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    const [data] = await once(ws, 'message', { signal: AbortSignal.timeout(20_000) });
+    const reply = JSON.parse(data);
     return {
-      created: ws.inbox.find((m) => m.type === 'room_created'),
-      error: ws.inbox.find((m) => m.type === 'error')
+      created: reply.type === 'room_created' ? reply : undefined,
+      error: reply.type === 'error' ? reply : undefined
     };
   }
 

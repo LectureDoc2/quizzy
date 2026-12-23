@@ -437,3 +437,85 @@ describe('validateQuiz: randomOrder', () => {
     }
   });
 });
+
+describe('validateQuiz: exams', () => {
+  const mc = (extra = {}) => ({
+    type: 'multiple-choice', text: 'Which?', options: ['a', 'b', 'c'], correctIndices: [0], randomOrder: true, ...extra
+  });
+  const exam = (extra = {}, questions = [mc()]) => ({ title: 'E', mode: 'exam', examMinutes: 45, questions, ...extra });
+  const errorsOf = (quiz) => validateQuiz(quiz).errors;
+
+  it('accepts an exam, whose results settings may be left out or say the same', () => {
+    assert.deepStrictEqual(validateQuiz(exam()), { valid: true, errors: [], warnings: [] });
+    assert.deepStrictEqual(errorsOf(exam({ recordResults: 'all', leaderboard: 'none', showCorrectAnswers: true })), []);
+    assert.deepStrictEqual(errorsOf({ mode: 'live', questions: [mc({ timeLimit: 30 })] }), []);
+  });
+
+  it('refuses a mode it does not know, and a key written with other capitals', () => {
+    for (const mode of ['Exam', 'test', true, null]) {
+      assert.match(errorsOf(exam({ mode }))[0], /^mode must be one of "live", "exam"\.$/);
+    }
+    assert.match(errorsOf({ Mode: 'exam', questions: [mc()] })[0], /write it as mode/);
+    assert.match(errorsOf({ mode: 'exam', exam_minutes: 3, ExamMinutes: 45, questions: [mc()] }).join(), /write it as examMinutes/);
+  });
+
+  it('needs the time for the whole exam, and only an exam has one', () => {
+    for (const examMinutes of [undefined, 0, -5, 1.5, 481, '45', null]) {
+      assert.match(errorsOf(exam({ examMinutes }))[0], /^examMinutes must be a whole number from 1 to 480/);
+    }
+    assert.deepStrictEqual(errorsOf(exam({ examMinutes: 480 })), []);
+    assert.match(errorsOf({ examMinutes: 45, questions: [mc()] })[0], /only applies to an exam; add "mode": "exam"/);
+  });
+
+  it('refuses settings an exam would not follow', () => {
+    assert.match(errorsOf(exam({ recordResults: 'named' }))[0], /recordResults must be "all" in an exam/);
+    assert.match(errorsOf(exam({ recordResults: 'everything' }))[0], /must be one of/);
+    assert.match(errorsOf(exam({ leaderboard: 'rank-only' }))[0], /leaderboard must be "none" in an exam/);
+    assert.match(errorsOf(exam({ leaderboard: 'top' }))[0], /must be one of/);
+    assert.match(errorsOf(exam({}, [mc({ timeLimit: 30 })]))[0], /question 1: timeLimit does not apply in an exam/);
+    assert.deepStrictEqual(errorsOf(exam({}, [mc({ timeLimit: 0 }), mc({ timeLimit: null })])), []);
+  });
+
+  it('refuses a multiple-choice question without shuffled options or without a correct one', () => {
+    for (const randomOrder of [undefined, false, 'true']) {
+      const errors = errorsOf(exam({}, [mc(), mc({ randomOrder })]));
+      assert.strictEqual(errors.length, 1);
+      assert.match(errors[0], /question 2: randomOrder must be true .* "all of the above"/);
+    }
+    assert.match(errorsOf(exam({}, [mc({ correctIndices: [] })]))[0], /question 1: correctIndices is empty; in an exam/);
+    assert.deepStrictEqual(errorsOf({ questions: [mc({ correctIndices: [] })] }), [], 'a live quiz may ask such a question');
+  });
+
+  it('needs bands on an estimation question', () => {
+    const estimate = { type: 'estimation', text: 'How many?', correctAnswer: 7 };
+    assert.match(errorsOf(exam({}, [estimate]))[0], /question 1: an estimation question in an exam needs bands/);
+    assert.deepStrictEqual(errorsOf(exam({}, [{ ...estimate, bands: [{ within: 5, points: 100 }] }])), []);
+  });
+
+  it('accepts a partial order of the questions, and names what is wrong with one', () => {
+    const ordered = (...parts) => errorsOf(exam({}, parts.map((part) => mc(part))));
+    assert.deepStrictEqual(ordered({ number: 1 }, { number: 2, after: 1 }, { after: [1, 2] }, {}), []);
+    assert.deepStrictEqual(ordered({ after: 9 }, { number: 9 }), [], 'after may name a later question');
+
+    for (const number of [0, -1, 1.5, '1', null, 10000]) {
+      assert.match(ordered({ number })[0], /question 1: number must be a whole number from 1 to 9999/);
+    }
+    assert.match(ordered({ number: 4 }, { number: 4 })[0], /question 2: number 4 is already the number of question 1/);
+    for (const after of [[], '1', null, [1, 'x'], {}]) {
+      assert.match(ordered({ number: 1 }, { after })[0], /question 2: after must be the number of another question/);
+    }
+    assert.match(ordered({ number: 1 }, { after: [1, 3] })[0], /question 2: after names 3, but no question has "number": 3/);
+  });
+
+  it('refuses constraints that no order can meet', () => {
+    const errors = errorsOf(exam({}, [mc(), mc({ number: 1, after: 3 }), mc({ number: 2, after: 1 }), mc({ number: 3, after: 2 })]));
+    assert.strictEqual(errors.length, 1);
+    assert.match(errors[0], /question 2: after leads back to the question itself \(question 2 after question 4 after question 3 after question 2\)/);
+    assert.match(errorsOf(exam({}, [mc({ number: 1, after: 1 })]))[0], /question 1 after question 1/);
+    assert.match(errorsOf(exam({}, ['no question', mc({ number: 1, after: 1 })]))[1], /question 2 after question 2/);
+  });
+
+  it('leaves number and after alone in a live quiz, where they always were ignored', () => {
+    assert.deepStrictEqual(errorsOf({ questions: [mc({ number: 'one', after: 7 })] }), []);
+  });
+});

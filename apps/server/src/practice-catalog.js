@@ -214,7 +214,8 @@ function emptyPracticeCatalog() {
  *   Returns a catalog named in `include`, parsed, with what loads *its* quizzes;
  *   throws if it cannot.
  * @param {string|null} [options.version] See PracticeCatalog.
- * @returns {Promise<{catalog: PracticeCatalog, errors: string[], warnings: string[]}>}
+ * @returns {Promise<{catalog: PracticeCatalog, errors: string[], warnings: string[], ignored: string[]}>}
+ *   `ignored`: those of the warnings that are about properties without effect.
  */
 async function buildPracticeCatalog(definition, loadQuiz, {
   prepareQuiz = createRenderSandbox().prepareQuiz,
@@ -224,6 +225,11 @@ async function buildPracticeCatalog(definition, loadQuiz, {
 } = {}) {
   const errors = [];
   const warnings = [];
+  const ignored = [];
+  const reportIgnored = (messages) => {
+    warnings.push(...messages);
+    ignored.push(...messages);
+  };
 
   const isList = (value) => value === undefined || Array.isArray(value);
   if (!isPlainObject(definition) || !isList(definition.quizzes) || !isList(definition.include) ||
@@ -231,7 +237,8 @@ async function buildPracticeCatalog(definition, loadQuiz, {
     return {
       catalog: emptyPracticeCatalog(),
       errors: ['the catalog must be a JSON object with a "quizzes" array, an "include" array, or both.'],
-      warnings
+      warnings,
+      ignored
     };
   }
 
@@ -250,8 +257,8 @@ async function buildPracticeCatalog(definition, loadQuiz, {
 
   /* The catalog's own quizzes first, then each included catalog's, in the
      order of `include`. */
-  const listed = entriesOf(definition, { from: '', loadQuiz, sourceOf }, errors, warnings);
-  listed.push(...readIncludes(definition.include ?? [], loadInclude, errors, warnings));
+  const listed = entriesOf(definition, { from: '', loadQuiz, sourceOf }, errors, reportIgnored);
+  listed.push(...readIncludes(definition.include ?? [], loadInclude, errors, reportIgnored));
 
   if (listed.length > MAX_ENTRIES) {
     errors.push(`only the first ${MAX_ENTRIES} of ${listed.length} quizzes are loaded.`);
@@ -323,8 +330,8 @@ async function buildPracticeCatalog(definition, loadQuiz, {
     }
     const misspelt = ['category', 'lecturer', 'lecture'].flatMap((field) =>
       [metadata[field] ?? []].flat().map((value) => checkSpelling(field, value)).filter(Boolean));
-    warnings.push(...[...unknownProperties(entry, ENTRY_PROPERTIES), ...misspelt, ...prepared.warnings]
-      .map((w) => `${at}: ${w}`));
+    reportIgnored(unknownProperties(entry, ENTRY_PROPERTIES).map((w) => `${at}: ${w}`));
+    warnings.push(...[...misspelt, ...prepared.warnings].map((w) => `${at}: ${w}`));
 
     // The presenter-token secret is of no use to a game nobody presents, so
     // it is not kept in memory at all.
@@ -345,7 +352,8 @@ async function buildPracticeCatalog(definition, loadQuiz, {
   return {
     catalog: new PracticeCatalog({ resultsMs: resultsSeconds * 1000, entries, version }),
     errors,
-    warnings
+    warnings,
+    ignored
   };
 }
 
@@ -354,16 +362,16 @@ async function buildPracticeCatalog(definition, loadQuiz, {
  * and the catalog's `defaults`. A default that makes no sense is reported once
  * and left out, rather than taking every quiz of the catalog with it.
  */
-function entriesOf(definition, source, errors, warnings) {
+function entriesOf(definition, source, errors, reportIgnored) {
   const { from } = source;
   const prefix = from === '' ? '' : `${from.slice(0, -2)}: `;
-  warnings.push(...unknownProperties(definition, CATALOG_PROPERTIES).map((w) => `${prefix}${w}`));
+  reportIgnored(unknownProperties(definition, CATALOG_PROPERTIES).map((w) => `${prefix}${w}`));
 
   const defaults = {};
   if (definition.defaults !== undefined && !isPlainObject(definition.defaults)) {
     errors.push(`${prefix}defaults must be a JSON object; ignored.`);
   } else if (definition.defaults) {
-    warnings.push(...unknownProperties(definition.defaults, DEFAULTABLE).map((w) => `${prefix}defaults: ${w}`));
+    reportIgnored(unknownProperties(definition.defaults, DEFAULTABLE).map((w) => `${prefix}defaults: ${w}`));
     for (const name of DEFAULTABLE) {
       if (definition.defaults[name] === undefined) continue;
       try {
@@ -381,7 +389,7 @@ function entriesOf(definition, source, errors, warnings) {
  * A catalog that cannot be used costs its own quizzes only: it is typically
  * one author's, and the others' must not depend on it.
  */
-function readIncludes(include, loadInclude, errors, warnings) {
+function readIncludes(include, loadInclude, errors, reportIgnored) {
   if (include.length > MAX_INCLUDES) {
     errors.push(`only the first ${MAX_INCLUDES} of ${include.length} included catalogs are loaded.`);
   }
@@ -408,7 +416,7 @@ function readIncludes(include, loadInclude, errors, warnings) {
         errors.push(`${file}: "${property}" only works in the main catalog; ignored here.`);
       }
     }
-    listed.push(...entriesOf(definition, { from: `${file}, `, loadQuiz, sourceOf }, errors, warnings));
+    listed.push(...entriesOf(definition, { from: `${file}, `, loadQuiz, sourceOf }, errors, reportIgnored));
   }
   return listed;
 }
@@ -493,12 +501,12 @@ function readVersion(directory) {
  * @param {string} [path]
  * @param {object} [options] Passed on to buildPracticeCatalog().
  * @returns {Promise<{catalog: PracticeCatalog, errors: string[], warnings: string[],
- *   missing: boolean, unreadable: boolean, files: string[]}>} `files`: every file
+ *   ignored: string[], missing: boolean, unreadable: boolean, files: string[]}>} `files`: every file
  *   the catalog names, itself included, relative to its directory. `unreadable`:
  *   there is a catalog, but not one that can be used at all.
  */
 async function loadPracticeCatalog(path = DEFAULT_PRACTICE_CATALOG_PATH, options = {}) {
-  const nothing = { catalog: emptyPracticeCatalog(), errors: [], warnings: [], missing: false, unreadable: false, files: [] };
+  const nothing = { catalog: emptyPracticeCatalog(), errors: [], warnings: [], ignored: [], missing: false, unreadable: false, files: [] };
   let directory;
   let definition;
   try {

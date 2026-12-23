@@ -21,6 +21,7 @@
  *     as something else, without any error;
  *   - a misspelt property (`hints`, `correctIndex`), which the validator
  *     ignores like any property it does not know;
+ *   - a property given twice, of which JSON keeps only the last;
  *   - the correct answer nearly always on the same position, in questions
  *     whose options keep their order (no `randomOrder: true`);
  *   - an option that refers to the others by position ("all of the above")
@@ -38,6 +39,7 @@
  *     spellings multiply, where `ignoreSpacesAround` would expand nothing.
  */
 import { expandAcceptedAnswer, matchOf, optionalSpaceCount } from './short-answer.js';
+import { repeatedNames } from './json-location.js';
 import { locateQuizMessages } from './quiz-validator.js';
 
 /** More than this many warnings bury the first ones; the rest are counted. */
@@ -559,6 +561,31 @@ function wrap(text, width = 76) {
 
 /* ------------------------------------------------------------------ entry */
 
+/** The messages of `check` about parts of the quiz, each with its line if `source` is given. */
+function locatedMessages(check, quiz, source) {
+  /* A warning about one part names it the way the validator's messages do
+     (`question 3: hint ...`), so locateQuizMessages() finds its line. */
+  const messages = check(quiz).map((message) => wrap(message));
+  return source === undefined ? messages : locateQuizMessages(source, messages);
+}
+
+/**
+ * What the quiz says without any effect: properties Quizzy does not know, or
+ * not for this type of question, and values replaced by a later one of the same
+ * name. A part of checkAuthoring(), for callers that take it more seriously.
+ *
+ * @param {object} quiz A quiz that passed `validateQuiz`.
+ * @param {string} [source] The quiz's JSON as written.
+ * @returns {string[]}
+ */
+export function checkIgnored(quiz, source) {
+  return [
+    ...(source === undefined ? [] : repeatedNames(source)),
+    ...locatedMessages(unknownProperties, quiz, source),
+    ...locatedMessages(questionProperties, quiz, source),
+  ];
+}
+
 /**
  * @param {object} quiz A quiz that passed `validateQuiz`.
  * @param {string} [source] The quiz's JSON as written. With it, a warning
@@ -567,19 +594,13 @@ function wrap(text, width = 76) {
  * @returns {string[]} the warnings, slips first.
  */
 export function checkAuthoring(quiz, source) {
-  /* A warning about one part names it the way the validator's messages do
-     (`question 3: hint ...`), so locateQuizMessages() finds its line. One
-     about the whole quiz has no line, and must not be given the first one. */
-  const about = (check) => {
-    const messages = check(quiz).map((message) => wrap(message));
-    return source === undefined ? messages : locateQuizMessages(source, messages);
-  };
+  const about = (check) => locatedMessages(check, quiz, source);
+  // A warning about the whole quiz has no line, and must not be given the first one.
   const overall = (check) => check(quiz).map((message) => wrap(message));
 
   const warnings = [
     ...about(lostBackslashes),
-    ...about(unknownProperties),
-    ...about(questionProperties),
+    ...checkIgnored(quiz, source),
     ...about(countsInQuestions),
     ...overall(inconsistentNotes),
     ...about(shuffledReferences),

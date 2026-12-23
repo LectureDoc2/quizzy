@@ -381,7 +381,8 @@ describe('Practice catalog', () => {
       write('math/typos.json', {
         $schema: 'x', '//': 'a note', title: 'Math', quizzes: [{ id: 'q', file: 'quiz.json', tags: ['a'], level: 1 }]
       });
-      const { warnings } = await load({ include: ['math/typos.json'] });
+      const { warnings, ignored } = await load({ include: ['math/typos.json'] });
+      assert.deepStrictEqual(ignored, warnings);
       assert.deepStrictEqual(warnings, [
         'math/typos.json: unknown property "title".',
         'math/typos.json, entry 1 ("q"): unknown property "tags"; did you mean "keywords"?',

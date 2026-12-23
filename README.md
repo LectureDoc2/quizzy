@@ -128,8 +128,19 @@ Check a whole directory, with `practice.json` in it, before publishing it:
 pnpm validate-practice path/to/directory
 ```
 
-It loads everything as the server would, and also reports JSON files that no
-catalog lists. File and directory names may only contain unaccented letters, digits,
+It loads everything as the server would, and is stricter than the server:
+
+- **Information without effect fails the check**: a JSON file that no catalog lists, an
+  unknown or misspelt property, in a catalog or in a quiz, and a property given twice.
+- **Missing information is a warning**: an entry without `category`, `description`,
+  `lecturer`, `lecture`, `unit`, `keywords` or `language`, and a quiz without `title` or
+  `showCorrectAnswers`. Write `null` in the entry, or `"showCorrectAnswers": false` in the
+  quiz, if that is intended.
+- The advice of `pnpm validate` on how a quiz is written is a warning as well.
+
+In a GitHub workflow, the findings are shown next to the files of the pull request.
+
+File and directory names may only contain unaccented letters, digits,
 `-`, `_` and `.`; hidden files and everything that is not `.json` are ignored.
 
 Such a directory can be a git repository of its own that authors change through pull
@@ -229,7 +240,7 @@ Set `QUIZ_PASSWORD` in the environment before running `pnpm encrypt`. A password
 as a third argument can appear in shell history and process listings.
 
 Validation checks the quiz structure. It also warns about weak secrets,
-formatting and question design. Use `pnpm validate --strict` to fail on
+misspelt or repeated properties, formatting and question design. Use `pnpm validate --strict` to fail on
 warnings. The server still checks message size and renders the quiz when creating a room.
 
 ### 4. Embed the Quiz

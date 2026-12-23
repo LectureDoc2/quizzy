@@ -59,7 +59,8 @@ function setUp() {
   write('README.md', 'Not copied.');
   write('.github/x.json', 'Not copied.');
 }
-const tearDown = () => rmSync(root, { recursive: true, force: true });
+// With retries: the git of a helper that was killed may still be writing.
+const tearDown = () => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 
 describe('Following a practice repository', () => {
   beforeEach(setUp);
@@ -168,6 +169,49 @@ describe('Following a practice repository', () => {
     commit();
     await assert.rejects(update(), /cannot read missing.json/);
     assert.equal(inUse('.commit').trim(), good);
+  });
+
+  it('checks a version with a broken quiz once, and names every problem', async () => {
+    write('practice.json', catalogOf('one', 'one'));
+    write('unlisted.json', '{}');
+    commit();
+    const { update } = follow();
+    await assert.rejects(update(), (err) => {
+      assert.match(err.message, /^commit [0-9a-f]{40} cannot be used:\n/);
+      assert.match(err.message, /id is already used/);
+      assert.match(err.message, /unlisted\.json: no catalog lists this file/);
+      return true;
+    });
+    assert.strictEqual(await update(), null, 'not downloaded and rendered again');
+
+    write('practice.json', catalogOf(...Array(30).fill('one')));
+    commit();
+    await assert.rejects(update(), (err) => err.message.split('\n').length === 1 + 20 + 1 && /\.\.\. and 10 more$/.test(err.message));
+  });
+
+  it('checks a version again, after a growing pause, if only the renderer failed', async (t) => {
+    t.mock.method(console, 'warn', () => {});
+    const id = commit();
+    const { update } = follow();
+    const before = process.env.RENDER_SOCKET;
+    t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+    const MINUTE = 60_000;
+    try {
+      process.env.RENDER_SOCKET = join(root, 'nobody-listens.sock');
+      await assert.rejects(update(), /cannot be used for now:\n[^]*could not be prepared/);
+      t.mock.timers.tick(9 * MINUTE);
+      assert.strictEqual(await update(), null, 'too early');
+      t.mock.timers.tick(MINUTE);
+      await assert.rejects(update(), /for now/);
+      t.mock.timers.tick(19 * MINUTE);
+      assert.strictEqual(await update(), null, 'the pause has doubled');
+      delete process.env.RENDER_SOCKET;
+      t.mock.timers.tick(MINUTE);
+      assert.strictEqual(await update(), id);
+    } finally {
+      if (before === undefined) delete process.env.RENDER_SOCKET;
+      else process.env.RENDER_SOCKET = before;
+    }
   });
 
   it('refuses a version whose main catalog is missing or no JSON', async () => {

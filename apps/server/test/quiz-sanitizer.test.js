@@ -199,6 +199,75 @@ describe('sanitizeHtml: markup a browser reads differently', () => {
   });
 });
 
+describe('sanitizeHtml for a practice quiz', () => {
+  const practice = (html) => sanitizeHtml(html, true);
+  const keeps = (html) => assert.deepStrictEqual(practice(html), { html, warnings: [] });
+
+  it('never joins the text around a tag it drops into another tag', () => {
+    for (const [input, expected] of [
+      ['<<x>img src=https://example.org/a.png onerror=alert(1)>', '&lt;img src=https://example.org/a.png onerror=alert(1)>'],
+      ['<<x>a href="https://example.org">go</a>', '&lt;a href="https://example.org">go</a>'],
+      ['<</x>meta http-equiv="refresh" content="0;url=//example.org">', '&lt;meta http-equiv="refresh" content="0;url=//example.org">'],
+      ['<<<x><y>b style="position:fixed">B</b>', '&lt;&lt;b style="position:fixed">B</b>'],
+      // To a browser, too, `<scr<x>` is one tag, with an odd name.
+      ['<scr<x>ipt>x</scr</x>ipt>', 'ipt>xipt>']
+    ]) {
+      const { html } = practice(input);
+      assert.strictEqual(html, expected, input);
+    }
+  });
+
+  it('shows a "<" that starts no tag, like a live quiz', () => {
+    assert.deepStrictEqual(practice('Is a < b and $c < d$?'), { html: 'Is a &lt; b and $c &lt; d$?', warnings: [] });
+  });
+
+  it('keeps colours of text and drawings, however they are written', () => {
+    for (const color of ['red', 'currentColor', '#c00', '#cc0000', '#cc000080', 'rgb(200, 0, 0)', 'rgba(200,0,0,.5)',
+      'rgb(200 0 0 / 50%)', 'hsl(120deg 50% 40%)', 'oklch(60% 0.15 50)']) {
+      keeps(`<span style="color: ${color}">x</span>`);
+      keeps(`<b style='background:${color};color:${color};'>x</b>`);
+      keeps(`<svg color='${color}'><rect fill="${color}" stroke='${color}'></rect><stop stop-color="${color}"></stop></svg>`);
+      keeps(`<svg><rect style="fill:${color};stroke:${color};stroke-width:1.5px;fill-opacity:.5"></rect></svg>`);
+    }
+    keeps('<text font-style="italic" font-weight="bold" text-decoration="underline">x</text>');
+  });
+
+  it('keeps references within a drawing, as url(#id)', () => {
+    keeps('<defs><marker id="a" markerUnits="strokeWidth" orient="auto"><path d="M0 0L4 2L0 4z"></path></marker></defs>' +
+      '<path marker-start="url(#a)" marker-mid="none" marker-end="url(\'#a\')"></path>');
+    keeps('<linearGradient id="g.1" gradientUnits="userSpaceOnUse"></linearGradient><rect fill="url(#g.1)" stroke="url( #g.1 )"></rect>');
+    keeps('<clipPath id="c"></clipPath><mask id="m"></mask><pattern id="p"></pattern><rect clip-path="url(#c)" mask="url(#m)"></rect>');
+    keeps('<rect style="fill:url(#p);marker-end:url(#a)"></rect>');
+  });
+
+  it('removes every other url(), whatever it is in', () => {
+    for (const url of ['url(https://example.org/a.svg#b)', 'url(//example.org#b)', 'url(a.svg#b)', 'url(data:image/png,x)',
+      'url(#a) url(//example.org)', 'image-set(url(#a))', 'u\\72l(//example.org)', 'url(&#35;a)']) {
+      for (const name of ['fill', 'stroke', 'marker-end', 'clip-path', 'mask', 'color']) {
+        assert.strictEqual(practice(`<path ${name}="${url}"></path>`).html, '<path></path>', `${name} ${url}`);
+        assert.strictEqual(practice(`<path style="${name}:${url}"></path>`).html, '<path></path>', `style ${name} ${url}`);
+      }
+      assert.strictEqual(practice(`<b style="background:${url}">x</b>`).html, '<b>x</b>', url);
+    }
+    // As an attribute, unlike in a style, it is the address of a picture.
+    assert.strictEqual(practice('<td background="red">x</td>').html, '<td>x</td>');
+  });
+
+  it('keeps the good part of a style, and says what is missing', () => {
+    assert.deepStrictEqual(practice('<b style="position:fixed; color:red; inset : 0; text-align:center">x</b>'), {
+      html: '<b style="color:red; text-align:center">x</b>',
+      warnings: ['removed position, inset from the style of <b> in practice mode']
+    });
+    assert.strictEqual(practice(`<b style='width:9em;fill:url("#a")'>x</b>`).html, `<b style='fill:url("#a")'>x</b>`);
+    assert.strictEqual(practice('<b style=color:red;top:0>x</b>').html, '<b style="color:red">x</b>');
+    // Entities could hide a separator, and a comment or an escape a name.
+    for (const style of ['color:red&#59;position:fixed', 'color:red/**/', 'c\\6flor:red', 'color', 'color:red!important']) {
+      assert.strictEqual(practice(`<b style="${style}">x</b>`).html, '<b>x</b>', style);
+    }
+    assert.strictEqual(practice('<b style fill>x</b>').html, '<b style>x</b>');
+  });
+});
+
 describe('sanitizeQuiz', () => {
   it('sanitizes question text and options, and labels the warnings', () => {
     const quiz = {

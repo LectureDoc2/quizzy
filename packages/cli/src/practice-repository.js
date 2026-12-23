@@ -36,8 +36,20 @@ const MAX_LISTING_BYTES = 16 * 1024 * 1024;
 const COMMIT = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const BRANCH = /^[A-Za-z0-9_][A-Za-z0-9._/-]*$/;
 
-/** The version cannot be used, whoever asks and however often. */
-class RefusedError extends Error {}
+/** More problems than this do not help whoever reads the log. */
+const MAX_PROBLEMS = 20;
+/** The pause before a version is checked again whose check may have failed by chance. */
+const RETRY_MS = 10 * 60 * 1000;
+const MAX_RETRY_MS = 24 * 60 * 60 * 1000;
+
+/** The version cannot be used: whoever asks and however often, unless `temporary`. */
+class RefusedError extends Error {
+  constructor(problems, { temporary = false } = {}) {
+    const more = problems.length - MAX_PROBLEMS;
+    super([...problems.slice(0, MAX_PROBLEMS), ...(more > 0 ? [`... and ${more} more`] : [])].join('\n  '));
+    this.temporary = temporary;
+  }
+}
 
 /**
  * What git gets to see of the environment: the way to the network, and nothing
@@ -68,12 +80,15 @@ function gitEnvironment(home, protocols) {
  * @param {string} options.directory Where to keep the versions. Has to exist.
  * @param {boolean} [options.allowFile] Also accept a `file:` URL. For the tests.
  * @param {(message: string) => void} [options.warn]
+ * @param {number} [options.retryMs] See RETRY_MS. Doubled after each further failure.
  * @returns {{update: () => Promise<string|null>}} `update` looks for a new
  *   version and switches to it: its commit, or null if there is nothing new.
  *   Rejects if the repository cannot be read, or the version not be used; the
  *   version in use then stays.
  */
-export function createPracticeRepository({ repository, ref = 'main', directory, allowFile = false, warn = console.warn }) {
+export function createPracticeRepository({
+  repository, ref = 'main', directory, allowFile = false, warn = console.warn, retryMs = RETRY_MS
+}) {
   const url = URL.parse(repository);
   if (!url || !(url.protocol === 'https:' || (allowFile && url.protocol === 'file:'))) {
     throw new Error(`the repository must be an https:// address, not ${JSON.stringify(repository)}`);
@@ -88,6 +103,7 @@ export function createPracticeRepository({ repository, ref = 'main', directory, 
   const releases = join(directory, 'releases');
   const current = join(directory, 'current');
   const protocols = allowFile ? 'https:file' : 'https';
+  // The version last refused: its commit, how often, and when to check it again.
   let refused = null;
 
   async function git(args, { cwd = directory, maxBuffer = MAX_LISTING_BYTES, encoding = 'utf8', input } = {}) {
@@ -152,7 +168,7 @@ export function createPracticeRepository({ repository, ref = 'main', directory, 
 
       const { files, problems } = selectPracticeFiles(await listFiles(cwd, commit));
       if (!files.some(({ path }) => path === CATALOG)) problems.push(`there is no ${CATALOG}.`);
-      if (problems.length > 0) throw new RefusedError(problems.join('\n  '));
+      if (problems.length > 0) throw new RefusedError(problems);
 
       const release = join(work, 'release');
       mkdirSync(release);
@@ -165,8 +181,8 @@ export function createPracticeRepository({ repository, ref = 'main', directory, 
         writeFileSync(join(release, path), content);
       }
       // A restart reads current from disk. Validate before moving that link.
-      const { errors } = await check(release);
-      if (errors.length) throw new Error(`commit ${commit}: ${errors[0]}`);
+      const { errors, temporary } = await check(release);
+      if (errors.length > 0) throw new RefusedError(errors, { temporary });
       writeFileSync(join(release, '.commit'), `${commit}\n`);
       makeReadable(release);
       mkdirSync(releases, { recursive: true });
@@ -206,16 +222,19 @@ export function createPracticeRepository({ repository, ref = 'main', directory, 
 
   async function update() {
     const commit = await wantedCommit();
-    // A version once refused is not downloaded again every few minutes.
-    if (commit === currentCommit() || commit === refused) return null;
+    // A version once refused is not downloaded and rendered again every few minutes.
+    if (commit === currentCommit() || (commit === refused?.commit && Date.now() < refused.retryAt)) return null;
     try {
       // Still there after going back to an earlier commit.
       if (!existsSync(join(releases, commit))) await download(commit);
     } catch (err) {
       if (!(err instanceof RefusedError)) throw err;
-      refused = commit;
-      throw new Error(`commit ${commit} cannot be used:\n  ${err.message}`);
+      const times = commit === refused?.commit ? refused.times + 1 : 1;
+      const pause = err.temporary ? Math.min(retryMs * 2 ** (times - 1), MAX_RETRY_MS) : Infinity;
+      refused = { commit, times, retryAt: Date.now() + pause };
+      throw new Error(`commit ${commit} cannot be used${err.temporary ? ' for now' : ''}:\n  ${err.message}`);
     }
+    if (commit === refused?.commit) refused = null;
     switchTo(commit);
     tidyUp(commit);
     return commit;
@@ -229,7 +248,7 @@ function assertCatalog(content) {
   try {
     JSON.parse(content.toString('utf8'));
   } catch (err) {
-    throw new RefusedError(`${CATALOG} is not valid JSON: ${err.message}`);
+    throw new RefusedError([`${CATALOG} is not valid JSON: ${err.message}`]);
   }
 }
 

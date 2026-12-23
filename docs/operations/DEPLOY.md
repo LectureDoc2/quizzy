@@ -613,7 +613,7 @@ Description=Quizzy quiz renderer (socket)
 
 [Socket]
 ListenStream=/run/quizzy-render.sock
-# Only the backend may connect.
+# Only the backend may connect. (§11d adds the helper that checks practice quizzes.)
 SocketUser=quizzy
 SocketGroup=quizzy
 SocketMode=0600
@@ -783,6 +783,30 @@ sudo systemctl restart quizzy-backend                      # ends running lectur
 curl -s https://<HOST>/api/practice | grep -o '"version":"[^"]*"'
 ```
 
+**With the render service (§11c): let the helper use it, too.** The helper renders
+every quiz to check it, and without this step it does so in child processes of its
+own. Allow its user to connect to the socket, and tell it to:
+
+```bash
+sudo mkdir -p /etc/systemd/system/quizzy-render.socket.d /etc/systemd/system/quizzy-practice-sync.service.d
+sudo tee /etc/systemd/system/quizzy-render.socket.d/practice-sync.conf >/dev/null <<'EOF'
+[Socket]
+# The backend as the owner, the helper as the group, and nobody else.
+SocketGroup=quizzy-sync
+SocketMode=0660
+EOF
+sudo tee /etc/systemd/system/quizzy-practice-sync.service.d/render.conf >/dev/null <<'EOF'
+[Service]
+Environment=RENDER_SOCKET=/run/quizzy-render.sock
+EOF
+sudo systemctl daemon-reload
+sudo systemctl restart quizzy-render.socket quizzy-practice-sync
+stat -c '%U %G %a' /run/quizzy-render.sock                 # "quizzy quizzy-sync 660"
+```
+
+Each of the two renders at most two quizzes at a time (`RENDER_MAX_CONCURRENCY`):
+together the four connections that §11c allows.
+
 **At once instead of within ten minutes.** This only works if GitHub, or wherever the
 repository is, can reach this server. If the host is visible on the campus network or
 VPN only, leave this part out: changes then arrive within ten minutes. Otherwise,
@@ -829,11 +853,22 @@ These are the variables the helper reads:
 | `PRACTICE_SYNC_DIR` | the unit's `StateDirectory` | Where it keeps the last three versions |
 | `PRACTICE_SYNC_LISTEN` | *(unset: off)* | Without systemd's socket: a `/path` or `host:port` to listen on |
 | `http_proxy`, `https_proxy`, `no_proxy`, `GIT_SSL_CAINFO` | — | Passed on to git |
+| `RENDER_…` | as in §13 | How it renders the quizzes to check them. Use the backend's values, so that both come to the same verdict |
 
 A version is refused as a whole, and the one in use stays, if one of its `.json` files
 is a symbolic link, a submodule, executable, larger than 1 MB or oddly named, or if
-`practice.json` is missing or not JSON. The log says why. A single broken *quiz* does not
-hold up the others: the backend skips and logs it. Without systemd, run
+`practice.json` is missing or not JSON. The helper then runs the same check as
+`pnpm validate-practice`. Errors, including a broken quiz or an
+empty catalog, keep the old release. Warnings allow publication. The log says why.
+
+A refused version is not looked at again: push a corrected one. The exception is
+"cannot be used for now": the renderer did not answer, or not in time, which may
+have nothing to do with the quizzes. The helper tries that version again after ten
+minutes, and then after pauses that double up to a day. A restart of the helper
+makes it try at once. The backend checks the quizzes again before it uses them, and
+also tries again if only its renderer failed (§13, `PRACTICE_CATALOG_WATCH_SECONDS`).
+
+Without systemd, run
 `pnpm practice-sync` as a service, or `pnpm practice-sync --once` from cron.
 
 ---
@@ -948,7 +983,7 @@ shows how to change them on a running server.
 | `HOST` | every interface | Address the backend binds to; see "bind the backend to loopback only" in §10c |
 | `ALLOWED_ORIGINS` | `*` | Comma-separated origins allowed to read HTTP API responses in browsers. This setting does not restrict WebSocket connections |
 | `PRACTICE_CATALOG` | `quizzes/practice.json` in the checkout, which does not exist by default | The practice catalog; see [Practice Mode](../../README.md#practice-mode) and §11d. A missing file turns practice mode off |
-| `PRACTICE_CATALOG_WATCH_SECONDS` | *(unset: off)* | Look this often whether `PRACTICE_CATALOG` is another file than before (rewritten, or a symbolic link on its path leads elsewhere), and reload it if so. A changed quiz file alone does not count. If the new catalog is missing or cannot be read, the old one stays in service. Set it for §11d |
+| `PRACTICE_CATALOG_WATCH_SECONDS` | *(unset: off)* | Look this often whether `PRACTICE_CATALOG` is another file than before (rewritten, or a symbolic link on its path leads elsewhere), and reload it if so. A changed quiz file alone does not count. If the new catalog is missing, empty or has errors, the old one stays in service. If quizzes only failed because the renderer did not answer, or not in time, the backend tries again after this time, and then after pauses that double up to an hour. Set it for §11d |
 | `PRACTICE_STATS_DIR` | *(unset: off)* | Directory for the anonymous practice usage statistics; see [usage statistics](../../README.md#usage-statistics) and §13a. The unit in §11a sets `/var/lib/quizzy` |
 | `ENDED_ROOM_RETENTION_MINUTES` | 15 | How long a finished room is kept once nobody is connected to it any more, so that its results can still be exported |
 | `DETACHED_RETENTION_MINUTES` | 15 | How long a participant whose connection dropped can come back with the same name and score; see 13a |

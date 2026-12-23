@@ -68,6 +68,7 @@ function assertUsable(quiz, where) {
   const prepared = prepareQuiz(quiz);
   assert.ok(prepared.valid, `${where}: rejected by the pipeline`);
   assert.deepStrictEqual(prepared.warnings, [], `${where}: the pipeline warns`);
+  assert.deepStrictEqual(prepareQuiz(quiz, { practice: true }), prepared, `${where}: practice mode changes it`);
   assert.deepStrictEqual(checkAuthoring(quiz), [], `${where}: the check gives advice`);
 }
 

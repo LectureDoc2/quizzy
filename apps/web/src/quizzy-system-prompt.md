@@ -330,13 +330,14 @@ have 120 orders; with fewer, the checker warns. For example, as part of
 
 ## 4. Text: HTML, math, code and pictures
 
-In practice quizzes, links keep their text but cannot be opened. Use simple formatting, math, code and inline SVG shapes with solid colours. Quizzy removes external images and other resource links. Only text alignment is kept in inline styles.
-
 `text` and the `options` of multiple-choice and ordering questions are HTML.
 
 - **Formatting**: `<b>`, `<i>`, `<code>`, `<br>`, `<ul>`/`<li>`, `<table>` and
   similar. No `<script>`, `<style>`, `<iframe>`, forms or event handlers
   (`onclick=`); Quizzy removes them.
+- **Colours** of text: `<span style='color: #b00020'>red</span>`; of drawings:
+  `fill='teal'`, `stroke='#b00020'`. Never let colour alone carry the meaning:
+  some students cannot tell colours apart.
 - **The character `<`** in text is written `&lt;`: a `<` that starts no complete
   tag is shown as text, with a warning. Within a formula, `$i<n$` works as well.
 - **Math**: LaTeX between `$…$` (inline) or `$$…$$` (display); `\(…\)` and
@@ -354,6 +355,9 @@ In practice quizzes, links keep their text but cannot be opened. Use simple form
   a `width` and a `height`; write attributes in **single quotes**
   (`fill='none'`), so no quote needs escaping in JSON; use `currentColor` for
   lines and text; no `<style>`, no scripts, no external images.
+  Define arrowheads (`<marker>`), gradients and patterns in the same drawing,
+  each with an `id` that no other drawing of the quiz uses, and refer to them
+  with `url(#id)`: `marker-end='url(#tip)'`.
   Give it `role='img'` and an `aria-label` that says what it shows: the
   results file, which is plain text, writes the picture as
   `[picture: <aria-label>]` (`[picture]` without one), and a formula as its
@@ -375,6 +379,12 @@ In practice quizzes, links keep their text but cannot be opened. Use simple form
     "hint": "Revisit the Pythagorean theorem."
   }
   ```
+
+- **Practice quizzes** are stricter. Links keep their text but cannot be opened,
+  and `<img>` is removed. An inline `style` keeps only colours, `text-align`,
+  `font-style`, `font-weight`, `text-decoration`, and how lines and areas are
+  drawn, such as `stroke-width` and `opacity`. `url(...)` works only as
+  `url(#id)`.
 
 ### 4.1 JSON escaping: read this carefully
 

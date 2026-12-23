@@ -377,11 +377,14 @@ The design assumes that one of their accounts may be taken over.
   repository. A flood leads to one `git ls-remote` a minute. Caddy reaches the helper
   through a socket only Caddy may open.
 - **What remains is content.** An author, or whoever has their account, can publish a wrong
-  or offensive quiz under the name of the institution. Practice markup allows
-  simple formatting and SVG shapes, strips link targets and restricts inline
-  styles to text alignment. Authors are still trusted to write the content. The history of
-  the repository says which account did; reverting the commit removes it, and
-  `PRACTICE_REPO_REF` freezes a good version.
+  or offensive quiz under the name of the institution. Practice markup
+  is an allowlist ([quiz-sanitizer.js](../../apps/server/src/quiz-sanitizer.js)):
+  formatting and SVG drawings in colour, but no link targets, no pictures from
+  elsewhere, and no style that could move something over the page. `url()` can only name
+  something in the page itself (`url(#id)`). Every `<` that does not start an allowed tag
+  is escaped, so that removing one tag cannot put another together. Authors are still
+  trusted to write the content. The history of the repository says which account did;
+  reverting the commit removes it, and `PRACTICE_REPO_REF` freezes a good version.
 
 ---
 

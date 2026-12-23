@@ -1,60 +1,9 @@
 import { PROTOCOL_VERSION } from "@lecturedoc2/quizzy/protocol";
 import { groupAnswers } from "@quizzy/core/short-answer.js";
 import { el, copyText, download, send, socketUrl } from "./dom.js";
-import { ariaReference, fillQuizMarkup, pageElement } from "./quiz-markup.js";
-
-/** A button that is not a form's submit button. */
-function button(className, label) {
-  const node = el("button", className, label);
-  node.type = "button";
-  return node;
-}
-
-/**
- * Ask before doing something that cannot be undone, in a modal dialog.
- *
- * A native <dialog>: it traps the focus, dims the page, and closes on Escape
- * without any of that being written here. The focus starts on the button that
- * changes nothing, so that a stray Enter does not end a quiz. No <form
- * method="dialog">: the page's CSP says `form-action 'none'`.
- *
- * @param {{title: string, text: string, confirmLabel: string, cancelLabel: string}} options
- * @returns {Promise<boolean>} whether the presenter confirmed.
- */
-function confirmDialog({ title, text, confirmLabel, cancelLabel }) {
-  return new Promise((resolve) => {
-    const dialog = el("dialog", "confirm-dialog");
-    const heading = el("h3", "confirm-dialog__title", title);
-    heading.id = "confirm-dialog-title";
-    ariaReference(dialog, "aria-labelledby", [heading]);
-    const actions = el("div", "confirm-dialog__actions");
-    const cancel = button("btn btn--secondary", cancelLabel);
-    cancel.id = "confirm-dialog-cancel";
-    const confirm = button("btn btn--danger", confirmLabel);
-    confirm.id = "confirm-dialog-confirm";
-    actions.append(cancel, confirm);
-    dialog.append(heading, el("p", "confirm-dialog__text", text), actions);
-
-    // Settled by the click itself rather than by the `close` event, which the
-    // browser only delivers later: the page is back as it was by the time the
-    // click handler returns. What is left for `close` is Escape, a "no".
-    let settled = false;
-    const settle = (confirmed) => {
-      if (settled) return;
-      settled = true;
-      if (dialog.open) dialog.close();
-      dialog.remove();
-      resolve(confirmed);
-    };
-    cancel.addEventListener("click", () => settle(false));
-    confirm.addEventListener("click", () => settle(true));
-    dialog.addEventListener("close", () => settle(false));
-
-    document.body.append(dialog);
-    dialog.showModal();
-    cancel.focus();
-  });
-}
+import { button, confirmDialog } from "./confirm-dialog.js";
+import { ExamControl } from "./exam-control.js";
+import { fillQuizMarkup, pageElement } from "./quiz-markup.js";
 
 /** How long joins and leaves are collected before the list is asked for again. */
 const PARTICIPANTS_REFRESH_MS = 300;
@@ -85,6 +34,13 @@ class QuizControl {
     // When the room closes at the latest, by this page's clock.
     this.roomDeadline = null;
     this.roomCountdown = null;
+    // Only in a student-driven exam; see exam-control.js.
+    this.exam = null;
+  }
+
+  /** A student-driven exam: no question of the whole room, and no scores until the end. */
+  get isExam() {
+    return this.roomState.exam !== undefined;
   }
 
   /** The quiz's options, as the server applies them. */
@@ -92,9 +48,12 @@ class QuizControl {
     return this.roomState.options;
   }
 
-  /** A quiz that records name and every answer of every participant. */
+  /**
+   * A quiz that records name and every answer of every participant. An exam does
+   * too, but has a list of its own.
+   */
   get graded() {
-    return this.options.recordResults === "all";
+    return this.options.recordResults === "all" && !this.isExam;
   }
 
   /**
@@ -174,6 +133,7 @@ class QuizControl {
       clearInterval(this.countdown);
       clearInterval(this.roomCountdown);
       clearTimeout(this.participantsRefresh);
+      this.exam?.stop();
       pageElement("content").replaceChildren(
         el("div", "error", "Connection lost. Please refresh to reconnect."),
       );
@@ -190,8 +150,9 @@ class QuizControl {
         this.updateAnswerCount(msg.answerCount, msg.participantCount);
         this.setRoomDeadline(msg.closesInMs);
         // Which of the people on the board are away right now; the board
-        // itself does not say, because participants receive it too.
-        send(this.ws, { type: "get_participants" });
+        // itself does not say, because participants receive it too. An exam
+        // has a list that says so, and is about to be sent it.
+        if (!this.isExam) send(this.ws, { type: "get_participants" });
         // Reopening the control view after the quiz finished should still
         // offer the export.
         if (msg.state === "ended") {
@@ -221,6 +182,14 @@ class QuizControl {
         this.refreshParticipants(); // the scores have changed
         break;
 
+      case "exam_started":
+        this.setRoomDeadline(msg.closesInMs);
+        break;
+
+      case "exam_progress":
+        this.exam.update(msg);
+        break;
+
       case "answer_count":
         this.updateAnswerCount(msg.count, msg.totalParticipants);
         break;
@@ -230,7 +199,7 @@ class QuizControl {
         // `detached` marks a dropped connection that may come back; a
         // participant_left without it (a kick) is final, and a
         // participant_joined -- first join or rejoin -- means present.
-        if (msg.type === "participant_left" && msg.detached) {
+        if (msg.type === "participant_left" && msg.detached && !this.isExam) {
           this.reconnectingIds.add(msg.participantId);
         } else {
           this.reconnectingIds.delete(msg.participantId);
@@ -265,11 +234,13 @@ class QuizControl {
         this.renderLeaderboard(msg.leaderboard);
         this.renderExportPanel();
         this.renderParticipants(); // nobody can be removed any more
+        this.renderShortAnswers();
         break;
 
       case "results_export":
         this.statistics = msg.statistics;
         this.renderExportPanel();
+        this.renderShortAnswers();
         break;
 
       case "error":
@@ -294,7 +265,9 @@ class QuizControl {
         </div>
         <ul class="callout callout--edge-primary quiz-options" id="quiz-options" hidden></ul>
 
-        <div class="control__panel">
+        <div id="exam-panel" hidden></div>
+
+        <div class="control__panel" id="quiz-panel">
           <div class="panel status-panel">
             <div class="status-item">
               <span class="status-label">State:</span>
@@ -341,12 +314,12 @@ class QuizControl {
         </div>
 
         <div class="panel results-panel" id="results-panel" hidden>
-          <h3>Results</h3>
+          <h3 id="results-heading">Results</h3>
           <div id="results-content"></div>
         </div>
 
-        <div class="panel leaderboard-panel">
-          <h3>Leaderboard</h3>
+        <div class="panel leaderboard-panel" id="leaderboard-panel">
+          <h3 id="leaderboard-heading">Leaderboard</h3>
           <div id="leaderboard-content"></div>
         </div>
 
@@ -365,6 +338,17 @@ class QuizControl {
     pageElement("quiz-title").textContent = this.roomState.quizTitle || "Quiz";
     pageElement("room-label").textContent = `Room: ${this.roomState.roomId}`;
     this.updateParticipantCount();
+    if (this.isExam) {
+      pageElement("quiz-panel").hidden = true;
+      const panel = pageElement("exam-panel");
+      panel.hidden = false;
+      pageElement("leaderboard-heading").textContent = "Scores";
+      this.exam = new ExamControl(panel, (message) => {
+        // Whatever went wrong before, this is something else.
+        pageElement("control-error").hidden = true;
+        send(this.ws, message);
+      });
+    }
 
     this.updateControlUI();
     this.renderOptions();
@@ -414,6 +398,17 @@ class QuizControl {
     const list = pageElement("quiz-options");
     const { recordResults, leaderboard, showCorrectAnswers } = this.options;
     const lines = [];
+    if (this.isExam) {
+      list.replaceChildren(...[
+        "Student-driven exam: every student works alone, in an order of their own, within the time limit.",
+        "Every student's name and answers are recorded for the results file. Names are unique.",
+        showCorrectAnswers
+          ? "Once everybody has finished, students see their score, their answers and the correct answers."
+          : "Once everybody has finished, students see their score, but not the correct answers.",
+      ].map((line) => el("li", "quiz-options__item", line)));
+      list.hidden = false;
+      return;
+    }
     if (recordResults === "all") {
       lines.push("Graded: every participant's name and answers are recorded for the results file. Names are unique.");
     } else if (recordResults === "named") {
@@ -498,6 +493,8 @@ class QuizControl {
     // Whatever went wrong before, the quiz has moved on.
     pageElement("control-error").hidden = true;
 
+    // The scores of an exam exist once it is over.
+    pageElement("leaderboard-panel").hidden = this.isExam && state !== "ended";
     pageElement("lobby-actions").hidden = state !== "lobby";
     pageElement("question-actions").hidden = state !== "question";
     pageElement("results-actions").hidden = state !== "results";
@@ -513,7 +510,10 @@ class QuizControl {
       pageElement("results-content").replaceChildren();
     } else if (state !== "results") {
       // In the results only: quiz markup may use the class too.
-      for (const toggle of pageElement("results-content").querySelectorAll(".answer-group__toggle")) toggle.remove();
+      // Not in an exam, whose short answers are looked over at the end.
+      if (!this.isExam) {
+        for (const toggle of pageElement("results-content").querySelectorAll(".answer-group__toggle")) toggle.remove();
+      }
     }
 
     // There is no next question after the last.
@@ -791,6 +791,11 @@ class QuizControl {
       })),
       { match: msg.match, ignoreSpacesAround: msg.ignoreSpacesAround },
     );
+    return this.answerGroupList(msg.questionIndex, groups);
+  }
+
+  /** Groups of short answers as a list, with a way to accept a wrong one. */
+  answerGroupList(questionIndex, groups) {
     const list = el("ol", "answer-groups");
     for (const group of groups) {
       const item = el("li", group.isCorrect ? "answer-group answer-group--correct" : "answer-group");
@@ -798,9 +803,9 @@ class QuizControl {
       item.append(el("span", "answer-group__text", group.text));
       if (group.acceptedByPresenter) {
         item.append(el("span", "answer-group__note", "accepted by you"));
-        item.append(this.acceptButton(msg.questionIndex, group.text, false));
+        item.append(this.acceptButton(questionIndex, group.text, false));
       } else if (!group.isCorrect) {
-        item.append(this.acceptButton(msg.questionIndex, group.text, true));
+        item.append(this.acceptButton(questionIndex, group.text, true));
       }
       list.append(item);
     }
@@ -824,6 +829,34 @@ class QuizControl {
       send(this.ws, { type: "accept_answer", questionIndex, answer, accepted });
     });
     return toggle;
+  }
+
+  /**
+   * After an exam, the answers to every short-answer question, as in the results
+   * of a live question: here, too, a wrong one can be accepted after all. The
+   * server then scores everybody again and sends the results anew -- to the
+   * students as well.
+   */
+  renderShortAnswers() {
+    if (!this.isExam) return;
+    const questions = this.statistics.questions.filter((q) => q.type === "short-answer" && q.answers.length > 0);
+    const blocks = questions.map((q) => {
+      const block = el("div", "short-answers");
+      const heading = el("h4", "short-answers__heading", `Question ${q.questionIndex + 1}`);
+      block.append(
+        heading,
+        el("p", "short-answers__question", QuizControl.toPlainText(q.text)),
+        el("p", "short-answers__accepted", `Accepted: ${q.acceptedAnswers.join(" · ")}`),
+        this.answerGroupList(q.questionIndex, q.answers),
+      );
+      return block;
+    });
+    const hint = el("p", "participants-hint",
+      "Look over the answers that count as wrong. If you accept one, everybody who gave it gets the points, " +
+      "and the results file and the students' results are updated.");
+    pageElement("results-content").replaceChildren(hint, ...blocks);
+    pageElement("results-heading").textContent = "Short answers";
+    pageElement("results-panel").hidden = blocks.length === 0;
   }
 
   renderLeaderboard(leaderboard = this.roomState.leaderboard) {
@@ -869,7 +902,7 @@ class QuizControl {
     const { questions, totalQuestions, namedResults, individualResults, droppedIndividualResults: dropped } =
       this.statistics;
     hint.textContent =
-      `${questions.length} of ${totalQuestions} question(s) played. ` +
+      (this.isExam ? "The exam is over. " : `${questions.length} of ${totalQuestions} question(s) played. `) +
       "The summary shows how each question was answered, so you can see which " +
       "topics need revisiting. " +
       (individualResults !== null
@@ -1013,7 +1046,13 @@ class QuizControl {
     const [date, time] = QuizControl.localDateAndTime(stats.playedAt);
     rows.push(QuizControl.csvRow(["Date", date]));
     rows.push(QuizControl.csvRow(["Time", time]));
-    rows.push(QuizControl.csvRow(["Questions played", `${stats.questions.length} of ${stats.totalQuestions}`]));
+    if (stats.mode === "exam") {
+      rows.push(QuizControl.csvRow(["Mode", "Student-driven exam"]));
+      rows.push(QuizControl.csvRow(["Minutes", stats.examMinutes]));
+      rows.push(QuizControl.csvRow(["Questions", stats.totalQuestions]));
+    } else {
+      rows.push(QuizControl.csvRow(["Questions played", `${stats.questions.length} of ${stats.totalQuestions}`]));
+    }
     rows.push("");
 
     rows.push(

@@ -109,6 +109,17 @@ describe('Practice catalog', () => {
     assert.ok(errors.every((e) => e.split('\n')[0].endsWith('skipped.')), errors.join('\n'));
   });
 
+  it('skips a student-driven exam: practising it would give its answers away', async () => {
+    write('exam.json', {
+      title: 'Exam', mode: 'exam', examMinutes: 30,
+      questions: [{ type: 'multiple-choice', text: 'Pick one', options: ['A', 'B'], correctIndices: [0], randomOrder: true }]
+    });
+    const { catalog, errors } = await load({ quizzes: [{ id: 'exam', file: 'exam.json' }, { id: 'quiz', file: 'quiz.json' }] });
+    assert.deepStrictEqual(catalog.publicList().map((quiz) => quiz.id), ['quiz']);
+    assert.strictEqual(errors.length, 1);
+    assert.match(errors[0], /exam.*only live quizzes can be practised/);
+  });
+
   it('skips an entry whose description is not a string or too long', async () => {
     const { catalog, errors } = await load({
       quizzes: [

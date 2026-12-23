@@ -29,7 +29,7 @@ const QUIZZES = {
 };
 
 /** Every id of the join page, in a quiz's markup; see colliding-ids.js. */
-const IDS = pageIds('join.html', 'js/quiz-client.js');
+const IDS = pageIds('join.html', 'js/quiz-client.js', 'js/answer-fields.js');
 QUIZZES.ids = {
   title: 'Colliding IDs',
   questions: [

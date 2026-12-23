@@ -465,10 +465,11 @@ describe('Exam over the wire', () => {
     const ws = new WebSocket(`${originFor('ws', host, port)}/ws`);
     sockets.push(ws);
     ws.inbox = [];
+    ws.answers = new Set(); // what was sent over this connection as an answer
     ws.waiters = new Set();
     ws.on('message', (data) => {
       const message = JSON.parse(data);
-      onMessage(message, String(data));
+      onMessage(message, String(data), ws);
       ws.inbox.push(message);
       for (const waiter of [...ws.waiters]) waiter();
     });
@@ -500,7 +501,10 @@ describe('Exam over the wire', () => {
     ? Promise.resolve(ws.closeCode)
     : new Promise((resolve) => ws.once('close', resolve));
 
-  const send = (ws, message) => ws.send(JSON.stringify({ protocolVersion: PROTOCOL_VERSION, ...message }));
+  const send = (ws, message) => {
+    if ('answer' in message) ws.answers.add(JSON.stringify(message.answer));
+    ws.send(JSON.stringify({ protocolVersion: PROTOCOL_VERSION, ...message }));
+  };
 
   /** Everything sent before has been handled once this comes back. */
   async function settled(ws) {
@@ -511,12 +515,16 @@ describe('Exam over the wire', () => {
   /**
    * A student's connection. Every message is checked: as long as anybody's exam
    * is running, nothing that says anything about a correct answer may be in it.
+   * Students get their own answer back, which may well be right: that is no leak
+   * if they sent it themselves, and one if it is anybody else's.
    */
-  const student = (room) => connect((message, raw) => {
+  const student = (room) => connect((message, raw, ws) => {
     if (message.type === 'error' && message.code === 'session_unavailable') return;
     const over = room() ? room().exam.isOver() : false;
     if (over) return;
-    const found = SECRETS.filter((secret) => raw.replace('"showCorrectAnswers"', '').includes(secret));
+    const { yourAnswer, ...rest } = message;
+    const text = ws.answers.has(JSON.stringify(yourAnswer)) ? JSON.stringify(rest) : raw;
+    const found = SECRETS.filter((secret) => text.replace('"showCorrectAnswers"', '').includes(secret));
     if (found.length > 0 || 'questionIndex' in message) leaks.push({ found, message });
   });
 

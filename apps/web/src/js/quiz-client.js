@@ -1,10 +1,11 @@
 import { PROTOCOL_VERSION, PROTOCOL_MISMATCH } from '@lecturedoc2/quizzy/protocol';
 import { createI18n, detectLocale, escapeHtml, translatePage } from './i18n.js';
 import { send, socketUrl } from './dom.js';
-import { measuredLength } from '@quizzy/core/short-answer.js';
 import { checkName } from '@quizzy/core/name-rules.js';
-import { attachSortable } from './sortable-list.js';
-import { ariaReference, pageElement, pageQuery, quizMarkupSlots } from './quiz-markup.js';
+import { answerFields } from './answer-fields.js';
+import { dismissDialog } from './confirm-dialog.js';
+import { ExamPage } from './exam-page.js';
+import { pageElement, quizMarkupSlots } from './quiz-markup.js';
 
 /** This page's language: ?lang= if given, else the browser's; see i18n.js. */
 const i18n = createI18n(detectLocale(window.location.search, navigator.languages));
@@ -39,45 +40,13 @@ const RECONNECT_MAX_MS = 30_000;
 const STORAGE_PREFIX = 'quizzy:resume:';
 
 /** States after which the page never reconnects. */
-const FINAL_STATES = new Set(['ended', 'kicked', 'superseded', 'fatal']);
+const FINAL_STATES = new Set(['ended', 'left', 'kicked', 'superseded', 'fatal']);
+
+/** Asking to be let into a running exam failed, but the form may be tried again. */
+const ADMISSION_RETRY_CODES = new Set(['name_taken', 'exam_admissions_full']);
 
 /** Where a practice game sends the student to pick another quiz. */
 const PRACTICE_LIST_URL = 'practice.html';
-
-/**
- * How an estimate may be typed: digits with at most one decimal mark, a
- * point or a comma whatever the page's language, as students write either.
- * A space may only separate groups of three digits before the mark
- * ("1 234,5"); anywhere else it would join two numbers ("19 5" is not 195).
- * A minus may be the typographic one, and 1e30 is allowed.
- */
-const ESTIMATE = /^([+\-\u2212]?)(\d{1,3}(?:[ \u00A0\u202F]\d{3})+|\d+)?(?:[.,](\d*))?(e[+-]?\d+)?$/i;
-
-/**
- * An estimate as typed (see ESTIMATE), or null for anything else, "1.000,5"
- * included: a mark taken for the other would be off a thousandfold. Beyond
- * the largest number there is, plus or minus Infinity, which is never sent.
- */
-function parseEstimate(text) {
-  const match = ESTIMATE.exec(text.trim());
-  if (!match) return null;
-  const [, sign, whole = '', fraction = '', exponent = ''] = match;
-  if (whole === '' && fraction === '') return null; // no digit, or only "e3"
-  const size = Number(`${whole.replace(/\D/g, '') || '0'}.${fraction || '0'}${exponent}`);
-  return sign === '' || sign === '+' ? size : -size;
-}
-
-/**
- * "Expected length: 9–18 characters", from the range the server derived from
- * the accepted answers; empty when there is none.
- */
-function expectedLengthText(answerLength) {
-  if (!answerLength) return '';
-  const { min, max } = answerLength;
-  return min === max
-    ? t('question.expectedLengthExact', { count: min })
-    : t('question.expectedLength', { min, max });
-}
 
 /**
  * Whether two answers are the same: an answer on screen and one already sent.
@@ -112,7 +81,9 @@ class QuizClient {
     this.roomId = null;
     this.participantId = null;
     this.quizTitle = null;
-    this.state = 'join'; // join, joined, question, results, ended, kicked, superseded, fatal
+    // join, joined, question, results, ended, kicked, superseded, fatal; in an
+    // exam: join, applicant, joined, exam, exam-waiting, ended, left, ...
+    this.state = 'join';
     // The credential that lets this participant come back after a drop. Held
     // in memory for the life of the page, which already survives the common
     // case -- the socket dies, the page does not -- and mirrored to
@@ -146,6 +117,18 @@ class QuizClient {
     this.recordsAllResults = false;
     // Where every view of the page is rendered.
     this.content = pageElement('content');
+    // A student-driven exam: its screens, and whether this is one. The name is
+    // kept while the lecturer has yet to let the student in, to ask again after
+    // a dropped connection.
+    this.isExam = false;
+    this.applicantName = null;
+    this.exam = new ExamPage({
+      content: this.content,
+      i18n,
+      send: (message) => send(this.ws, message),
+      showNotice: (message) => this.showNotice(message),
+      renderFeedback: (feedback, markup) => this.renderFeedback(feedback, markup)
+    });
   }
 
   init() {
@@ -238,6 +221,8 @@ class QuizClient {
           protocolVersion: PROTOCOL_VERSION,
           quizId: this.practiceQuizId
         });
+      } else if (this.state === 'applicant') {
+        this.join(this.applicantName);
       } else {
         this.requestRoomStatus(ws);
       }
@@ -273,6 +258,7 @@ class QuizClient {
       // The identity has moved to the other connection. Forgetting it here
       // means reloading this tab offers a fresh join instead of taking the
       // identity back.
+      this.exam.stop();
       this.clearResumeToken();
       this.updateConsent(false, null);
       this.setReconnecting(false);
@@ -280,7 +266,7 @@ class QuizClient {
       return;
     }
 
-    if (!this.resumeToken) {
+    if (!this.resumeToken && this.state !== 'applicant') {
       this.setReconnecting(false);
       this.showError(t('connection.lost'));
       return;
@@ -305,9 +291,18 @@ class QuizClient {
    */
   setReconnecting(on) {
     this.reconnecting = on;
-    pageElement('connection-banner').hidden = !on;
-    this.content.classList.toggle('content--stale', on);
-    this.content.inert = on;
+    const banner = pageElement('connection-banner');
+    banner.hidden = !on;
+    // In an exam the clock keeps running, so the student keeps working: the
+    // question on screen is theirs alone, and is saved once the connection is
+    // back. See ExamPage.question().
+    const working = this.state === 'exam' && this.exam.working;
+    banner.textContent = t(working ? 'exam.connectionBanner' : 'connection.banner');
+    this.content.classList.toggle('content--stale', on && !working);
+    if (!working) {
+      this.content.inert = on;
+      if (on) dismissDialog();
+    }
     // A consent change cannot be sent while the socket is down.
     this.renderConsentStatus();
   }
@@ -341,12 +336,20 @@ class QuizClient {
   renderConsentStatus() {
     const box = pageElement('consent-status');
     box.classList.toggle('callout--edge-danger', this.recordsAllResults);
+    // While somebody works on their exam, the question gets the room.
+    if (this.state === 'exam') {
+      box.hidden = true;
+      return;
+    }
     if (this.recordsAllResults) {
       // Nothing to choose, so no button: the line only keeps saying what the
       // join form said.
       const text = document.createElement('span');
       text.className = 'consent-status__text';
-      text.textContent = t(this.state === 'ended' ? 'graded.wasRecorded' : 'graded.isRecorded');
+      const over = this.state === 'ended';
+      text.textContent = this.isExam
+        ? t(over ? 'exam.wasRecorded' : 'exam.isRecorded')
+        : t(over ? 'graded.wasRecorded' : 'graded.isRecorded');
       box.replaceChildren(text);
       box.classList.remove('consent-status--given');
       box.hidden = false;
@@ -450,11 +453,15 @@ class QuizClient {
     // A graded quiz records name and answers without asking. There is nothing
     // to tick; what there is to do is say so before anybody joins.
     const graded = status.recordResults === 'all';
+    // A student-driven exam says so, and how long it takes. Once it is running,
+    // the lecturer has to let people in.
+    const { exam } = status;
+    this.isExam = exam !== undefined;
 
     this.content.innerHTML = `
       <div id="room-state" class="room-state"></div>
       <form id="join-form">
-        ${graded ? `<p class="callout callout--edge-danger graded-notice" id="graded-notice" role="note">${html('graded.joinNotice')}</p>` : ''}
+        ${graded ? `<p class="callout callout--edge-danger graded-notice" id="graded-notice" role="note">${html(exam ? 'exam.joinNotice' : 'graded.joinNotice')}</p>` : ''}
         <input type="text" id="name" class="input" placeholder="${html(graded ? 'join.namePlaceholderGraded' : 'join.namePlaceholder')}"
           autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" required>
         ${offerConsent ? `
@@ -466,7 +473,7 @@ class QuizClient {
         <div id="name-error" class="error" hidden></div>
       </form>
       <p class="join-privacy" id="join-privacy">
-        ${html('privacy.join')}${offerConsent ? ` ${html('privacy.joinConsent')}` : ''}${graded ? ` ${html('privacy.joinGraded')}` : ''}
+        ${html(exam ? 'privacy.joinExam' : 'privacy.join')}${offerConsent ? ` ${html('privacy.joinConsent')}` : ''}${graded ? ` ${html('privacy.joinGraded')}` : ''}
       </p>
     `;
 
@@ -480,13 +487,19 @@ class QuizClient {
       stateEl.append(title);
     }
 
-    this.setHeading(t(inProgress ? 'join.headingInProgress' : 'join.heading'));
+    this.setHeading(exam
+      ? t(inProgress ? 'exam.headingRunning' : 'exam.heading')
+      : t(inProgress ? 'join.headingInProgress' : 'join.heading'));
 
     const detail = document.createElement('div');
     detail.className = inProgress
       ? 'room-state__detail room-state__detail--live callout callout--info'
       : 'room-state__detail';
-    if (inProgress) {
+    if (exam) {
+      detail.textContent = inProgress
+        ? t('exam.joinRunning')
+        : t('exam.joinLobby', { count: exam.minutes });
+    } else if (inProgress) {
       const progress = {
         current: Math.min(status.currentQuestionIndex + 1, status.totalQuestions),
         total: status.totalQuestions,
@@ -498,7 +511,9 @@ class QuizClient {
     }
     stateEl.append(detail);
 
-    pageElement('join-btn').textContent = t(inProgress ? 'join.buttonInProgress' : 'join.button');
+    pageElement('join-btn').textContent = exam
+      ? t(inProgress ? 'exam.buttonRunning' : 'exam.button')
+      : t(inProgress ? 'join.buttonInProgress' : 'join.button');
 
     // An error is about the name as it was sent: once it is being changed,
     // the error no longer holds.
@@ -523,6 +538,7 @@ class QuizClient {
 
       errorEl.hidden = true;
       const consentBox = pageElement('consent');
+      this.applicantName = validation.name;
       this.join(validation.name, !!(consentBox && consentBox.checked));
     });
   }
@@ -603,7 +619,15 @@ class QuizClient {
         // "Join Quiz" -- from here on it names the quiz being played.
         this.setHeading(this.quizTitle || t('quiz.fallbackTitle'));
         this.showNotice(null);
+        this.enterExam(msg);
         this.updateConsent(msg.recordsNamedResults, msg.consent, msg.recordResults);
+        if (this.isExam) {
+          this.setReconnecting(false);
+          this.reconnectAttempt = 0;
+          // Let into a running exam, the student gets the first question next.
+          this.exam.renderLobby();
+          break;
+        }
         // A practice game starts at once; its first question follows.
         this.renderWaiting(t(this.practice ? 'status.starting' : 'status.waitingForStart'));
         break;
@@ -621,6 +645,7 @@ class QuizClient {
           previousOpen: this.state === 'question',
           answered: new Set(msg.answeredQuestions)
         };
+        this.enterExam(msg);
         // Back from the server, so a reload shows the choice again. On an
         // ended quiz the game_ended that follows turns it final.
         this.updateConsent(msg.recordsNamedResults, msg.consent, msg.recordResults);
@@ -628,7 +653,8 @@ class QuizClient {
           this.rejoinContext = null;
           this.state = 'joined';
           this.questionIndex = -1;
-          this.renderWaiting(t('status.waitingForStart'));
+          if (this.isExam) this.exam.renderLobby();
+          else this.renderWaiting(t('status.waitingForStart'));
         }
         // Otherwise the server follows up with the question, results or final
         // board, and those handlers take it from here.
@@ -640,6 +666,7 @@ class QuizClient {
         // work, and offer a fresh join on the same socket.
         clearTimeout(this.reconnectTimer);
         this.reconnectAttempt = 0;
+        this.exam.stop();
         this.clearResumeToken();
         this.participantId = null;
         this.questionIndex = null;
@@ -727,7 +754,60 @@ class QuizClient {
         }
         break;
 
+      /* ---------------------------------------------- student-driven exam */
+
+      case 'admission_pending':
+        this.state = 'applicant';
+        this.isExam = true;
+        this.reconnectAttempt = 0;
+        this.setReconnecting(false);
+        this.showNotice(null);
+        this.setHeading(msg.quizTitle);
+        this.exam.renderApplicant();
+        break;
+
+      case 'admission_refused':
+        this.state = 'fatal';
+        this.showError(t('exam.admissionRefused'));
+        break;
+
+      case 'exam_question':
+        this.state = 'exam';
+        this.renderConsentStatus();
+        this.exam.question(msg);
+        break;
+
+      case 'exam_saved':
+        this.exam.view?.confirm(msg.revision);
+        break;
+
+      case 'exam_time':
+        this.exam.timeChanged(msg);
+        break;
+
+      case 'exam_waiting':
+        this.state = 'exam-waiting';
+        this.renderConsentStatus();
+        this.exam.renderWaiting(msg.endedBy);
+        break;
+
+      case 'exam_left':
+        // For good, so the way back goes too.
+        this.state = 'left';
+        this.clearResumeToken();
+        this.renderConsentStatus();
+        this.exam.renderFinal(t('exam.left'));
+        break;
+
       case 'game_ended':
+        if (msg.exam) {
+          // The token stays until the student leaves: a reload of the page
+          // shows the results again, as long as the server has them.
+          this.state = 'ended';
+          this.renderConsentStatus();
+          this.exam.renderResults(msg);
+          break;
+        }
         this.state = 'ended';
         this.rejoinContext = null;
         // Nothing left to come back to.
@@ -762,10 +842,11 @@ class QuizClient {
 
       case 'kicked':
         this.state = 'kicked';
+        this.exam.stop();
         this.clearResumeToken();
         this.updateConsent(false, null);
         this.setReconnecting(false);
-        this.showError(t('join.kicked'));
+        this.showError(t(this.isExam ? 'exam.kicked' : 'join.kicked'));
         break;
 
       case 'room_status':
@@ -786,6 +867,16 @@ class QuizClient {
         // already replaced the question, and show which answer counted; an
         // error screen in their place would only hide that.
         if (msg.code === 'no_open_question' && this.state !== 'question') {
+          break;
+        }
+        if (this.state === 'applicant') {
+          this.admissionFailed(msg);
+          break;
+        }
+        // Whatever it is, the question and the answer on it stay.
+        if (this.state === 'exam') {
+          this.exam.view.refused();
+          this.showNotice(this.serverMessage(msg));
           break;
         }
         // A refused consent change (the quiz has just ended, say) belongs in
@@ -825,6 +916,29 @@ class QuizClient {
     }
   }
 
+  /** What `joined` and `rejoined` say about an exam, if this is one. */
+  enterExam({ exam }) {
+    this.isExam = exam !== undefined;
+    if (exam) this.exam.info = exam;
+  }
+
+  /**
+   * There is no more waiting to be let into the exam. If that is about the name
+   * or the number of people waiting, the form is there for another try;
+   * otherwise the server closes the connection next.
+   */
+  admissionFailed(msg) {
+    this.setReconnecting(false);
+    if (ADMISSION_RETRY_CODES.has(msg.code)) {
+      this.state = 'join';
+      this.showNotice(this.serverMessage(msg));
+      this.requestRoomStatus(this.ws);
+      return;
+    }
+    this.state = 'fatal';
+    this.showError(this.serverMessage(msg));
+  }
+
   /**
    * A server error in this page's language: by its `code` where the resource
    * files know it, else the server's own English text.
@@ -857,70 +971,11 @@ class QuizClient {
     // Directly above the button, once there is an answer that may be changed.
     const resubmitNote = `<p class="callout callout--resubmit resubmit-note" id="resubmit-note" role="status" hidden>${html('question.resubmitNote')}</p>`;
     // A typed answer sits in a form, so that Enter sends it too.
-    const answerForm = (fields) => `
-        <form id="answer-form">
-          ${fields}
-          ${resubmitNote}
-          <button type="submit" class="btn btn--primary btn--full" id="submit-btn">${submitLabel}</button>
-        </form>
-      `;
-
-    let inputHtml = '';
-    if (question.type === 'multiple-choice') {
-      inputHtml = `
-        <div class="options" id="options">
-          ${question.options.map((opt, i) => `
-            <div class="option" data-index="${i}" ${markup.slot(opt)}></div>
-          `).join('')}
-        </div>
-        ${resubmitNote}
-        <button class="btn btn--primary btn--full question__submit" id="submit-btn">${submitLabel}</button>
-      `;
-    } else if (question.type === 'estimation') {
-      // Text with a number pad rather than type="number": that field drops a
-      // decimal comma the browser's language does not use, so "19,5" was
-      // sent as 195. See parseEstimate(). The iPhone's number pad has no
-      // minus key: the button in front of the field changes the sign. It is
-      // there for every estimate, so it says nothing about the answer.
-      inputHtml = answerForm(`
-          <div class="estimate">
-            <button type="button" class="btn btn--secondary estimate__sign" id="answer-sign"
-              aria-label="${html('question.estimateSign')}" aria-controls="answer">±</button>
-            <input type="text" id="answer" class="input" placeholder="${html('question.estimatePlaceholder')}"
-              inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" required>
-          </div>
-          <p class="answer-length" id="answer-reading" aria-live="polite"></p>`);
-    } else if (question.type === 'short-answer') {
-      // A term, typed as the lecture spells it: autocorrect would "fix" it.
-      // No maxlength attribute -- that counts the raw input, spaces included;
-      // the limit is checked as the server measures it, below.
-      inputHtml = answerForm(`
-          <input type="text" id="answer" class="input" placeholder="${html('question.termPlaceholder')}"
-            autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required>
-          <p class="answer-length" id="answer-length" aria-live="polite"></p>`);
-    } else if (question.type === 'ordering') {
-      // The items arrive shuffled; data-index is their place in that list,
-      // which is what the server expects back. See sortable-list.js.
-      inputHtml = `
-        <p class="ordering-hint" id="ordering-hint">${html('question.orderHint')}</p>
-        <ol class="ordering" id="ordering" role="list">
-          ${question.options.map((opt, i) => `
-            <li class="ordering__item" data-index="${i}">
-              <span class="ordering__handle" aria-hidden="true"></span>
-              <span class="ordering__number" aria-hidden="true"></span>
-              <div class="ordering__content" ${markup.slot(opt)}></div>
-              <span class="ordering__moves">
-                <button type="button" class="ordering__move ordering__move--up" data-move="-1" aria-label="${html('question.moveUp')}"></button>
-                <button type="button" class="ordering__move ordering__move--down" data-move="1" aria-label="${html('question.moveDown')}"></button>
-              </span>
-            </li>
-          `).join('')}
-        </ol>
-        <p class="ordering__status visually-hidden" id="ordering-status" aria-live="polite"></p>
-        ${resubmitNote}
-        <button class="btn btn--primary btn--full question__submit" id="submit-btn">${submitLabel}</button>
-      `;
-    }
+    const fields = answerFields(question, markup, i18n);
+    const button = `<button type="submit" class="btn btn--primary btn--full ${fields.typed ? '' : 'question__submit'}" id="submit-btn">${submitLabel}</button>`;
+    const inputHtml = fields.typed
+      ? `<form id="answer-form">${fields.html}${resubmitNote}${button}</form>`
+      : `${fields.html}${resubmitNote}${button}`;
 
     markup.render(this.content, `
       <div class="question">
@@ -954,13 +1009,6 @@ class QuizClient {
         }, 1000);
       }
     }
-
-    // Provided by the question type below: the answer as it stands on screen
-    // (null while there is none that could be sent), putting an earlier answer
-    // back on screen, and whether something else keeps Submit disabled.
-    let readAnswer = () => null;
-    let setAnswer = () => {};
-    let blocked = () => false;
 
     // null until this question is answered; then the last answer sent, and
     // whether the server has confirmed it. See submitAnswer().
@@ -1002,6 +1050,9 @@ class QuizClient {
       submitBtn.disabled = !changed || answer === null || blocked();
     };
 
+    // What the student has on screen; `refresh` runs whenever that changes.
+    const { readAnswer, setAnswer, blocked } = fields.bind(refresh);
+
     const submit = () => {
       const answer = readAnswer();
       if (answer === null || blocked()) return;
@@ -1009,127 +1060,6 @@ class QuizClient {
       if (submission !== null && (!submission.confirmed || sameAnswer(answer, submission.answer))) return;
       this.submitAnswer(answer);
     };
-
-    if (question.type === 'multiple-choice') {
-      const selected = new Set();
-      const optionEls = Array.from(pageElement('options').querySelectorAll(':scope > .option'));
-      optionEls.forEach(btn => {
-        btn.addEventListener('click', () => {
-          const idx = parseInt(btn.dataset.index);
-          if (selected.has(idx)) {
-            selected.delete(idx);
-            btn.classList.remove('option--selected');
-          } else {
-            selected.add(idx);
-            btn.classList.add('option--selected');
-          }
-          refresh();
-        });
-      });
-      // An empty selection is an answer too ("I don't know"), as before.
-      readAnswer = () => Array.from(selected).sort((a, b) => a - b);
-      setAnswer = (answer) => {
-        selected.clear();
-        for (const btn of optionEls) {
-          const idx = parseInt(btn.dataset.index);
-          const on = answer.includes(idx);
-          if (on) selected.add(idx);
-          btn.classList.toggle('option--selected', on);
-        }
-      };
-    } else if (question.type === 'estimation') {
-      const input = pageElement('answer');
-      const reading = pageElement('answer-reading');
-      ariaReference(input, 'aria-describedby', [reading]);
-      // Every digit as typed, with the decimal mark of the page's language;
-      // as a power of ten where formatNumber() writes one.
-      const digits = new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 20, useGrouping: 'min2' });
-      const shown = (value) => {
-        const size = Math.abs(value);
-        return size >= 1e15 || (size > 0 && size < 1e-6) ? i18n.formatNumber(value) : digits.format(value);
-      };
-      // Says how a number with a point, comma or space counts -- "1,000" is
-      // 1, not a thousand -- or that what was typed is no number.
-      const readable = () => {
-        const value = parseEstimate(input.value);
-        const problem = input.value.trim() === '' ? null
-          : value === null ? 'question.estimateInvalid'
-            : !Number.isFinite(value) ? 'question.estimateTooLarge' : null;
-        reading.textContent = problem ? t(problem)
-          : /[.,\s]/.test(input.value.trim()) ? t('question.estimateReadAs', { value: shown(value) }) : '';
-        reading.classList.toggle('answer-length--exceeded', problem !== null);
-        return problem === null;
-      };
-      blocked = () => !readable();
-      readAnswer = () => {
-        const value = parseEstimate(input.value);
-        return Number.isFinite(value) ? value : null;
-      };
-      setAnswer = (answer) => {
-        input.value = String(answer);
-        readable();
-      };
-      input.addEventListener('input', () => {
-        readable();
-        refresh();
-      });
-      const sign = pageElement('answer-sign');
-      // The field keeps the focus, so the number pad stays open.
-      sign.addEventListener('mousedown', (event) => event.preventDefault());
-      sign.addEventListener('click', () => {
-        const typed = input.value.trim();
-        input.value = /^[-\u2212]/.test(typed) ? typed.slice(1) : `-${typed.replace(/^\+/, '')}`;
-        readable();
-        refresh();
-      });
-    } else if (question.type === 'ordering') {
-      const status = pageElement('ordering-status');
-      const list = pageElement('ordering');
-      ariaReference(list, 'aria-describedby', [pageElement('ordering-hint')]);
-      const sortable = attachSortable(list, {
-        onMove: (item, position, total) => {
-          const text = pageQuery(item, '.ordering__content').textContent.replace(/\s+/g, ' ').trim();
-          status.textContent = t('question.movedTo', {
-            item: text.length > 60 ? `${text.slice(0, 59)}…` : text,
-            position: position + 1,
-            total
-          });
-          refresh();
-        }
-      });
-      readAnswer = () => sortable.order();
-      setAnswer = (answer) => sortable.setOrder(answer);
-    } else if (question.type === 'short-answer') {
-      const input = pageElement('answer');
-      const hint = pageElement('answer-length');
-      ariaReference(input, 'aria-describedby', [hint]);
-      const expected = expectedLengthText(question.answerLength);
-
-      // measuredLength() is the server's own measure (see short-answer.js),
-      // so an answer this page lets through is never refused for its length.
-      const fits = () => {
-        const tooLong = measuredLength(input.value) > question.maxLength;
-        hint.textContent = tooLong ? t('question.answerTooLong') : expected;
-        hint.classList.toggle('answer-length--exceeded', tooLong);
-        return !tooLong;
-      };
-      fits();
-      blocked = () => !fits();
-      // Spacing collapsed as the server stores it, so that an answer given
-      // before a reload compares equal to the same text typed again.
-      readAnswer = () => {
-        const answer = input.value.replace(/\s+/g, ' ').trim();
-        return answer === '' ? null : answer;
-      };
-      setAnswer = (answer) => {
-        input.value = answer;
-        fits();
-      };
-      input.addEventListener('input', () => {
-        fits();
-        refresh();
-      });
-    }
 
     // The button's own form, not a lookup by id: the question's markup above
     // it may carry any id, "answer-form" included.

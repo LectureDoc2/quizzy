@@ -366,6 +366,91 @@
     }
   }
 
+  /* --- Student-driven exams (see js/exam-page.js) ------------------------- */
+
+  /* Which question, and how much time: in sight of every question, on one
+     line. Equal-width digits, so the time does not twitch. */
+  .exam-bar {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--quiz-space-sm);
+    padding-bottom: var(--quiz-space-xs);
+    margin-bottom: var(--quiz-space-md);
+    border-bottom: 1px solid var(--quiz-border);
+    font-size: 0.9375rem;
+    color: var(--quiz-text-secondary);
+
+    /* Focused by the page when a new question comes up, not by the student. */
+    & [tabindex]:focus {
+      outline: none;
+    }
+  }
+
+  .exam-bar__time {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--quiz-text);
+  }
+
+  .exam-bar__time--urgent {
+    color: var(--quiz-danger-dark);
+  }
+
+  /* Whether the answer on screen has reached the server. */
+  .exam-saved {
+    margin: var(--quiz-space-md) 0 var(--quiz-space-xs);
+    font-size: 0.875rem;
+    text-align: center;
+    color: var(--quiz-text-secondary);
+  }
+
+  .exam-saved--done {
+    color: var(--quiz-success-dark);
+  }
+
+  .exam-hint {
+    margin: var(--quiz-space-xs) 0 var(--quiz-space-md);
+    font-size: 0.875rem;
+    text-align: center;
+    color: var(--quiz-text-secondary);
+  }
+
+  .exam-lead {
+    font-size: 1.125rem;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .exam-rules {
+    margin: 0 0 var(--quiz-space-lg);
+    padding-left: 1.25rem;
+
+    & li + li {
+      margin-top: var(--quiz-space-xs);
+    }
+  }
+
+  .exam-leave {
+    margin-top: var(--quiz-space-md);
+  }
+
+  .exam-score {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--quiz-primary);
+  }
+
+  .exam-review {
+    margin: var(--quiz-space-lg) 0 0;
+    padding: 0;
+    list-style: none;
+
+    & > li {
+      padding-top: var(--quiz-space-md);
+      border-top: 1px solid var(--quiz-border);
+    }
+  }
+
   /* A late arrival needs to notice that the quiz is already running. */
   .room-state__detail--live {
     color: var(--quiz-text);

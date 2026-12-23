@@ -1410,7 +1410,9 @@ class Room {
     // Free text, so it can say anything -- a name included. Grouped and
     // counted like everything else here, never attributed to anybody.
     const { groups, otherCount } = groupAnswers(submitted.values(), {
-      limit: SHORT_ANSWER_GROUPS_IN_EXPORT,
+      // After an exam the lecturer looks through all of them, to accept what
+      // should have counted; there are no more than students.
+      limit: this.exam ? Infinity : SHORT_ANSWER_GROUPS_IN_EXPORT,
       match: matchOf(question),
       ignoreSpacesAround: ignoreSpacesAroundOf(question)
     });

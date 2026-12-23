@@ -95,7 +95,10 @@ function auditLayout({ clearance, minTarget, minInputFont, width }) {
       .replace(/\s+/g, ' ').trim().slice(0, 30);
     return text ? `${name} "${text}"` : name;
   };
-  const shown = (el) => el.checkVisibility({ checkVisibilityCSS: true }) && !el.closest('[inert]');
+  // While a modal dialog is open, the browser makes everything outside it inert.
+  const modal = document.querySelector('dialog:modal');
+  const shown = (el) => el.checkVisibility({ checkVisibilityCSS: true }) && !el.closest('[inert]') &&
+    (!modal || modal.contains(el));
   const box = (el) => el.getBoundingClientRect();
 
   // 1. Nothing wider than the screen. Reported where the overflow starts:
@@ -107,7 +110,7 @@ function auditLayout({ clearance, minTarget, minInputFont, width }) {
       return r.width > 0 && (r.right > width + 1 || r.left < -1);
     };
     for (const el of document.body.querySelectorAll('*')) {
-      if (!shown(el) || !sticksOut(el)) continue;
+      if (!el.checkVisibility({ checkVisibilityCSS: true }) || !sticksOut(el)) continue;
       const parent = el.parentElement;
       if (parent !== document.body && sticksOut(parent)) continue;
       let ancestor = parent;
@@ -244,6 +247,21 @@ const LIVE_QUIZ = {
   ]
 };
 
+/** A student-driven exam, in a fixed order, so that every phone sees the same screens. */
+const EXAM_QUIZ = {
+  title: 'Final Exam: Thread Pools, Queues and Timeouts',
+  secret: 'phone-layout-secret',
+  mode: 'exam',
+  examMinutes: 90,
+  showCorrectAnswers: true,
+  questions: [
+    { ...LONG_CHOICE, randomOrder: true, number: 1 },
+    { ...LIVE_QUIZ.questions[2], number: 2, after: 1 },
+    { ...LIVE_QUIZ.questions[1], number: 3, after: 2 },
+    { ...LIVE_QUIZ.questions[5], number: 4, after: 3 }
+  ]
+};
+
 const PRACTICE_QUIZZES = {
   pool: {
     title: 'Thread Pools, Queues and Timeouts in Request Handling',
@@ -268,7 +286,7 @@ const PRACTICE_CATALOG = [
 /* -------------------------------------------------------------------- tests */
 
 /**
- * The audit for one engine: per phone, a live quiz and a practice game, each
+ * The audit for one engine: per phone, a live quiz, an exam and a practice game, each
  * walked from the first screen to the last, with every screen its own subtest.
  *
  * @param {'chromium'|'webkit'} engine
@@ -447,6 +465,114 @@ export function definePhoneLayoutTests(engine) {
           await check('final results');
           quizServer.roomManager.removeRoom(roomId);
         } finally {
+          await page.close();
+        }
+      });
+
+      it(`${phone}: an exam, from the join form to the results`, async (t) => {
+        const page = await openPage(browser, options);
+        const check = checker(t, page, phone, 'exam');
+        const second = await openPage(browser, options);
+        const checkSecond = checker(t, second, phone, 'exam-other');
+        const dialog = async (confirmed) => {
+          await page.click(`#confirm-dialog-${confirmed ? 'confirm' : 'cancel'}`);
+          await page.waitForSelector('dialog', { state: 'detached' });
+        };
+        const position = (n) => page.waitForFunction(
+          (text) => document.getElementById('exam-position')?.textContent === text,
+          `Question ${n} of ${EXAM_QUIZ.questions.length}`
+        );
+        const isSaved = () => page.waitForSelector('#exam-saved.exam-saved--done');
+        try {
+          const presenter = await socket();
+          presenter.sendJson({ type: 'create_room', presenterToken: tokenFor(`exam-${engine}-${phone}`, EXAM_QUIZ), quiz: EXAM_QUIZ });
+          const { roomId } = await presenter.take('room_created', 15_000);
+          const room = quizServer.roomManager.getRoom(roomId);
+
+          await page.goto(`${statics.origin}/join.html?room=${roomId}`);
+          await page.waitForSelector('#join-form');
+          await check('join form');
+          await page.fill('#name', 'Alice Adams');
+          await page.click('#join-btn');
+          await page.waitForSelector('.exam-rules');
+          await check('lobby with the rules');
+          await page.click('#exam-leave');
+          await check('leaving the lobby');
+          await dialog(false);
+
+          presenter.sendJson({ type: 'start_game' });
+          await position(1);
+          await check('multiple choice, long');
+          await page.click('#exam-next');
+          await check('going on without an answer');
+          await dialog(false);
+          for (const index of [0, 2, 3]) await page.click(`.option[data-index="${index}"]`);
+          await isSaved();
+          await check('multiple choice, saved');
+          await page.click('#exam-next');
+          await position(2);
+          await page.fill('#answer', 'Queue');
+          await isSaved();
+          await check('short answer, saved');
+          await page.click('#exam-next');
+          await position(3);
+          await page.click('.ordering__move--down');
+          await isSaved();
+          await check('ordering, saved');
+          await page.click('#exam-next');
+          await position(4);
+          presenter.sendJson({ type: 'exam_extra_time', participantId: null, minutes: 15 });
+          await page.waitForSelector('#notice:not([hidden])');
+          await check('last question, more time');
+
+          // The last minute, with the connection gone.
+          let blocked = true;
+          await page.routeWebSocket(/\/ws$/, (ws) => { if (blocked) ws.close(); else ws.connectToServer(); });
+          const [alice] = [...room.participants].find(([, p]) => p.name === 'Alice Adams');
+          alice.send(JSON.stringify({ type: 'exam_time', minutes: 105, timeRemainingMs: 59_000 }));
+          await page.waitForSelector('.exam-bar__time--urgent');
+          alice.terminate();
+          await page.waitForSelector('#connection-banner:not([hidden])');
+          await page.fill('#answer', '1400');
+          await check('last minute, reconnecting');
+          blocked = false;
+          await page.waitForSelector('#connection-banner[hidden]', { state: 'attached' });
+          await isSaved();
+
+          await second.goto(`${statics.origin}/join.html?room=${roomId}`);
+          await second.waitForSelector('#join-form');
+          await checkSecond('join form, exam running');
+          await second.fill('#name', 'Late Lana');
+          await second.click('#join-btn');
+          await second.waitForSelector('.exam-lead');
+          await checkSecond('waiting to be let in');
+          const [{ id }] = room.exam.admissions.values();
+
+          await page.click('#exam-end');
+          await check('ending the exam');
+          await dialog(true);
+          await page.waitForSelector('#exam-leave');
+          await check('waiting for the others');
+          await page.click('#exam-leave');
+          await check('leaving without the results');
+          await dialog(false);
+
+          presenter.sendJson({ type: 'admit_participant', requestId: id, seat: 'new' });
+          await second.waitForSelector('#exam-end');
+          await second.click('#exam-end');
+          await second.click('#confirm-dialog-confirm');
+          await second.waitForSelector('.exam-review');
+          await checkSecond('results, nothing answered');
+          await second.click('#exam-leave');
+          await second.click('#confirm-dialog-confirm');
+          await second.waitForFunction(() => document.querySelector('.exam-lead')?.textContent.includes('have left'));
+          await checkSecond('left');
+
+          await page.waitForSelector('.exam-review');
+          await check('results and review');
+          quizServer.roomManager.removeRoom(roomId);
+        } finally {
+          await second.close();
           await page.close();
         }
       });

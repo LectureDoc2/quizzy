@@ -4,7 +4,7 @@ import { createServer } from 'http';
 import { pathToFileURL } from 'url';
 import { randomBytes } from 'crypto';
 import { RoomManager } from './rooms.js';
-import { MAX_ADMISSION_REQUESTS } from './exam.js';
+import { MAX_ADMISSION_REQUESTS, MAX_TOTAL_MINUTES } from './exam.js';
 import { ignoreSpacesAroundOf, matchOf } from '@quizzy/core/short-answer.js';
 // Not quiz-pipeline.js: KaTeX and highlight.js never run in this process. See
 // render-sandbox.js.
@@ -87,6 +87,13 @@ const EXAM_REFUSALS = {
   exam_time_over: 'The time for this exam is up.',
   room_full: 'This exam is full.',
   exam_admissions_full: 'Too many people are waiting to be let in. Please speak to your lecturer.'
+};
+
+/** Said to the lecturer when extra time cannot be set; see Exam.setExtraMinutes(). */
+const EXTRA_TIME_REFUSALS = {
+  exam_extra_invalid: `Extra time is a whole number of minutes, and no exam takes longer than ${MAX_TOTAL_MINUTES} minutes in total.`,
+  exam_extra_ended: 'The exam of this student has already ended, so there is no time to add to.',
+  exam_extra_past: 'With so little time the exam would be over already. To end it now, use End Exam.'
 };
 
 /** Said for a practice quiz id that is not (or no longer) in the catalog. */
@@ -1116,7 +1123,7 @@ function createQuizServer(options = {}) {
             ? room.exam.setExtraMinutes(participantId, minutes)
             : 'exam_extra_ended';
           if (code) {
-            safeSend(ws, { type: 'error', code, message: 'The extra time was not changed.' });
+            safeSend(ws, { type: 'error', code, message: EXTRA_TIME_REFUSALS[code] });
             return;
           }
           for (const [seat, { id }] of room.participants) {

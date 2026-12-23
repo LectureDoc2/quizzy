@@ -338,7 +338,8 @@ export class ExamControl {
       text: (away > 0 ? `${away} of them ${away === 1 ? 'has' : 'have'} no connection right now; their time runs as well. ` : '') +
         'The time starts for everybody at once. Whoever joins later has to be let in by you.',
       confirmLabel: 'Start exam',
-      cancelLabel: 'Not yet'
+      cancelLabel: 'Not yet',
+      look: 'success'
     });
     if (confirmed) this.send({ type: 'start_game' });
   }

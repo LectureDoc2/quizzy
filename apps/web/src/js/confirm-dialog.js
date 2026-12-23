@@ -17,10 +17,11 @@ export function button(className, label) {
  * changes nothing, so that a stray Enter does not end a quiz. No <form
  * method="dialog">: the page's CSP says `form-action 'none'`.
  *
- * @param {{title: string, text: string, confirmLabel: string, cancelLabel: string}} options
+ * @param {{title: string, text: string, confirmLabel: string, cancelLabel: string, look?: string}} options
+ *   `look`: the button style of the yes, `danger` unless nothing is lost by it.
  * @returns {Promise<boolean>} whether the question was answered with yes.
  */
-export function confirmDialog({ title, text, confirmLabel, cancelLabel }) {
+export function confirmDialog({ title, text, confirmLabel, cancelLabel, look = 'danger' }) {
   return new Promise((resolve) => {
     const dialog = el('dialog', 'confirm-dialog');
     const heading = el('h3', 'confirm-dialog__title', title);
@@ -29,7 +30,7 @@ export function confirmDialog({ title, text, confirmLabel, cancelLabel }) {
     const actions = el('div', 'confirm-dialog__actions');
     const cancel = button('btn btn--secondary', cancelLabel);
     cancel.id = 'confirm-dialog-cancel';
-    const confirm = button('btn btn--danger', confirmLabel);
+    const confirm = button(`btn btn--${look}`, confirmLabel);
     confirm.id = 'confirm-dialog-confirm';
     actions.append(cancel, confirm);
     dialog.append(heading, el('p', 'confirm-dialog__text', text), actions);

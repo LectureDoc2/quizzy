@@ -13,8 +13,7 @@
  *
  * The link is replaced in one step, so a reader sees one version or the other.
  */
-import { loadPracticeCatalog } from '@quizzy/server/practice-catalog.js';
-import { createRenderSandbox, renderOptionsFromEnv } from '@quizzy/server/render-sandbox.js';
+import { check } from './practice-check.js';
 import { execFile } from 'node:child_process';
 import {
   chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, renameSync, rmSync, statSync, symlinkSync,
@@ -182,12 +181,8 @@ export function createPracticeRepository({
         writeFileSync(join(release, path), content);
       }
       // A restart reads current from disk. Validate before moving that link.
-      const { catalog, errors, temporary } = await loadPracticeCatalog(join(release, CATALOG), {
-        // Where the environment says (RENDER_SOCKET, RENDER_TIMEOUT_MS, ...), as in the backend.
-        prepareQuiz: createRenderSandbox(renderOptionsFromEnv()).prepareQuiz
-      });
+      const { errors, temporary } = await check(release);
       if (errors.length > 0) throw new RefusedError(errors, { temporary });
-      if (catalog.size === 0) throw new RefusedError(['empty practice catalog']);
       writeFileSync(join(release, '.commit'), `${commit}\n`);
       makeReadable(release);
       mkdirSync(releases, { recursive: true });

@@ -780,7 +780,8 @@ class Room {
 
   /** Whether an exam has as many seats as it can hold. */
   isFull() {
-    return this.exam !== null && this.participants.size + this.detached.size >= MAX_SEATS;
+    // A departure frees a connection but keeps the student's graded work.
+    return this.exam !== null && Math.max(this.participants.size + this.detached.size, this.exam.lanes.size) >= MAX_SEATS;
   }
 
   /**

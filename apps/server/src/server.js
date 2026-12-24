@@ -1671,6 +1671,12 @@ function createQuizServer(options = {}) {
       room.exam.admissions.delete(request.id);
       turnAway(request, code);
     }
+    // A student leaving can invalidate the last pending device transfer.
+    // With no open seat or request there is no timer to wake us again.
+    if (room.exam.isOver()) {
+      endGame(room);
+      return;
+    }
     room.scheduleExamTimer();
     reportExamProgress(room);
   }

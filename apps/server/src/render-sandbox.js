@@ -313,6 +313,10 @@ function adoptReply(quiz, reply) {
  *   renderer did not answer, or not in time.
  */
 function createRenderSandbox(overrides = {}) {
+  // Older runtimes can accept --permission without denying network access.
+  if (Number.parseInt(process.versions.node, 10) < 26) {
+    throw new Error('Quizzy requires Node.js 26 or newer for render worker isolation.');
+  }
   const options = { ...DEFAULT_RENDER_OPTIONS, workerPath: WORKER_PATH, ...overrides };
 
   let active = 0;

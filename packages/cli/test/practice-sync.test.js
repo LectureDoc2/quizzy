@@ -158,6 +158,10 @@ describe('Following a practice repository', () => {
     const good = commit();
     const { update } = follow();
     await update();
+    write('animals/legs.json', JSON.stringify({ ...JSON.parse(QUIZ), secret: 'unused' }));
+    commit();
+    await assert.rejects(update(), /Remove "secret"/);
+    write('animals/legs.json', QUIZ);
     write('practice.json', catalogOf());
     commit();
     await assert.rejects(update(), /empty practice catalog/);
@@ -169,18 +173,20 @@ describe('Following a practice repository', () => {
 
   it('checks a version with a broken quiz once, and names every problem', async () => {
     write('practice.json', catalogOf('one', 'one'));
+    write('unlisted.json', '{}');
     commit();
     const { update } = follow();
     await assert.rejects(update(), (err) => {
       assert.match(err.message, /^commit [0-9a-f]{40} cannot be used:\n/);
       assert.match(err.message, /id is already used/);
+      assert.match(err.message, /unlisted\.json: no catalog lists this file/);
       return true;
     });
     assert.strictEqual(await update(), null, 'not downloaded and rendered again');
 
     write('practice.json', catalogOf(...Array(30).fill('one')));
     commit();
-    await assert.rejects(update(), (err) => err.message.split('\n').length === 1 + 20 + 1 && /\.\.\. and 9 more$/.test(err.message));
+    await assert.rejects(update(), (err) => err.message.split('\n').length === 1 + 20 + 1 && /\.\.\. and 10 more$/.test(err.message));
   });
 
   it('checks a version again, after a growing pause, if only the renderer failed', async (t) => {

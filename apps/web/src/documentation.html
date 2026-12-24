@@ -123,7 +123,7 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           </li>
           <li>
             <a href="#tool-check">Check the file</a>. Ask the AI to fix errors
-            and review warnings. After the last edit, <a href="#tool-secret">generate
+            and review warnings. For a live quiz or exam, after the last edit, <a href="#tool-secret">generate
             a fresh secret</a> and replace the value of <code>"secret"</code>.
           </li>
           <li>
@@ -196,7 +196,7 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           <dt>Check during a lecture</dt><dd><code>"recordResults": "none"</code>, <code>"leaderboard": "complete"</code>, <code>"showCorrectAnswers": true</code></dd>
           <dt>Bonus points</dt><dd><code>"recordResults": "all"</code>, <code>"leaderboard": "rank-only"</code>, <code>"showCorrectAnswers": true</code></dd>
           <dt>Lecturer-driven exam</dt><dd><code>"recordResults": "all"</code>, <code>"leaderboard": "none"</code>, <code>"showCorrectAnswers": false</code>, and <code>"randomOrder": true</code> where option order does not matter</dd>
-          <dt>Student-driven exam</dt><dd><code>"mode": "exam"</code>, <code>"examMinutes": 45</code>, and <code>"showCorrectAnswers": true</code> if students may see the correct answers at the end</dd>
+          <dt>Student-driven exam</dt><dd>Up to 1,000 seats. Students who leave after the start still count. Use <code>"mode": "exam"</code>, <code>"examMinutes": 45</code>, and <code>"showCorrectAnswers": true</code> if students may see the correct answers at the end</dd>
         </dl>
       </section>
 
@@ -232,7 +232,7 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           <dt><code>title</code></dt><dd>Shown when the quiz starts. Up to 500 characters.</dd>
           <dt><code>description</code></dt><dd>What the quiz is for.</dd>
           <dt><code>author</code></dt><dd>One sentence: who created the quiz, with which help, when, and from which material.</dd>
-          <dt><code>secret</code></dt><dd>A random string that makes the quiz file harder to reconstruct. Use <a href="#tool-secret">Generate a secret</a>.</dd>
+          <dt><code>secret</code></dt><dd>Leave this out of practice quizzes. The practice repository check rejects it. For live quizzes, use a random string that makes the quiz file harder to reconstruct. Use <a href="#tool-secret">Generate a secret</a>.</dd>
           <dt><code>mode</code></dt><dd><code>"live"</code> (default): you move everybody from question to question. <code>"exam"</code>: a <a href="#student-driven-exam">student-driven exam</a>.</dd>
           <dt><code>examMinutes</code></dt><dd>Only for a student-driven exam, and required there: how long it takes, 1 to 480 minutes.</dd>
           <dt><code>recordResults</code></dt><dd><code>"none"</code> (default), <code>"named"</code> or <code>"all"</code>: what your results file says about individual students; see <a href="#scenarios">usage scenarios</a>.</dd>

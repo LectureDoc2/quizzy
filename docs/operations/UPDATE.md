@@ -152,7 +152,10 @@ sudo journalctl -u quizzy-practice-sync -u quizzy-backend -n 40 --no-pager
 To take a change back, revert it in the repository. To stop following it for a while, set
 `PRACTICE_REPO_REF` to the id of a commit (`sudo systemctl edit --full quizzy-practice-sync`,
 then restart that unit; no lecture is affected). After updating Quizzy itself, restart the
-helper too: `sudo systemctl restart quizzy-practice-sync`.
+helper too: `sudo systemctl restart quizzy-practice-sync`. In the practice
+repository, update `.quizzy-version` to the deployed Quizzy commit and confirm
+the validation workflow passes. Remove any `secret` fields from practice quizzes
+before enabling this version of the publisher.
 
 To change an existing server over to such a repository, install the current Caddyfile
 ([§2](#2-when-the-caddyfile-or-a-tls-snippet-changed)), which has the address for the webhook,

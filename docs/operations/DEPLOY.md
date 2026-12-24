@@ -857,9 +857,9 @@ These are the variables the helper reads:
 
 A version is refused as a whole, and the one in use stays, if one of its `.json` files
 is a symbolic link, a submodule, executable, larger than 1 MB or oddly named, or if
-`practice.json` is missing or not JSON. The helper then loads the
-quizzes as the backend would. Errors, including a broken quiz or an empty catalog,
-keep the old release. Warnings allow publication. The log says why.
+`practice.json` is missing or not JSON. The helper then runs the same check as
+`pnpm validate-practice`. Errors, including a broken quiz or an
+empty catalog, keep the old release. Warnings allow publication. The log says why.
 
 A refused version is not looked at again: push a corrected one. The exception is
 "cannot be used for now": the renderer did not answer, or not in time, which may

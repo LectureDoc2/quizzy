@@ -6,7 +6,7 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +53,16 @@ describe('validate-practice', () => {
       assert.strictEqual(status, 2);
       assert.match(stderr, /^Usage: pnpm validate-practice <directory>/);
     }
+  });
+
+  it('rejects executable files and presenter secrets without printing their values', () => {
+    write('animals/legs.json', { ...QUIZ, secret: 'private-value' });
+    const result = run([dir]);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Remove "secret"/);
+    assert.doesNotMatch(result.stderr, /private-value/);
+    chmodSync(join(dir, 'animals/legs.json'), 0o755);
+    assert.match(run([dir]).stderr, /marked as executable/);
   });
 
   it('accepts a collection a server can use', () => {

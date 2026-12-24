@@ -216,8 +216,9 @@ function emptyPracticeCatalog() {
  * @param {string|null} [options.version] See PracticeCatalog.
  * @returns {Promise<{catalog: PracticeCatalog, errors: string[], warnings: string[], ignored: string[],
  *   temporary: boolean}>} `ignored`: those of the warnings that are about properties
- *   without effect. `temporary`: some of the errors may be gone at the next try,
- *   without any change to the catalog.
+ *   without effect. `temporary`: there are errors, and every one of them may be gone
+ *   at the next try, without any change to the catalog. One that only a change
+ *   can mend makes further tries pointless.
  */
 async function buildPracticeCatalog(definition, loadQuiz, {
   prepareQuiz = createRenderSandbox().prepareQuiz,
@@ -232,7 +233,8 @@ async function buildPracticeCatalog(definition, loadQuiz, {
   const errors = [];
   const warnings = [];
   const ignored = [];
-  let temporary = false;
+  // How many of the errors may be gone at the next try.
+  let temporaryErrors = 0;
   const reportIgnored = (messages) => {
     warnings.push(...messages);
     ignored.push(...messages);
@@ -246,7 +248,7 @@ async function buildPracticeCatalog(definition, loadQuiz, {
       errors: ['the catalog must be a JSON object with a "quizzes" array, an "include" array, or both.'],
       warnings,
       ignored,
-      temporary
+      temporary: false
     };
   }
 
@@ -338,11 +340,11 @@ async function buildPracticeCatalog(definition, loadQuiz, {
     const prepared = await prepareQuiz(quiz, { practice: true });
     if (performance.now() > deadline) {
       errors.push('The practice catalog took too long to prepare.');
-      temporary = true;
+      temporaryErrors++;
       break;
     }
     if (!prepared.valid) {
-      temporary ||= prepared.temporary === true;
+      if (prepared.temporary) temporaryErrors++;
       const source = sourceOf(entry.file);
       skip(source === undefined
         ? `the quiz is invalid: ${prepared.errors.join('; ')}`
@@ -380,7 +382,7 @@ async function buildPracticeCatalog(definition, loadQuiz, {
     errors,
     warnings,
     ignored,
-    temporary
+    temporary: errors.length > 0 && temporaryErrors === errors.length
   };
 }
 

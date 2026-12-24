@@ -214,6 +214,33 @@ describe('Following a practice repository', () => {
     }
   });
 
+  it('waits for a corrected version if the renderer was not all that failed', async (t) => {
+    t.mock.method(console, 'warn', () => {});
+    write('practice.json', catalogOf('one', 'Not an id'));
+    commit();
+    const { update } = follow();
+    const before = process.env.RENDER_SOCKET;
+    t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+    try {
+      process.env.RENDER_SOCKET = join(root, 'nobody-listens.sock');
+      await assert.rejects(update(), (err) => {
+        assert.match(err.message, /^commit [0-9a-f]{40} cannot be used:\n/);
+        assert.match(err.message, /could not be prepared/);
+        assert.match(err.message, /id must be/);
+        return true;
+      });
+      delete process.env.RENDER_SOCKET;
+      t.mock.timers.tick(48 * 60 * 60_000);
+      assert.strictEqual(await update(), null, 'not tried again');
+      write('practice.json', catalogOf('one', 'two'));
+      const corrected = commit();
+      assert.strictEqual(await update(), corrected);
+    } finally {
+      if (before === undefined) delete process.env.RENDER_SOCKET;
+      else process.env.RENDER_SOCKET = before;
+    }
+  });
+
   it('refuses a version whose main catalog is missing or no JSON', async () => {
     const { update } = follow();
     write('practice.json', '{ "quizzes": [');

@@ -135,8 +135,10 @@ machine trusts.
   The encrypted demos use `test123`. For the student-driven exam, join from two tabs. Edit the files in [apps/web/demo-quizzes](../../apps/web/demo-quizzes/).
 - At `/practice.html`, choose a [practice quiz](../../README.md#practice-mode).
   Quizzy comes without any: clone
-  [quizzy-practice](https://github.com/LectureDoc2/quizzy-practice) next to it and start
-  the backend with `PRACTICE_CATALOG=../quizzy-practice/practice.json pnpm start`.
+  [quizzy-practice](https://github.com/LectureDoc2/quizzy-practice) next to the Quizzy checkout.
+  From the Quizzy checkout root, start the backend with
+  `PRACTICE_CATALOG="$PWD/../quizzy-practice/practice.json" pnpm start`.
+  Use an absolute path because pnpm runs the backend in `apps/server`.
   After editing the catalog, send the Node process `kill -HUP <pid>` to reload it.
 - At `/documentation.html`, try the [authoring tools](../../README.md#3-validate-and-encrypt-the-quiz).
 

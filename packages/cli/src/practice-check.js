@@ -24,7 +24,7 @@ function listFiles(directory, prefix = '') {
       entries.push(...listFiles(directory, path));
       continue;
     }
-    // Not the executable bit: on a disk it says little about the one in git.
+    // Use the owner execute bit, as Git does for a regular file.
     const mode = stats.isFile()
       ? (stats.mode & 0o100 ? '100755' : REGULAR_FILE_MODE)
       : stats.isSymbolicLink() ? '120000' : 'other';

@@ -140,9 +140,10 @@ or two Caddy needs to start.
 ## 3. Changing the practice quizzes
 
 **If the quizzes come from a repository of their own**
-([DEPLOY.md §11d](DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional)), there is
-nothing to do here: a change merged there appears within ten minutes, or at once with the
-webhook. To see which version is served, and why one was refused:
+([DEPLOY.md §11d](DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional)), the helper
+checks for changes every ten minutes by default. A webhook requests an earlier
+check. The backend still has to notice the release and load it. Check the
+active version and the logs before announcing a new quiz.
 
 ```bash
 curl -s https://<HOST>/api/practice | grep -o '"version":"[^"]*"'
@@ -152,7 +153,10 @@ sudo journalctl -u quizzy-practice-sync -u quizzy-backend -n 40 --no-pager
 With the optional [practice update log](DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional),
 run `sudo tail -n 20 /var/log/quizzy/practice-updates.log`. Each line has a UTC
 timestamp. A `sync` entry shows the candidate commit and the current release on
-disk. Check the subsequent `backend` entry for the active commit and quiz count.
+disk. A `failed` check leaves details in the journal. A `refused` entry
+means the helper skipped a previously rejected commit. An `unchanged` check
+does not trigger a reload. Look for a `backend` entry for the active version
+and quiz count.
 `published` means the helper switched the files. `activated` means the backend
 accepted them. `kept` means it continues serving the previous catalog. Compare
 `active` with the API version above. Use the journals for detailed errors.
@@ -173,6 +177,9 @@ and follow DEPLOY.md §11d.
 **If they come from a catalog on this server:** after editing the
 [practice catalog](../../README.md#practice-mode) or one of its quizzes, reload the
 backend. It rereads the catalog and its quiz files without interrupting active games.
+Check the files first. An explicit reload replaces the list for new games even
+when entries fail or no quizzes load. The automatic watcher keeps the previous
+list in those cases.
 
 ```bash
 sudo systemctl reload quizzy-backend
@@ -434,8 +441,8 @@ and before restarting the backend:
 
 1. Install the current Caddyfile ([§2](#2-when-the-caddyfile-or-a-tls-snippet-changed)).
 2. Set up the helper that follows the new repository:
-   [DEPLOY.md §11d](DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional). It ends with
-   the restart of the backend.
+   [DEPLOY.md §11d](DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional). Wait for the first successful publication
+   before restarting the backend.
 3. Check that `/practice.html` lists the quizzes.
 
 If `PRACTICE_CATALOG` already names a catalog of your own, there is nothing to do.

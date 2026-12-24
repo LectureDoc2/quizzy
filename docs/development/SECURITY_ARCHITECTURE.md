@@ -144,8 +144,8 @@ They use AES-GCM with a key derived by PBKDF2-HMAC-SHA256. New files use
 600,000 iterations. Each file stores its own count.
 
 The API server receives the plaintext quiz at `create_room` and keeps
-it in memory for the room's lifetime. Practice catalog entries drop their
-`secret` on load.
+it in memory for the room's lifetime. The practice publisher rejects a quiz with a `secret`.
+The backend strips the field when loading a catalog directly.
 
 ---
 
@@ -161,7 +161,7 @@ it in memory for the room's lifetime. Practice catalog entries drop their
   or a render exists. These limits are denial-of-service bounds, not opinions on
   teaching. A malformed quiz once crashed the process from inside a timer.
 - **Answers are rejected, not coerced**, if they are not the shape the current
-  question accepts (`Room.validateAnswer`). A short answer longer than four
+  question accepts (`checkAnswer` in `questions.js`). A short answer longer than four
   times the limit for its question is refused before it is normalized.
 - **Names** must match a letters-only pattern of 2–120 characters, a letter
   with its accents counting as one, and pass a blocklist (`name-rules.js`,
@@ -172,7 +172,8 @@ it in memory for the room's lifetime. Practice catalog entries drop their
   input too. Each must be an ordinary file of at most 1 MB inside the directory of
   the catalog that lists it, by its real path, so a symbolic link cannot lead out.
   Every quiz takes the path of an uploaded one, through validation and the render
-  sandbox. A broken quiz or included catalog is skipped and logged.
+  sandbox. At startup or on an explicit reload, the backend skips and logs
+  broken entries. A failed automatic update preserves the active catalog.
 
 **The rendering pipeline** (`quiz-pipeline.js`, run only in the render worker,
 §6) turns markup into HTML in an order that matters. Code blocks are highlighted
@@ -182,8 +183,9 @@ that contain `<script>` or read `echo $PATH` as a formula.
 
 **In the browser**, two rules apply:
 
-- **Author markup** goes through `quiz-sanitizer.js`. That is a blocklist (scripts,
-  styles, frames, forms, event handlers, `javascript:` URLs). A blocklist on HTML
+- **Author markup** goes through `quiz-sanitizer.js`. Live quizzes use a blocklist
+  (scripts, style elements, frames, forms, event handlers, executable URLs).
+  Practice quizzes additionally restrict tags, attributes and styles (§9a). A blocklist on HTML
   is **not a security boundary**: it exists to stop a lecturer from breaking
   their own quiz with pasted markup.
 - **Participant-originated data** (names, free-text answers) is never treated as
@@ -212,15 +214,15 @@ so whatever happens to one worker cannot affect the next quiz.
 
 | | Child mode (default) | Socket mode (`RENDER_SOCKET`, DEPLOY.md §11c) |
 |---|---|---|
-| Started by | The API server, `child_process.spawn` | systemd, one instance per connection |
+| Started by | The API server or the practice helper (§9a), `child_process.spawn` | systemd, one instance per connection |
 | File system | Node permission model: read access to the worker's sources, the shared quiz code and the two rendering packages only; no writes | Only the server package, the shared quiz code (`packages/quiz-core`) and `node_modules` exist in its mount namespace; plus the same Node flags |
 | Processes, workers, addons | Denied by the permission model | Denied by the permission model; no capabilities |
-| Network | Denied by the permission model (Node 26, no `--allow-net`). Under the hardened backend unit: loopback only, should that fail | None (`PrivateNetwork`); the permission model denies it too |
+| Network | Denied by the permission model (Node 26, no `--allow-net`). Should that fail, the backend unit permits loopback only; the helper unit permits outbound traffic, but not to this machine | None (`PrivateNetwork`); the permission model denies it too |
 | Prototype pollution | Impossible: `--frozen-intrinsics` | The same |
 | `eval`, `new Function` | Disabled | The same |
 | Environment | Empty (no `NODE_OPTIONS` to undo the flags) | systemd's minimal one |
-| User | The backend's (`quizzy`) | A throwaway `DynamicUser` |
-| Limits | Timeout → `SIGKILL`; heap cap; the backend unit's memory and task caps | `RuntimeMaxSec`, `MemoryMax`, `CPUQuota`, `TasksMax`, plus the backend's timeout |
+| User | The invoking service user (`quizzy` or `quizzy-sync`) | A throwaway `DynamicUser` |
+| Limits | Timeout → `SIGKILL`; heap cap; the memory and task caps of the unit that started it | `RuntimeMaxSec`, `MemoryMax`, `CPUQuota`, `TasksMax`, plus the caller's timeout |
 
 Node's documentation is explicit that its permission model is a seat belt that
 does not hold against code that is *already malicious*. Child mode therefore
@@ -246,7 +248,7 @@ stops accidents and opportunistic exploits; socket mode is the boundary.
    act on. There is no in-process fallback, and no setting that brings the
    renderers back into the API server.
 
-**Capacity:** at most `RENDER_MAX_CONCURRENCY` workers run at a time (default 2),
+**Capacity:** each sandbox has its own `RENDER_MAX_CONCURRENCY` limit (default 2),
 with `RENDER_MAX_QUEUE` waiting (default 16); beyond that the answer is "busy".
 A room slot is reserved before the render starts, so a client cannot have more
 renders in flight than it may open rooms. Repeated `create_room` with the same
@@ -320,9 +322,9 @@ start.
 
 ## 9. Deployment hardening
 
-The production layout ([DEPLOY.md](../operations/DEPLOY.md)) is two programs on one host: Caddy
-terminates TLS and serves every static file; the API server serves `/api/*` and
-`/ws` and nothing else. The hardening rests on one assumption: **the API server
+In [production](../operations/DEPLOY.md), Caddy terminates TLS and serves
+static files. The API server handles `/ws` and the API routes except
+`/api/practice/refresh`, which Caddy sends to the optional helper. The hardening rests on one assumption: **the API server
 may one day be compromised**, through a dependency or a bug of our own. The
 setup therefore limits what a compromised API server can do:
 
@@ -361,9 +363,9 @@ write to ([DEPLOY.md §11d](../operations/DEPLOY.md#11d-practice-quizzes-from-a-
 The design assumes that one of their accounts may be taken over.
 
 - **A process of its own fetches them.** The API server gets neither the network nor a
-  writable directory for this; it only reads the result. The helper runs as another user,
-  cannot reach services on this host, and holds no lecture: whatever happens to it, the
-  lectures go on.
+  writable directory for this; it only reads the result. The helper runs as another
+  user and does not hold lecture state. Its unit restricts loopback IP traffic
+  but allows local sockets, including the optional render socket.
 - **No credentials anywhere.** The repository is public, the helper refuses an address
   with a password in it, and the check of pull requests needs no secret.
 - **Nothing is checked out.** git downloads one commit into a bare, temporary repository,
@@ -383,15 +385,17 @@ The design assumes that one of their accounts may be taken over.
   lecture quizzes could then not be prepared. Running lectures need no renderer.
 - **The refresh address needs no password** because there is nothing to gain. The body
   is discarded, the answer is always the same, and the helper decides by asking the
-  repository. A flood leads to one `git ls-remote` a minute: a version that was refused
-  is neither fetched nor rendered again. Only if the renderer failed, which says nothing
-  about the quizzes, is it tried again, after pauses that grow from ten minutes to a day.
+  repository. By default refresh requests trigger at most one check a minute.
+  The running helper remembers its last refusal, and neither fetches nor renders
+  that version again unless every error may pass by itself (the renderer failed, or
+  the check took too long). Then it tries again after pauses that grow from ten
+  minutes to a day. One error that needs a corrected file rules that out.
   Caddy reaches the helper through a socket only Caddy may open.
 - **What remains is content.** An author, or whoever has their account, can publish a wrong
   or offensive quiz under the name of the institution. Practice markup
   is an allowlist ([quiz-sanitizer.js](../../apps/server/src/quiz-sanitizer.js)):
   formatting and SVG drawings in colour, but no link targets, no pictures from
-  elsewhere, and no style that could move something over the page. `url()` can only name
+  elsewhere, and a limited set of inline styles. `url()` can only name
   something in the page itself (`url(#id)`). Every `<` that does not start an allowed tag
   is escaped, so that removing one tag cannot put another together. Authors are still
   trusted to write the content. The history of the repository says which account did;

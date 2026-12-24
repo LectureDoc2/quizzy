@@ -65,10 +65,12 @@ student's phone), so it can be opened before the students arrive. But every room
 closes 12 hours after it was opened (a student-driven exam: 12 hours after the
 exam was started), even in the middle of a quiz, and results not downloaded by
 then are lost; the control window shows the time left next to
-the room code. Once nobody is connected any more, a room whose quiz has not ended
-is kept for 90 minutes (starting the same, unchanged quiz again with the same
-name returns to it), one whose quiz has ended for 15 minutes (starting it again
-opens a new, empty room), or a student-driven exam for at least 90 minutes.
+the room code. Once everyone disconnects, an unfinished live quiz is kept
+for 90 minutes. Reopening the same quiz with the same name resumes it. A
+running student-driven exam continues even when everyone disconnects.
+After the last connection closes, a finished live quiz is kept for 15 minutes
+by default and a finished student-driven exam for at least 90 minutes, subject
+to the 12-hour limit. Starting a finished quiz again opens a new room.
 Details: "Running a live quiz" and "Student-driven exams" on the documentation
 page.
 
@@ -91,12 +93,13 @@ comments**, UTF-8 text.
 | `recordResults` | per scenario | `"none"` (default), `"named"` (name and final score of students who agree), or `"all"` (every name and every answer). |
 | `leaderboard` | per scenario | `"complete"` (default), `"rank-only"` or `"none"`: what students see of each other's scores. |
 | `showCorrectAnswers` | per scenario | `true` or `false` (default): show students the correct answer after each question; in a student-driven exam, once everybody has finished. |
-| `questions` | yes | 1 to 200 questions, in the order they are asked. |
+| `questions` | yes | 1 to 200 questions. Student-driven exams shuffle them subject to section 3.7. |
 
 Write property names exactly as shown, including case. Quizzy rejects
 wrong capitalisation of `mode`, `examMinutes`, `recordResults`, `leaderboard` or `showCorrectAnswers`
 and rejects the old `recordNamedResults`. Other unknown properties such as
-`hints` are ignored, though the checker may warn.
+`hints` may only trigger a warning in the single-file checker. The practice
+repository rejects unknown properties and duplicate keys.
 
 ### 3.2 Every question
 
@@ -617,11 +620,14 @@ this list and fix whatever fails:
    }
    ```
 
-   `id`: at most 64 lowercase letters without accents, digits and hyphens. `category`: the
-   subject. `lecture`: one name, or a list of several. `unit`: the topic within
-   the lecture, usually the title of the slide deck. `keywords`: 3 to 8 terms a
-   student would search for, in the quiz's language, that are not in the title
-   already. `language`: `"en"`, `"de"`, … Write `null` for
+   Use exactly the suggested file name in `file`. Give the quiz a unique `id`
+   of 1 to 64 characters using a–z, digits and hyphens. Use up to 100 characters
+   for `category`, 500 for `description` and 150 for `unit`. For `lecture` and
+   `lecturer`, use one name or a list of up to 10 names. Each lecture name can
+   have up to 150 characters and each lecturer name up to 100.
+   For `keywords`, suggest 3 to 8 search terms in the quiz's language,
+   each up to 50 characters. Avoid repeating the title. Use two lowercase
+   letters for `language`, such as `"en"` or `"de"`. Write `null` for
    what does not apply, and leave out what you do not know.
 4. **A short report**:
    - the scenario and the settings used, and any assumptions;
@@ -635,11 +641,13 @@ this list and fix whatever fails:
      (`after`), and why;
    - the questions the lecturer should look at (debatable, or beyond the
      source);
-   - the note on the secret (section 5);
+   - for live quizzes and exams, the note on the secret (section 5);
    - the next steps:
      1. save the file;
      2. check it with "Check a quiz" on the documentation page of the Quizzy
-        server, and paste any errors or warnings back into this chat;
+        server, and paste any errors or warnings back into this chat.
+        For self-study only, ignore the missing secret warning. Keep the
+        file free of `secret` even when revising it;
      3. read every question;
      4. for a live quiz or exam, replace the secret;
      5. try the quiz with "Upload Your Quiz" on the Quizzy start page, joining
@@ -653,7 +661,7 @@ for extra questions to choose from, add them and list them in the report.
 
 ## 9. A complete example
 
-The example's secret is a placeholder; never copy it.
+This live quiz uses a placeholder secret. Never copy it. Omit the field for self-study.
 
 ```json
 {

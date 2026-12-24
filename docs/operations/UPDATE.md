@@ -154,9 +154,10 @@ With the optional [practice update log](DEPLOY.md#11d-practice-quizzes-from-a-gi
 run `sudo tail -n 20 /var/log/quizzy/practice-updates.log`. Each line has a UTC
 timestamp. A `sync` entry shows the candidate commit and the current release on
 disk. A `failed` check leaves details in the journal. A `refused` entry
-means the helper skipped a previously rejected commit. An `unchanged` check
-does not trigger a reload. Look for a `backend` entry for the active version
-and quiz count.
+means the helper skipped a previously rejected commit. If that commit is also the
+current release, it stays in use, but the installed Quizzy version would not
+publish it again. An `unchanged` check does not trigger a reload. Look for a
+`backend` entry for the active version and quiz count.
 `published` means the helper switched the files. `activated` means the backend
 accepted them. `kept` means it continues serving the previous catalog. Compare
 `active` with the API version above. Use the journals for detailed errors.
@@ -164,8 +165,10 @@ The file contains no quiz content or student data.
 
 To take a change back, revert it in the repository. To stop following it for a while, set
 `PRACTICE_REPO_REF` to the id of a commit (`sudo systemctl edit --full quizzy-practice-sync`,
-then restart that unit; no lecture is affected). After updating Quizzy itself, restart the
-helper too: `sudo systemctl restart quizzy-practice-sync`. In the practice
+then restart that unit; no lecture is affected). The helper checks that commit like a new
+one. If it is refused, the version in use stays. After updating Quizzy itself, restart the
+helper too: `sudo systemctl restart quizzy-practice-sync`. Its journal then says if the
+new version would refuse the release in use. In the practice
 repository, update `.quizzy-version` to the deployed Quizzy commit and confirm
 the validation workflow passes. Remove any `secret` fields from practice quizzes
 before enabling this version of the publisher.

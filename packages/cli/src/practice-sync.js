@@ -134,7 +134,12 @@ export async function main(args, env, overrides = {}) {
     const directory = env.PRACTICE_SYNC_DIR || env.STATE_DIRECTORY;
     if (!directory) throw new Error('PRACTICE_SYNC_DIR is not set: the directory to keep the quizzes in');
     practice = createPracticeRepository({
-      repository: env.PRACTICE_REPO, ref: env.PRACTICE_REPO_REF || undefined, directory, ...overrides
+      repository: env.PRACTICE_REPO,
+      ref: env.PRACTICE_REPO_REF || undefined,
+      directory,
+      // From cron, every look would be the first one and render all quizzes.
+      checkCurrent: !args.includes('--once'),
+      ...overrides
     });
     intervalMs = positiveNumber(env, 'PRACTICE_SYNC_INTERVAL_MINUTES', 10) * 60_000;
     minMs = positiveNumber(env, 'PRACTICE_SYNC_MIN_SECONDS', 60) * 1000;

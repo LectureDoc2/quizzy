@@ -12,6 +12,10 @@
  *   <directory>/current              a link to the version in use
  *
  * The link is replaced in one step, so a reader sees one version or the other.
+ *
+ * Every version is checked before the link moves to it, also one that is still
+ * here from before: the Quizzy that published it may have been less strict than
+ * the one installed now.
  */
 import { check } from './practice-check.js';
 import { execFile } from 'node:child_process';
@@ -81,13 +85,15 @@ function gitEnvironment(home, protocols) {
  * @param {boolean} [options.allowFile] Also accept a `file:` URL. For the tests.
  * @param {(message: string) => void} [options.warn]
  * @param {number} [options.retryMs] See RETRY_MS. Doubled after each further failure.
+ * @param {boolean} [options.checkCurrent] Whether the first update() that finds
+ *   nothing new checks the version in use, which an earlier process published.
  * @returns {{update: () => Promise<string|null>}} `update` looks for a new
  *   version and switches to it: its commit, or null if there is nothing new.
  *   Rejects if the repository cannot be read, or the version not be used; the
- *   version in use then stays.
+ *   version in use then stays, also if it is the one that fails the check.
  */
 export function createPracticeRepository({
-  repository, ref = 'main', directory, allowFile = false, warn = console.warn, retryMs = RETRY_MS
+  repository, ref = 'main', directory, allowFile = false, warn = console.warn, retryMs = RETRY_MS, checkCurrent = true
 }) {
   const url = URL.parse(repository);
   if (!url || !(url.protocol === 'https:' || (allowFile && url.protocol === 'file:'))) {
@@ -106,6 +112,8 @@ export function createPracticeRepository({
   // The version last refused: its commit, how often, and when to check it again.
   let refused = null;
   let candidate = null;
+  // The version in use, once it has passed the check of this process.
+  let checked = checkCurrent ? null : currentCommit();
 
   async function git(args, { cwd = directory, maxBuffer = MAX_LISTING_BYTES, encoding = 'utf8', input } = {}) {
     const config = ['credential.helper=', 'http.lowSpeedLimit=1000', 'http.lowSpeedTime=30', 'transfer.fsckObjects=true'];
@@ -156,6 +164,12 @@ export function createPracticeRepository({
     return entries;
   }
 
+  /** What the author check says, with the rules and the renderer of this server. */
+  async function assertUsable(release) {
+    const { errors, temporary } = await check(release);
+    if (errors.length > 0) throw new RefusedError(errors, { temporary });
+  }
+
   /** Downloads `commit` and puts its files into `releases`, all of them or none. */
   async function download(commit) {
     const work = mkdtempSync(join(directory, WORK_PREFIX));
@@ -182,8 +196,7 @@ export function createPracticeRepository({
         writeFileSync(join(release, path), content);
       }
       // A restart reads current from disk. Validate before moving that link.
-      const { errors, temporary } = await check(release);
-      if (errors.length > 0) throw new RefusedError(errors, { temporary });
+      await assertUsable(release);
       writeFileSync(join(release, '.commit'), `${commit}\n`);
       makeReadable(release);
       mkdirSync(releases, { recursive: true });
@@ -225,19 +238,27 @@ export function createPracticeRepository({
     candidate = null;
     const commit = await wantedCommit();
     candidate = commit;
+    const inUse = commit === currentCommit();
     // A version once refused is not downloaded and rendered again every few minutes.
-    if (commit === currentCommit() || (commit === refused?.commit && Date.now() < refused.retryAt)) return null;
+    if ((inUse && commit === checked) || (commit === refused?.commit && Date.now() < refused.retryAt)) return null;
     try {
+      const release = join(releases, commit);
       // Still there after going back to an earlier commit.
-      if (!existsSync(join(releases, commit))) await download(commit);
+      if (existsSync(release)) await assertUsable(release);
+      else await download(commit);
     } catch (err) {
       if (!(err instanceof RefusedError)) throw err;
       const times = commit === refused?.commit ? refused.times + 1 : 1;
       const pause = err.temporary ? Math.min(retryMs * 2 ** (times - 1), MAX_RETRY_MS) : Infinity;
       refused = { commit, times, retryAt: Date.now() + pause };
-      throw new Error(`commit ${commit} cannot be used${err.temporary ? ' for now' : ''}:\n  ${err.message}`);
+      const verdict = inUse
+        ? `is in use, but ${err.temporary ? 'cannot be checked for now' : 'this version of Quizzy would not publish it'}`
+        : `cannot be used${err.temporary ? ' for now' : ''}`;
+      throw new Error(`commit ${commit} ${verdict}:\n  ${err.message}`);
     }
+    checked = commit;
     if (commit === refused?.commit) refused = null;
+    if (inUse) return null;
     switchTo(commit);
     tidyUp(commit);
     return commit;

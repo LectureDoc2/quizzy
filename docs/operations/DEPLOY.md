@@ -876,10 +876,19 @@ is a symbolic link, a submodule, executable, larger than 1 MB or oddly named, or
 `practice.json` is missing or not JSON. The helper then runs the same check as
 `pnpm validate-practice`. Errors, including a broken quiz or an
 empty catalog, keep the old release. Warnings allow publication. The log says why.
+All this also holds for a version the helper still has, for example when
+`PRACTICE_REPO_REF` names an earlier commit: it is checked again, without the
+network, because the Quizzy version that published it may have been less strict.
+
+If the helper finds nothing newer when it starts, it checks the release already in
+use, once. If the installed Quizzy version would not publish it, the log says so and
+why. The release stays in use until you push a corrected version. `--once` leaves this
+check out, since it would render every quiz each time cron runs it.
 
 The running helper remembers its last refusal. Correct the files and push a
-new commit. The exception is a version that "cannot be used for now": every error
-may pass by itself, because the renderer failed, was busy or too slow, or preparing
+new commit. The exception is a version that "cannot be used for now" (or, if it is in
+use already, "cannot be checked for now"): every error may pass by itself, because
+the renderer failed, was busy or too slow, or preparing
 the whole catalog took too long. That version is eligible for another check after
 ten minutes, then after delays that double up to a day. If anything else is wrong
 as well, only a new commit helps. Restarting the helper clears this history. A

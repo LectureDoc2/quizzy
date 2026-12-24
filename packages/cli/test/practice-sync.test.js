@@ -45,6 +45,21 @@ const follow = (options = {}) => createPracticeRepository({
   repository: pathToFileURL(upstream).href, directory, allowFile: true, ...options
 });
 const inUse = (name) => readFileSync(join(directory, 'current', name), 'utf8');
+/**
+ * Commits a quiz with a `secret`, which is refused, and puts it among the
+ * releases as a helper would have done that did not know this rule yet.
+ */
+function publishedByAnOlderHelper() {
+  const quiz = JSON.stringify({ ...JSON.parse(QUIZ), secret: 'unused' });
+  write('animals/legs.json', quiz);
+  const id = commit();
+  const release = join(directory, 'releases', id);
+  mkdirSync(join(release, 'animals'), { recursive: true });
+  writeFileSync(join(release, 'practice.json'), catalogOf('one'));
+  writeFileSync(join(release, 'animals/legs.json'), quiz);
+  writeFileSync(join(release, '.commit'), `${id}\n`);
+  return id;
+}
 
 function setUp() {
   root = mkdtempSync(join(tmpdir(), 'quizzy-sync-'));
@@ -116,6 +131,53 @@ describe('Following a practice repository', () => {
     assert.strictEqual(await pinned.update(), first);
     assert.strictEqual(await pinned.update(), null);
     assert.strictEqual(inUse('practice.json'), catalogOf('one'));
+  });
+
+  it('checks a version it has before going back to it', async () => {
+    const old = publishedByAnOlderHelper();
+    write('animals/legs.json', QUIZ);
+    const good = commit();
+    await follow().update();
+    write('practice.json', catalogOf('one', 'two'));
+    const newer = commit();
+    await follow().update();
+    rmSync(upstream, { recursive: true });
+
+    const { update, status } = follow({ ref: old });
+    await assert.rejects(update(), /^Error: commit [0-9a-f]{40} cannot be used:\n.*Remove "secret"/);
+    assert.strictEqual(readlinkSync(join(directory, 'current')), `releases/${newer}`);
+    assert.deepStrictEqual(status(), { candidate: old, current: newer, refused: true });
+    assert.strictEqual(await update(), null, 'not checked again');
+    assert.strictEqual(await follow({ ref: good }).update(), good, 'without the network');
+  });
+
+  it('checks the version in use once when it starts, and leaves it in use', async (t) => {
+    const old = publishedByAnOlderHelper();
+    symlinkSync(`releases/${old}`, join(directory, 'current'));
+    assert.strictEqual(await follow({ checkCurrent: false }).update(), null);
+
+    const { update, status } = follow();
+    await assert.rejects(update(), /is in use, but this version of Quizzy would not publish it:\n.*Remove "secret"/);
+    assert.deepStrictEqual(status(), { candidate: old, current: old, refused: true });
+    assert.strictEqual(await update(), null, 'said once');
+
+    write('animals/legs.json', QUIZ);
+    const good = commit();
+    assert.strictEqual(await update(), good);
+
+    // Nothing is wrong with it, but the renderer is not there yet.
+    t.mock.method(console, 'warn', () => {});
+    const restarted = follow({ retryMs: 0 });
+    const before = process.env.RENDER_SOCKET;
+    try {
+      process.env.RENDER_SOCKET = join(root, 'nobody-listens.sock');
+      await assert.rejects(restarted.update(), /is in use, but cannot be checked for now:\n/);
+    } finally {
+      if (before === undefined) delete process.env.RENDER_SOCKET;
+      else process.env.RENDER_SOCKET = before;
+    }
+    assert.strictEqual(await restarted.update(), null);
+    assert.deepStrictEqual(restarted.status(), { candidate: good, current: good, refused: false });
   });
 
   it('refuses a version with a link, a submodule, an executable or an oversized file, once', async () => {
@@ -454,6 +516,16 @@ describe('practice-sync', () => {
     const { status, stderr } = once(LOCAL_TOOL, ['--once'], { ...env, PRACTICE_REPO_REF: 'gone' });
     assert.strictEqual(status, 1);
     assert.match(stderr, /^The practice quizzes stay as they are: the repository has no branch "gone"/);
+  });
+
+  it('says at its start if the version in use would be refused today, but not at every look from cron', async () => {
+    const old = publishedByAnOlderHelper();
+    symlinkSync(`releases/${old}`, join(directory, 'current'));
+    assert.deepStrictEqual(once(LOCAL_TOOL, ['--once'], environment()), { status: 0, stdout: '', stderr: '' });
+    const helper = start(process.execPath, [LOCAL_TOOL], environment());
+    await printed(helper, /stay as they are: commit [0-9a-f]{40} is in use, but[^]*Remove "secret"/);
+    assert.strictEqual(helper.exitCode, null);
+    assert.strictEqual(inUse('.commit').trim(), old);
   });
 
   it('explains what is missing or wrong', () => {

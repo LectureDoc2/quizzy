@@ -399,7 +399,8 @@ The design assumes that one of their accounts may be taken over.
   something in the page itself (`url(#id)`). Every `<` that does not start an allowed tag
   is escaped, so that removing one tag cannot put another together. Authors are still
   trusted to write the content. The history of the repository says which account did;
-  reverting the commit removes it, and `PRACTICE_REPO_REF` freezes a good version.
+  reverting the commit removes it, and `PRACTICE_REPO_REF` freezes a good version. That
+  version has to pass the check of the installed Quizzy version, like any other.
 
 ---
 

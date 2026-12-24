@@ -380,7 +380,9 @@ sequenceDiagram
 
 The catalog may be kept up to date by a separate process that follows a git repository
 (`packages/cli/src/practice-sync.js`, [DEPLOY.md §11d](../operations/DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional)).
-The helper checks each new release before switching the `current` link.
+The helper checks each release before switching the `current` link, also one it
+still has from before. If there is nothing newer when it starts, it checks the one
+in use, which stays in place either way.
 The API server checks the main catalog path every `PRACTICE_CATALOG_WATCH_SECONDS`.
 On a change it loads and renders the candidate independently. A missing, empty
 or invalid candidate leaves the active catalog in place. Helper and API server try

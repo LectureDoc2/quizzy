@@ -341,20 +341,23 @@ async function buildPracticeCatalog(definition, loadQuiz, {
     }
 
     const prepared = await prepareQuiz(quiz, { practice: true });
-    if (performance.now() > deadline) {
-      errors.push('The practice catalog took too long to prepare.');
-      temporaryErrors++;
-      stoppedEarly = true;
-      break;
-    }
+    const late = performance.now() > deadline;
+    // Before the time limit: what is wrong with this quiz is known, and may be
+    // something that no further try mends.
     if (!prepared.valid) {
       if (prepared.temporary) temporaryErrors++;
       const source = sourceOf(entry.file);
       skip(source === undefined
         ? `the quiz is invalid: ${prepared.errors.join('; ')}`
         : `the quiz is invalid\n${locateQuizMessages(source, prepared.errors).join('\n').replace(/^/gm, '    ')}`);
-      continue;
     }
+    if (late) {
+      errors.push('The practice catalog took too long to prepare.');
+      temporaryErrors++;
+      stoppedEarly = true;
+      break;
+    }
+    if (!prepared.valid) continue;
     remaining -= Buffer.byteLength(JSON.stringify(prepared.quiz));
     if (remaining < 0) {
       errors.push('The rendered practice quizzes exceed the catalog size limit.');

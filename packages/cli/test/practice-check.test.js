@@ -64,12 +64,12 @@ describe('check, while the renderer does not answer', () => {
     let now = 0;
     t.mock.method(performance, 'now', () => (now += 61_000));
     let { errors, temporary } = await check(dir);
-    assertErrors(errors, NOT_RENDERED, /took too long/);
+    assertErrors(errors, NOT_RENDERED, NOT_RENDERED, /took too long/);
     assert.strictEqual(temporary, true);
 
     write('a.json', { ...QUIZ, secret: 'unused' });
     ({ errors, temporary } = await check(dir));
-    assertErrors(errors, NOT_RENDERED, /took too long/, /^a\.json: Remove "secret"/);
+    assertErrors(errors, NOT_RENDERED, NOT_RENDERED, /took too long/, /^a\.json: Remove "secret"/);
     assert.strictEqual(temporary, false);
   });
 });

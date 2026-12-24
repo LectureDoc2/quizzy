@@ -96,9 +96,31 @@ describe('Practice catalog', () => {
     t.mock.method(performance, 'now', () => now);
     const slow = () => { now += 61_000; return busy(); };
     assert.deepStrictEqual(await run([bad, good, { ...good, id: 'next' }], { prepareQuiz: slow }),
-      { errors: ['Bad ID', 'worker busy', 'too long'], temporary: false });
+      { errors: ['Bad ID', 'worker busy', 'worker busy', 'too long'], temporary: false });
     assert.deepStrictEqual(await run([good, { ...good, id: 'next' }], { prepareQuiz: slow }),
-      { errors: ['worker busy', 'too long'], temporary: true });
+      { errors: ['worker busy', 'worker busy', 'too long'], temporary: true });
+  });
+
+  it('says what is wrong with the quiz that used up the time', async () => {
+    write('practice.json', { quizzes: ['a', 'b'].map((id) => ({ id, file: 'invalid.json' })) });
+    const run = (result) => loadPracticeCatalog(join(dir, 'practice.json'), {
+      maxLoadMs: 1,
+      prepareQuiz: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        return { valid: false, ...result };
+      }
+    });
+    const broken = await run({ errors: ['line 1: no questions'] });
+    assert.strictEqual(broken.errors.length, 2);
+    assert.match(broken.errors[0], /^entry 1 \("a"\): the quiz is invalid[^]*no questions/);
+    assert.match(broken.errors[1], /too long/);
+    assert.strictEqual(broken.temporary, false, 'the quiz has to be corrected');
+    assert.strictEqual(broken.stoppedEarly, true);
+
+    const busy = await run({ errors: ['worker busy'], temporary: true });
+    assert.match(busy.errors[0], /worker busy/);
+    assert.match(busy.errors[1], /too long/);
+    assert.strictEqual(busy.temporary, true);
   });
 
   it('keeps formatting but removes navigation, resource loads and layout styles in practice', async () => {

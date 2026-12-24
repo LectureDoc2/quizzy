@@ -204,6 +204,16 @@ describe('Exam', () => {
     assert.strictEqual(exam.setExtraMinutes('b', 5, 0), 'exam_extra_ended');
   });
 
+  it('does not count the extra time of those who have ended against the others', () => {
+    const exam = started(['a', 'b'], examQuiz({ examMinutes: 480 }));
+    exam.setExtraMinutes('a', 90, 0);
+    assert.strictEqual(exam.setExtraMinutes(null, 45, 0), 'exam_extra_invalid', '615 minutes for one of them');
+    exam.end('a', 'student');
+    assert.strictEqual(exam.setExtraMinutes(null, 45, 0), null);
+    assert.strictEqual(exam.deadlineOf('b'), 525 * MINUTE);
+    assert.strictEqual(exam.lanes.get('a').endedBy, 'student');
+  });
+
   it('takes extra time back only as long as that ends nobody\'s exam', () => {
     const exam = started();
     exam.setExtraMinutes('a', 30, 0);
@@ -832,6 +842,33 @@ describe('Exam over the wire', () => {
     await take(ann.ws, 'exam_left');
     await exam.progress((p) => p.participants.length === 0);
     await exam.join('Ann Archer');
+  });
+
+  it('forgets the extra time of a student who leaves the lobby, not of one who is away', async () => {
+    const exam = await open({ examMinutes: 480 });
+    const [ann, ben, cem] = [await exam.join('Ann Archer'), await exam.join('Ben Baker'), await exam.join('Cem Cook')];
+    for (const { id } of [ann, cem]) send(exam.control, { type: 'exam_extra_time', participantId: id, minutes: 90 });
+    await take(cem.ws, 'exam_time');
+    send(exam.control, { type: 'exam_extra_time', participantId: ben.id, minutes: 30 });
+    await take(ben.ws, 'exam_time');
+
+    // Ben's phone is gone for a moment.
+    ben.ws.close();
+    await exam.progress((p) => p.participants.find(({ id }) => id === ben.id)?.connected === false);
+    const back = await exam.connect();
+    send(back, { type: 'rejoin_room', roomId: exam.roomId, resumeToken: ben.joined.resumeToken });
+    assert.strictEqual((await take(back, 'rejoined')).exam.minutes, 510);
+
+    const toAll = { type: 'exam_extra_time', participantId: null, minutes: 45 };
+    send(exam.control, toAll);
+    assert.strictEqual((await take(exam.control, 'error')).code, 'exam_extra_invalid', '615 minutes for two of them');
+    send(ann.ws, { type: 'exam_leave' });
+    await take(ann.ws, 'exam_left');
+    send(exam.control, { type: 'kick_participant', participantId: cem.id });
+    await take(cem.ws, 'kicked');
+    send(exam.control, toAll);
+    assert.strictEqual((await take(back, 'exam_time')).minutes, 555);
+    assert.deepStrictEqual([...exam.room.exam.extraBySeat], [[ben.id, 30]]);
   });
 
   it('gives everybody more time, before and during the exam', async () => {

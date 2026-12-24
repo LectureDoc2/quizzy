@@ -112,7 +112,9 @@ export class Exam {
 
     const forAll = id === null ? minutes : this.extraForAll;
     const own = (seat) => (seat === id ? minutes : this.extraFor(seat));
-    const affected = id === null ? [...this.lanes.keys(), ...this.extraBySeat.keys()] : [id];
+    // Not those who have ended: nothing changes for them, whatever they had.
+    const affected = id !== null ? [id]
+      : [...this.lanes.keys(), ...this.extraBySeat.keys()].filter((seat) => !this.lanes.get(seat)?.endedBy);
     const longest = affected.reduce((most, seat) => Math.max(most, own(seat)), 0);
     if (this.minutes + forAll + longest > MAX_TOTAL_MINUTES) return 'exam_extra_invalid';
 

@@ -598,6 +598,9 @@ class Room {
     // joins that each end in a purge must not grow the map until the next
     // question (see enforceDetachedCap()).
     this.optionOrders.delete(id);
+    // And extra time given in the lobby of an exam. Nobody could take it back any
+    // more, but it would limit what everybody else can get.
+    if (this.exam && !this.exam.lanes.has(id)) this.exam.extraBySeat.delete(id);
     // Somebody who never answered leaves nothing to grade: their record goes
     // with them, and their name is free again. Except in an exam that has begun:
     // whoever took part is in the results, and nobody starts over by leaving.

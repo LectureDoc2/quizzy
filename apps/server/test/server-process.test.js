@@ -231,9 +231,18 @@ describe('The server process', () => {
       assert.strictEqual(await version(), 'bbbbbbb');
 
       // Once it is in service, there is nothing left to try.
-      const tried = child.output.stdout.match(new RegExp(retrying, 'g')).length;
+      const tries = () => child.output.stdout.match(new RegExp(retrying, 'g')).length;
+      const tried = tries();
       await new Promise((resolve) => setTimeout(resolve, 300));
-      assert.strictEqual(child.output.stdout.match(new RegExp(retrying, 'g')).length, tried);
+      assert.strictEqual(tries(), tried);
+
+      // Nor if an entry is wrong as well: only another version can help then.
+      away = true;
+      release('ccccccc', 'one', 'Not an id');
+      await printed(child, 'stderr', /"Not an id"\): id must be[^]*keeping the one in service/);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      assert.strictEqual(tries(), tried);
+      assert.strictEqual(await version(), 'bbbbbbb');
 
       child.kill('SIGTERM');
       assert.deepStrictEqual(await child.exited, { code: 0, signal: null });

@@ -67,7 +67,34 @@ describe('Practice catalog', () => {
     assert.strictEqual(await run({ prepareQuiz }), false, 'an invalid quiz stays invalid');
     assert.strictEqual(await run({ prepareQuiz, maxLoadMs: 0 }), true);
     const { prepareQuiz: unanswered } = createRenderSandbox({ socketPath: join(dir, 'missing.sock') });
+    assert.strictEqual(await run({ prepareQuiz: unanswered }), false, 'whatever the renderer does');
+    write('practice.json', { quizzes: [{ id: 'a', file: 'quiz.json' }] });
     assert.strictEqual(await run({ prepareQuiz: unanswered }), true);
+    assert.strictEqual(await run({ prepareQuiz }), false, 'without an error there is nothing to try again');
+  });
+
+  it('does not promise that another try helps if one of the errors needs a correction', async (t) => {
+    const run = async (quizzes, options) => {
+      write('practice.json', { quizzes });
+      const { errors, temporary } = await loadPracticeCatalog(join(dir, 'practice.json'), options);
+      return { errors: errors.map((error) => /Bad ID|worker busy|too long/.exec(error)?.[0]), temporary };
+    };
+    const good = { id: 'good', file: 'quiz.json' };
+    const bad = { id: 'Bad ID', file: 'quiz.json' };
+    const busy = () => ({ valid: false, temporary: true, errors: ['worker busy'] });
+    assert.deepStrictEqual(await run([bad, good], { prepareQuiz: busy }),
+      { errors: ['Bad ID', 'worker busy'], temporary: false });
+    assert.deepStrictEqual(await run([good, bad], { prepareQuiz: busy }),
+      { errors: ['worker busy', 'Bad ID'], temporary: false });
+
+    // A minute for each quiz, of the two that a catalog may take.
+    let now = 0;
+    t.mock.method(performance, 'now', () => now);
+    const slow = () => { now += 61_000; return busy(); };
+    assert.deepStrictEqual(await run([bad, good, { ...good, id: 'next' }], { prepareQuiz: slow }),
+      { errors: ['Bad ID', 'worker busy', 'too long'], temporary: false });
+    assert.deepStrictEqual(await run([good, { ...good, id: 'next' }], { prepareQuiz: slow }),
+      { errors: ['worker busy', 'too long'], temporary: true });
   });
 
   it('keeps formatting but removes navigation, resource loads and layout styles in practice', async () => {

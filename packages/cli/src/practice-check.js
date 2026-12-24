@@ -102,8 +102,8 @@ function review(directory, listed, catalog) {
  * RENDER_TIMEOUT_MS, ...), so that both come to the same verdict.
  *
  * @returns {Promise<{errors: string[], warnings: string[], count: number, temporary: boolean}>}
- *   `temporary`: some of the errors may be gone at the next try, without any
- *   change to the files.
+ *   `temporary`: there are errors, and every one of them may be gone at the next
+ *   try, without any change to the files.
  */
 export async function check(directory) {
   const { files, problems } = selectPracticeFiles(listFiles(directory));
@@ -118,25 +118,27 @@ export async function check(directory) {
       copyFileSync(join(directory, path), join(copy, path));
     }
     const { prepareQuiz } = createRenderSandbox(renderOptionsFromEnv());
-    const { catalog, errors, warnings, ignored, temporary, missing, files: listed } =
+    const { catalog, errors, warnings, ignored, temporary, stoppedEarly, missing, files: listed } =
       await loadPracticeCatalog(join(copy, CATALOG), { prepareQuiz });
-    if (missing) return { errors: [`there is no ${CATALOG} in ${directory}.`], warnings: [], count: 0, temporary };
+    if (missing) return { errors: [`there is no ${CATALOG} in ${directory}.`], warnings: [], count: 0, temporary: false };
 
     if (!catalog.size && !errors.length) errors.push('empty practice catalog');
     const reviewed = review(copy, listed, catalog);
-    const unlisted = files.map(({ path }) => path).filter((path) => !listed.includes(path));
+    // A loader that stopped early may just not have come to a file yet.
+    const unlisted = stoppedEarly ? [] : files.map(({ path }) => path).filter((path) => !listed.includes(path));
+    // What only a change to the files can mend.
+    const lasting = [
+      ...ignored,
+      ...reviewed.ignored,
+      ...unlisted.map((path) => basename(path) === 'catalog.json'
+        ? `${path}: not in use. Add it to "include" in ${CATALOG}.`
+        : `${path}: no catalog lists this file, so nobody would see it. Add an entry for it.`)
+    ];
     return {
-      errors: [
-        ...errors,
-        ...ignored,
-        ...reviewed.ignored,
-        ...unlisted.map((path) => basename(path) === 'catalog.json'
-          ? `${path}: not in use. Add it to "include" in ${CATALOG}.`
-          : `${path}: no catalog lists this file, so nobody would see it. Add an entry for it.`)
-      ],
+      errors: [...errors, ...lasting],
       warnings: [...warnings.filter((warning) => !ignored.includes(warning)), ...reviewed.warnings],
       count: catalog.size,
-      temporary
+      temporary: temporary && lasting.length === 0
     };
   } finally {
     rmSync(copy, { recursive: true, force: true });

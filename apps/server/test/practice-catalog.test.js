@@ -55,10 +55,14 @@ describe('Practice catalog', () => {
     const source = await run({ maxSourceBytes });
     assert.equal(source.catalog.size, 1);
     assert.match(source.errors[0], /source size limit/);
+    assert.strictEqual(source.stoppedEarly, false);
     const rendered = await run({ maxRenderedBytes: Buffer.byteLength(JSON.stringify(QUIZ)) });
     assert.equal(rendered.catalog.size, 1);
     assert.match(rendered.errors[0], /rendered practice quizzes/);
-    assert.match((await run({ maxLoadMs: 0 })).errors[0], /too long/);
+    assert.strictEqual(rendered.stoppedEarly, true);
+    const late = await run({ maxLoadMs: 0 });
+    assert.match(late.errors[0], /too long/);
+    assert.strictEqual(late.stoppedEarly, true);
   });
 
   it('says whether another try may help', async () => {

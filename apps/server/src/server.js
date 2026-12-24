@@ -1115,15 +1115,23 @@ function createQuizServer(options = {}) {
          * More time, for everybody (`participantId: null`) or for one student:
          * `minutes` is the total they get on top of the exam's length, so that
          * sending it twice changes nothing. See Exam.setExtraMinutes().
+         *
+         * This may arrive after somebody's time was up, but before the timer has
+         * said so. Their exam has ended all the same: the last answer they saved
+         * is final, and new time must not open it again. So the old deadlines are
+         * applied first, as of the same moment -- which may end the whole exam.
          */
         case 'exam_extra_time': {
           const room = getRoomForPresenter(ws);
-          if (!room?.exam || room.state === 'ended') return;
+          if (!room?.exam) return;
+          const now = Date.now();
+          if (room.state === 'exam') settleExam(room, [], now);
+          if (room.state === 'ended') return;
 
           const { participantId, minutes } = msg;
           const forAll = participantId === null;
           const code = forAll || room.hasSeat(participantId)
-            ? room.exam.setExtraMinutes(participantId, minutes)
+            ? room.exam.setExtraMinutes(participantId, minutes, now)
             : 'exam_extra_ended';
           if (code) {
             safeSend(ws, { type: 'error', code, message: EXTRA_TIME_REFUSALS[code] });
@@ -1134,11 +1142,11 @@ function createQuizServer(options = {}) {
               safeSend(seat, {
                 type: 'exam_time',
                 minutes: room.examInfo(id).minutes,
-                timeRemainingMs: room.state === 'exam' ? room.exam.timeRemainingMs(id) : null
+                timeRemainingMs: room.state === 'exam' ? room.exam.timeRemainingMs(id, now) : null
               });
             }
           }
-          if (room.state === 'exam') settleExam(room);
+          if (room.state === 'exam') settleExam(room, [], now);
           else reportExamProgress(room);
           break;
         }
@@ -1656,10 +1664,11 @@ function createQuizServer(options = {}) {
    * The one way an exam gets from running to results without the lecturer.
    *
    * @param {string[]} [ended] whose exam has just ended other than by time
+   * @param {number} [now]
    */
-  function settleExam(room, ended = []) {
-    const closed = new Set([...ended, ...room.exam.closeExpired()]);
-    if (room.exam.isOver()) {
+  function settleExam(room, ended = [], now = Date.now()) {
+    const closed = new Set([...ended, ...room.exam.closeExpired(now)]);
+    if (room.exam.isOver(now)) {
       endGame(room);
       return;
     }
@@ -1667,18 +1676,18 @@ function createQuizServer(options = {}) {
       if (closed.has(id)) sendRoomState(ws, room, id);
     }
     for (const request of room.exam.admissions.values()) {
-      const code = room.examClosedTo(request.name);
+      const code = room.examClosedTo(request.name, now);
       if (!code) continue;
       room.exam.admissions.delete(request.id);
       turnAway(request, code);
     }
     // A student leaving can invalidate the last pending device transfer.
     // With no open seat or request there is no timer to wake us again.
-    if (room.exam.isOver()) {
+    if (room.exam.isOver(now)) {
       endGame(room);
       return;
     }
-    room.scheduleExamTimer();
+    room.scheduleExamTimer(now);
     reportExamProgress(room);
   }
 

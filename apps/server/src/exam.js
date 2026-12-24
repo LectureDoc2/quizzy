@@ -102,7 +102,8 @@ export class Exam {
    * Give everybody (`id` null) or one student extra minutes: the total they have
    * from now on, not an addition, so that a slip can be corrected and a repeated
    * message changes nothing. Before the start as well as during the exam. Whoever
-   * has ended stays ended.
+   * has ended stays ended -- which this can only tell once closeExpired(now) has
+   * closed the lanes whose time is up; a timer may be late.
    *
    * @returns {string|null} an error code, or null if the extra time is set
    */

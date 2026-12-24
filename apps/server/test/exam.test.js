@@ -764,6 +764,44 @@ describe('Exam over the wire', () => {
     assert.strictEqual(exam.room.exam.lanes.get(ann.id).answers.size, 0);
   });
 
+  it('gives no more time to a student whose time was up, even before the timer has fired', async () => {
+    for (const forAll of [false, true]) {
+      const exam = await open();
+      const [ann, ben] = await exam.start('Ann Archer', 'Ben Baker');
+      send(ann.ws, { type: 'exam_answer', position: 0, answer: rightAnswer(ann.view.question), revision: 1 });
+      await take(ann.ws, 'exam_saved');
+      send(exam.control, { type: 'exam_extra_time', participantId: ben.id, minutes: 10 });
+      await take(ben.ws, 'exam_time');
+
+      // Ann's time is up and Ben's is not; the timer is late.
+      clearTimeout(exam.room.examTimer);
+      exam.room.exam.startedAt -= 61 * MINUTE;
+      send(exam.control, { type: 'exam_extra_time', participantId: forAll ? null : ann.id, minutes: 5 });
+      if (forAll) assert.strictEqual((await take(ben.ws, 'exam_time')).minutes, 75);
+      else assert.strictEqual((await take(exam.control, 'error')).code, 'exam_extra_ended');
+      assert.deepStrictEqual(await take(ann.ws, 'exam_waiting'), { type: 'exam_waiting', endedBy: 'time' });
+
+      send(ann.ws, { type: 'exam_answer', position: 0, answer: null });
+      await take(ann.ws, 'exam_waiting');
+      assert.ok(!ann.ws.inbox.some((m) => m.type === 'exam_time'));
+      send(ben.ws, { type: 'exam_end', position: 0, answer: rightAnswer(ben.view.question) });
+      assert.strictEqual((await take(ann.ws, 'game_ended')).score, 100, 'the last answer saved in time');
+      assert.strictEqual((await take(ben.ws, 'game_ended')).score, 100);
+    }
+  });
+
+  it('gives no more time once everybody\'s was up, even before the timer has fired', async () => {
+    const exam = await open();
+    const [ann] = await exam.start('Ann Archer');
+    clearTimeout(exam.room.examTimer);
+    exam.room.exam.startedAt -= 60 * MINUTE;
+    send(exam.control, { type: 'exam_extra_time', participantId: null, minutes: 5 });
+    await take(ann.ws, 'game_ended');
+    await take(exam.control, 'game_ended');
+    assert.strictEqual(exam.room.state, 'ended');
+    assert.strictEqual(exam.room.exam.extraForAll, 0);
+  });
+
   it('puts a page right that is on another question, and refuses what is no answer', async () => {
     const exam = await open();
     const [ann] = await exam.start('Ann Archer');

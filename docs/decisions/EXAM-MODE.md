@@ -86,9 +86,10 @@ server's clock decides: an answer after the deadline is refused.
 
 **Extra time** is set as a total, not added, so that a slip can be corrected and a
 repeated message changes nothing. It can be set for one student or for all,
-before and during the exam. Taking time back cannot end anybody's exam on the spot.
-A student's extra time counts towards the longest exam (10 hours) only while they
-are working or waiting for the start.
+before and during the exam. Taking time back cannot end anybody's exam on the spot,
+and new time cannot reopen one: before a change, the server ends every lane whose
+time is up, even if the timer has not fired yet. A student's extra time counts towards
+the longest exam (10 hours) only while they are working or waiting for the start.
 
 ## 4. Joining, coming back, leaving
 

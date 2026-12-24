@@ -45,12 +45,12 @@ import { validateQuiz } from '@quizzy/core/quiz-validator.js';
  * @returns {{valid: true, quiz: object, warnings: string[]} |
  *           {valid: false, errors: string[]}}
  */
-export function prepareQuiz(quiz) {
+export function prepareQuiz(quiz, { practice = false } = {}) {
   const structure = validateQuiz(quiz);
   if (!structure.valid) return { valid: false, errors: structure.errors };
 
   const highlighted = renderCodeInQuiz(quiz);
-  const sanitized = sanitizeQuiz(highlighted.quiz);
+  const sanitized = sanitizeQuiz(highlighted.quiz, practice);
   return {
     valid: true,
     quiz: renderQuiz(sanitized.quiz),

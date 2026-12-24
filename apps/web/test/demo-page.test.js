@@ -159,6 +159,7 @@ test('every demo quiz is valid, renders as written, and draws no advice', () => 
     const prepared = prepareQuiz(quiz);
     assert.ok(prepared.valid, `${file}: rejected by the pipeline`);
     assert.deepStrictEqual(prepared.warnings, [], `${file}: the pipeline warns`);
+    assert.deepStrictEqual(prepareQuiz(quiz, { practice: true }), prepared, `${file}: practice mode changes it`);
     assert.deepStrictEqual(checkAuthoring(quiz), [], `${file}: the check gives advice`);
     assert.deepStrictEqual(checkSecret(quiz), [], `${file}: the check warns about the secret`);
   }

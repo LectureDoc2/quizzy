@@ -5,7 +5,7 @@ import { createRenderSandbox } from './render-sandbox.js';
 import { questionExcerpt } from './practice-stats.js';
 import { parseJson, formatJsonError, JsonSyntaxError } from '@quizzy/core/json-location.js';
 import { locateQuizMessages } from '@quizzy/core/quiz-validator.js';
-import { MAX_PRACTICE_FILE_BYTES } from '@quizzy/core/practice-files.js';
+import { MAX_PRACTICE_FILE_BYTES, MAX_PRACTICE_TOTAL_BYTES } from '@quizzy/core/practice-files.js';
 
 /**
  * The quizzes a student may play on their own, without a presenter.
@@ -214,18 +214,27 @@ function emptyPracticeCatalog() {
  *   Returns a catalog named in `include`, parsed, with what loads *its* quizzes;
  *   throws if it cannot.
  * @param {string|null} [options.version] See PracticeCatalog.
- * @returns {Promise<{catalog: PracticeCatalog, errors: string[], warnings: string[], ignored: string[]}>}
- *   `ignored`: those of the warnings that are about properties without effect.
+ * @returns {Promise<{catalog: PracticeCatalog, errors: string[], warnings: string[], ignored: string[],
+ *   temporary: boolean}>} `ignored`: those of the warnings that are about properties
+ *   without effect. `temporary`: there are errors, and every one of them may be gone
+ *   at the next try, without any change to the catalog. One that only a change
+ *   can mend makes further tries pointless.
  */
 async function buildPracticeCatalog(definition, loadQuiz, {
   prepareQuiz = createRenderSandbox().prepareQuiz,
   sourceOf = () => undefined,
   loadInclude = () => { throw new Error('this catalog cannot include others'); },
-  version = null
+  version = null,
+  maxRenderedBytes = 64 * 1024 * 1024,
+  maxLoadMs = 120_000
 } = {}) {
+  const deadline = performance.now() + maxLoadMs;
+  let remaining = maxRenderedBytes;
   const errors = [];
   const warnings = [];
   const ignored = [];
+  // How many of the errors may be gone at the next try.
+  let temporaryErrors = 0;
   const reportIgnored = (messages) => {
     warnings.push(...messages);
     ignored.push(...messages);
@@ -238,7 +247,8 @@ async function buildPracticeCatalog(definition, loadQuiz, {
       catalog: emptyPracticeCatalog(),
       errors: ['the catalog must be a JSON object with a "quizzes" array, an "include" array, or both.'],
       warnings,
-      ignored
+      ignored,
+      temporary: false
     };
   }
 
@@ -257,11 +267,12 @@ async function buildPracticeCatalog(definition, loadQuiz, {
 
   /* The catalog's own quizzes first, then each included catalog's, in the
      order of `include`. */
-  const listed = entriesOf(definition, { from: '', loadQuiz, sourceOf }, errors, reportIgnored);
-  listed.push(...readIncludes(definition.include ?? [], loadInclude, errors, reportIgnored));
+  // Collect one extra entry to detect overflow without expanding whole catalogs.
+  const listed = entriesOf(definition, { from: '', loadQuiz, sourceOf }, errors, reportIgnored, MAX_ENTRIES + 1);
+  readIncludes(definition.include ?? [], loadInclude, errors, reportIgnored, listed);
 
   if (listed.length > MAX_ENTRIES) {
-    errors.push(`only the first ${MAX_ENTRIES} of ${listed.length} quizzes are loaded.`);
+    errors.push(`only the first ${MAX_ENTRIES} of at least ${listed.length} quizzes are loaded.`);
   }
 
   const entries = new Map();
@@ -326,13 +337,24 @@ async function buildPracticeCatalog(definition, loadQuiz, {
       continue;
     }
 
-    const prepared = await prepareQuiz(quiz);
+    const prepared = await prepareQuiz(quiz, { practice: true });
+    if (performance.now() > deadline) {
+      errors.push('The practice catalog took too long to prepare.');
+      temporaryErrors++;
+      break;
+    }
     if (!prepared.valid) {
+      if (prepared.temporary) temporaryErrors++;
       const source = sourceOf(entry.file);
       skip(source === undefined
         ? `the quiz is invalid: ${prepared.errors.join('; ')}`
         : `the quiz is invalid\n${locateQuizMessages(source, prepared.errors).join('\n').replace(/^/gm, '    ')}`);
       continue;
+    }
+    remaining -= Buffer.byteLength(JSON.stringify(prepared.quiz));
+    if (remaining < 0) {
+      errors.push('The rendered practice quizzes exceed the catalog size limit.');
+      break;
     }
     const misspelt = ['category', 'lecturer', 'lecture'].flatMap((field) =>
       [metadata[field] ?? []].flat().map((value) => checkSpelling(field, value)).filter(Boolean));
@@ -359,7 +381,8 @@ async function buildPracticeCatalog(definition, loadQuiz, {
     catalog: new PracticeCatalog({ resultsMs: resultsSeconds * 1000, entries, version }),
     errors,
     warnings,
-    ignored
+    ignored,
+    temporary: errors.length > 0 && temporaryErrors === errors.length
   };
 }
 
@@ -368,7 +391,7 @@ async function buildPracticeCatalog(definition, loadQuiz, {
  * and the catalog's `defaults`. A default that makes no sense is reported once
  * and left out, rather than taking every quiz of the catalog with it.
  */
-function entriesOf(definition, source, errors, reportIgnored) {
+function entriesOf(definition, source, errors, reportIgnored, limit) {
   const { from } = source;
   const prefix = from === '' ? '' : `${from.slice(0, -2)}: `;
   reportIgnored(unknownProperties(definition, CATALOG_PROPERTIES).map((w) => `${prefix}${w}`));
@@ -387,7 +410,7 @@ function entriesOf(definition, source, errors, reportIgnored) {
       }
     }
   }
-  return (definition.quizzes ?? []).map((entry, index) => ({ entry, index, defaults, ...source }));
+  return (definition.quizzes ?? []).slice(0, limit).map((entry, index) => ({ entry, index, defaults, ...source }));
 }
 
 /**
@@ -395,12 +418,12 @@ function entriesOf(definition, source, errors, reportIgnored) {
  * A catalog that cannot be used costs its own quizzes only: it is typically
  * one author's, and the others' must not depend on it.
  */
-function readIncludes(include, loadInclude, errors, reportIgnored) {
+function readIncludes(include, loadInclude, errors, reportIgnored, listed) {
   if (include.length > MAX_INCLUDES) {
     errors.push(`only the first ${MAX_INCLUDES} of ${include.length} included catalogs are loaded.`);
   }
-  const listed = [];
   for (const [position, file] of include.slice(0, MAX_INCLUDES).entries()) {
+    if (listed.length > MAX_ENTRIES) break;
     if (typeof file !== 'string' || file === '') {
       errors.push(`include ${position + 1}: must be a path -- skipped.`);
       continue;
@@ -422,9 +445,8 @@ function readIncludes(include, loadInclude, errors, reportIgnored) {
         errors.push(`${file}: "${property}" only works in the main catalog; ignored here.`);
       }
     }
-    listed.push(...entriesOf(definition, { from: `${file}, `, loadQuiz, sourceOf }, errors, reportIgnored));
+    listed.push(...entriesOf(definition, { from: `${file}, `, loadQuiz, sourceOf }, errors, reportIgnored, MAX_ENTRIES + 1 - listed.length));
   }
-  return listed;
 }
 
 /**
@@ -449,12 +471,13 @@ function isInside(directory, target) {
  * The text of an ordinary file of at most MAX_PRACTICE_FILE_BYTES. Asking first
  * matters: reading a pipe would block the process that holds every lecture.
  */
-function readPracticeFile(path) {
+function readPracticeFile(path, charge = () => {}) {
   const stats = statSync(path);
   if (!stats.isFile()) throw new Error('not an ordinary file');
   if (stats.size > MAX_PRACTICE_FILE_BYTES) {
     throw new Error(`larger than ${MAX_PRACTICE_FILE_BYTES / 1024 / 1024} MB`);
   }
+  charge(stats.size);
   return readFileSync(path, 'utf8');
 }
 
@@ -466,7 +489,7 @@ function readPracticeFile(path) {
  * @param {string} directory A real path.
  * @param {(path: string) => void} onRead Told the path of every file asked for.
  */
-function createReader(directory, onRead) {
+function createReader(directory, onRead, charge) {
   const sources = new Map();
   return {
     read(file) {
@@ -475,8 +498,9 @@ function createReader(directory, onRead) {
       if (!isInside(directory, target) || !isInside(directory, realpathSync(target))) {
         throw new Error('the file must be inside the catalog\'s directory');
       }
-      const text = readPracticeFile(target);
+      const text = readPracticeFile(target, charge);
       const value = parseJson(text);
+      sources.clear(); // Only the most recent quiz can still need error locations.
       sources.set(file, text);
       return value;
     },
@@ -507,24 +531,32 @@ function readVersion(directory) {
  * @param {string} [path]
  * @param {object} [options] Passed on to buildPracticeCatalog().
  * @returns {Promise<{catalog: PracticeCatalog, errors: string[], warnings: string[],
- *   ignored: string[], missing: boolean, unreadable: boolean, files: string[]}>} `files`: every file
- *   the catalog names, itself included, relative to its directory. `unreadable`:
- *   there is a catalog, but not one that can be used at all.
+ *   ignored: string[], temporary: boolean, missing: boolean, unreadable: boolean, files: string[]}>}
+ *   `files`: every file the catalog names, itself included, relative to its
+ *   directory. `unreadable`: there is a catalog, but not one that can be used at
+ *   all. `temporary`: see buildPracticeCatalog().
  */
 async function loadPracticeCatalog(path = DEFAULT_PRACTICE_CATALOG_PATH, options = {}) {
-  const nothing = { catalog: emptyPracticeCatalog(), errors: [], warnings: [], ignored: [], missing: false, unreadable: false, files: [] };
+  const nothing = { catalog: emptyPracticeCatalog(), errors: [], warnings: [], ignored: [], temporary: false, missing: false, unreadable: false, files: [] };
+  // Count every read, including repeated references to the same file.
+  let budget = options.maxSourceBytes ?? MAX_PRACTICE_TOTAL_BYTES;
+  function charge(bytes) {
+    budget -= bytes;
+    if (budget < 0) throw new Error('practice catalog source size limit exceeded');
+  }
   let directory;
   let definition;
   try {
     directory = realpathSync(dirname(resolve(path)));
-    definition = parseJson(readPracticeFile(join(directory, basename(path))));
+    const text = readPracticeFile(join(directory, basename(path)), charge);
+    definition = parseJson(text);
   } catch (err) {
     if (err.code === 'ENOENT') return { ...nothing, missing: true };
     return { ...nothing, errors: [cannotRead('the catalog', err)], unreadable: true };
   }
 
   const files = new Set([basename(path)]);
-  const readerFor = (within) => createReader(within, (target) => files.add(relative(directory, target)));
+  const readerFor = (within) => createReader(within, (target) => files.add(relative(directory, target)), charge);
   const main = readerFor(directory);
   const loadInclude = (file) => {
     const included = main.read(file);

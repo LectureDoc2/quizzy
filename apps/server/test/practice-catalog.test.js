@@ -11,6 +11,9 @@ import {
   DEFAULT_RESULTS_SECONDS
 } from '../src/practice-catalog.js';
 
+import { prepareQuiz } from '../src/quiz-pipeline.js';
+import { createRenderSandbox } from '../src/render-sandbox.js';
+
 const QUIZ = {
   title: 'Catalog Quiz',
   secret: 'not-for-practice',
@@ -43,6 +46,69 @@ describe('Practice catalog', () => {
     write('practice.json', definition);
     return loadPracticeCatalog(join(dir, 'practice.json'));
   }
+
+  it('limits the whole load, including repeated reads and rendered output', async () => {
+    const definition = { quizzes: ['first', 'second'].map(id => ({ id, file: 'quiz.json' })) };
+    write('practice.json', definition);
+    const run = options => loadPracticeCatalog(join(dir, 'practice.json'), options);
+    const maxSourceBytes = Buffer.byteLength(JSON.stringify(definition) + JSON.stringify(QUIZ));
+    const source = await run({ maxSourceBytes });
+    assert.equal(source.catalog.size, 1);
+    assert.match(source.errors[0], /source size limit/);
+    const rendered = await run({ maxRenderedBytes: Buffer.byteLength(JSON.stringify(QUIZ)) });
+    assert.equal(rendered.catalog.size, 1);
+    assert.match(rendered.errors[0], /rendered practice quizzes/);
+    assert.match((await run({ maxLoadMs: 0 })).errors[0], /too long/);
+  });
+
+  it('says whether another try may help', async () => {
+    write('practice.json', { quizzes: [{ id: 'a', file: 'quiz.json' }, { id: 'b', file: 'invalid.json' }] });
+    const run = async options => (await loadPracticeCatalog(join(dir, 'practice.json'), options)).temporary;
+    assert.strictEqual(await run({ prepareQuiz }), false, 'an invalid quiz stays invalid');
+    assert.strictEqual(await run({ prepareQuiz, maxLoadMs: 0 }), true);
+    const { prepareQuiz: unanswered } = createRenderSandbox({ socketPath: join(dir, 'missing.sock') });
+    assert.strictEqual(await run({ prepareQuiz: unanswered }), false, 'whatever the renderer does');
+    write('practice.json', { quizzes: [{ id: 'a', file: 'quiz.json' }] });
+    assert.strictEqual(await run({ prepareQuiz: unanswered }), true);
+    assert.strictEqual(await run({ prepareQuiz }), false, 'without an error there is nothing to try again');
+  });
+
+  it('does not promise that another try helps if one of the errors needs a correction', async (t) => {
+    const run = async (quizzes, options) => {
+      write('practice.json', { quizzes });
+      const { errors, temporary } = await loadPracticeCatalog(join(dir, 'practice.json'), options);
+      return { errors: errors.map((error) => /Bad ID|worker busy|too long/.exec(error)?.[0]), temporary };
+    };
+    const good = { id: 'good', file: 'quiz.json' };
+    const bad = { id: 'Bad ID', file: 'quiz.json' };
+    const busy = () => ({ valid: false, temporary: true, errors: ['worker busy'] });
+    assert.deepStrictEqual(await run([bad, good], { prepareQuiz: busy }),
+      { errors: ['Bad ID', 'worker busy'], temporary: false });
+    assert.deepStrictEqual(await run([good, bad], { prepareQuiz: busy }),
+      { errors: ['worker busy', 'Bad ID'], temporary: false });
+
+    // A minute for each quiz, of the two that a catalog may take.
+    let now = 0;
+    t.mock.method(performance, 'now', () => now);
+    const slow = () => { now += 61_000; return busy(); };
+    assert.deepStrictEqual(await run([bad, good, { ...good, id: 'next' }], { prepareQuiz: slow }),
+      { errors: ['Bad ID', 'worker busy', 'too long'], temporary: false });
+    assert.deepStrictEqual(await run([good, { ...good, id: 'next' }], { prepareQuiz: slow }),
+      { errors: ['worker busy', 'too long'], temporary: true });
+  });
+
+  it('keeps formatting but removes navigation, resource loads and layout styles in practice', async () => {
+    const text = '<a href="https://example.org">Read</a><img src="pic"><pre style="text-align:left;">x</pre>';
+    const options = ['<svg width="8"><path fill="#fff" stroke="url(other)" /></svg>', '<b style="position:fixed">B</b>'];
+    const quiz = { questions: [{ ...QUIZ.questions[0], text, options }] };
+    const { catalog, warnings } = await buildPracticeCatalog({ quizzes: [{ id: 'a', file: 'q' }] }, () => quiz);
+    const q = catalog.get('a').quiz.questions[0];
+    assert.deepEqual(q, prepareQuiz(quiz, { practice: true }).quiz.questions[0]);
+    assert.match(prepareQuiz(quiz).quiz.questions[0].text, /href=/);
+    assert.equal(q.text, '<a>Read</a><pre style="text-align:left;">x</pre>');
+    assert.deepEqual(q.options, ['<svg width="8"><path fill="#fff" /></svg>', '<b>B</b>']);
+    assert.ok(warnings.some(w => w.includes('removed href')));
+  });
 
   it('loads entries in file order, with category, description and counts', async () => {
     const { catalog, errors } = await load({
@@ -134,7 +200,7 @@ describe('Practice catalog', () => {
 
   it('loads only the first 500 entries, and says so', async () => {
     const { errors } = await load({ quizzes: Array(501).fill('not an object') });
-    assert.strictEqual(errors[0], 'only the first 500 of 501 quizzes are loaded.');
+    assert.strictEqual(errors[0], 'only the first 500 of at least 501 quizzes are loaded.');
     assert.strictEqual(errors.length, 1 + 500);
   });
 

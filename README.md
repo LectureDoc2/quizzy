@@ -97,7 +97,10 @@ Without one, practice mode is off. The quizzes of our own server are in
 - `resultsSeconds` — how long each results screen stays up (default 120, at
   most 600). The countdown restarts on reconnection.
 
-Every quiz is validated and rendered once when the catalog is loaded; an entry
+A catalog can list 500 quizzes across up to 100 included catalogs. Loading allows
+32 MiB of source (including repeated reads), 64 MiB of rendered quiz JSON and
+two minutes of preparation, checked after each render. Automatic updates keep
+the working catalog on errors or an empty result. On manual loading, an entry
 that fails is skipped and logged. List only quizzes meant for practice: students
 can replay a quiz as often as they like, and with a right/wrong verdict after each
 answer a determined one can work out the multiple-choice answers by trial.
@@ -150,7 +153,7 @@ Each of these is a JSON object with a `quizzes` list, and optionally `defaults`,
 paths are relative to its own directory and stay inside it. It cannot include
 others or set `resultsSeconds`. An `id` must be unique across all of them. The
 main catalog may still list `quizzes` itself; they come first, then the included
-ones in the given order. A catalog that cannot be read only costs its own quizzes.
+ones in the given order. A broken include prevents automatic publication.
 
 Check a whole directory, with `practice.json` in it, before publishing it:
 
@@ -348,6 +351,14 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
   links are removed, and so are comments. A `<` that does not start a complete
   tag is shown as text, with a warning; write `&lt;` for a literal `<`. Within a
   formula, `<` and `&lt;` both work.
+  Practice quizzes are stricter. Links keep their text but cannot be opened, and
+  `<img>` is removed. Formatting, math, code and inline SVG work, in colour:
+  `<span style='color: #b00020'>red</span>`, `fill='teal'`. An SVG may refer to
+  its own arrowheads, gradients, patterns, masks and clip paths with
+  `url(#id)`; every other `url(...)` is removed. An inline style keeps colours,
+  `text-align`, `font-style`, `font-weight`, `text-decoration` and how lines and
+  areas are drawn, such as `stroke-width` and `opacity`. The rest of it is
+  removed, such as positions and sizes.
 - `options`: Array of 2–26 strings (for multiple-choice), or for ordering 2–10
   distinct strings **in the correct order** — participants get them shuffled.
   Each at most 5,000 characters, rendered as HTML like `text`.

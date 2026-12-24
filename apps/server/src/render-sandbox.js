@@ -309,7 +309,8 @@ function adoptReply(quiz, reply) {
  *   (socket mode) and `workerPath` (tests substitute a misbehaving worker).
  * @returns {{prepareQuiz: (quiz: unknown) => Promise<object>, options: object}}
  *   `prepareQuiz` resolves to what quiz-pipeline.js's prepareQuiz returns, and
- *   never rejects.
+ *   never rejects. A refusal has `temporary: true` if the quiz may be fine: the
+ *   renderer did not answer, or not in time.
  */
 function createRenderSandbox(overrides = {}) {
   const options = { ...DEFAULT_RENDER_OPTIONS, workerPath: WORKER_PATH, ...overrides };
@@ -344,18 +345,18 @@ function createRenderSandbox(overrides = {}) {
     }
   }
 
-  async function prepareQuiz(quiz) {
+  async function prepareQuiz(quiz, { practice = false } = {}) {
     // Shape first, and here: it is cheap, it is our own code, and a quiz that
     // fails it is not worth a process.
     const structure = validateQuiz(quiz);
     if (!structure.valid) return { valid: false, errors: structure.errors };
 
     try {
-      return adoptReply(quiz, await render(quiz));
+      return adoptReply(quiz, await render({ ...quiz, $practice: practice }));
     } catch (err) {
       const reason = err instanceof RenderError ? err.reason : 'failed';
       console.warn(`Rendering a quiz failed -- ${err.message}`);
-      return { valid: false, errors: [FAILURE_MESSAGES[reason]] };
+      return { valid: false, errors: [FAILURE_MESSAGES[reason]], temporary: reason !== 'too-large' };
     }
   }
 

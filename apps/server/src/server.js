@@ -12,6 +12,7 @@ import { createRenderSandbox, renderOptionsFromEnv } from './render-sandbox.js';
 import {
   loadPracticeCatalog, emptyPracticeCatalog, practiceCatalogFingerprint, DEFAULT_PRACTICE_CATALOG_PATH
 } from './practice-catalog.js';
+import { logPracticeUpdate } from './practice-update-log.js';
 import { openPracticeStats } from './practice-stats.js';
 import { validateName } from './name-validator.js';
 import { getServerAddresses } from './network-addresses.js';
@@ -2166,6 +2167,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     ? `Quizzes are rendered by the worker service at ${renderSandbox.options.socketPath}.`
     : 'Quizzes are rendered in sandboxed child processes.');
 
+  const recordCatalog = (outcome, result, active) => logPracticeUpdate(process.env.PRACTICE_UPDATE_LOG, {
+    service: 'backend', outcome, candidate: result.catalog.version, active: active.version,
+    quizzes: active.size, errors: result.errors.length, warnings: result.warnings.length,
+    missing: result.missing, unreadable: result.unreadable
+  });
+
   // How often to look for another catalog; undefined if never.
   const watchSeconds = positiveNumberFromEnv('PRACTICE_CATALOG_WATCH_SECONDS');
   // What the last catalog read was loaded from.
@@ -2199,8 +2206,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
   /*
    * Anonymous usage totals of the practice quizzes; see practice-stats.js.
-   * Off unless PRACTICE_STATS_DIR names a directory to keep them in -- the
-   * one place this process writes to.
+   * Off unless PRACTICE_STATS_DIR names a directory to keep them in.
    */
   const PRACTICE_STATS_DIR = process.env.PRACTICE_STATS_DIR || '';
   const practiceStatsStore = PRACTICE_STATS_DIR ? openPracticeStats(PRACTICE_STATS_DIR) : null;
@@ -2208,9 +2214,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     ? `Practice statistics are kept in ${PRACTICE_STATS_DIR}.`
     : 'Practice statistics are off (PRACTICE_STATS_DIR is not set).');
 
+  const initial = await readPracticeCatalog();
+  recordCatalog('startup', initial, initial.catalog);
   const quizServer = createQuizServer({
     limits: limitsFromEnv(),
-    practiceCatalog: (await readPracticeCatalog()).catalog,
+    practiceCatalog: initial.catalog,
     practiceStats: practiceStatsStore?.stats,
     prepareQuiz
   });
@@ -2244,8 +2252,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     reloading = true;
     readPracticeCatalog()
       .then((result) => {
-        if (accept(result)) quizServer.setPracticeCatalog(result.catalog);
+        const accepted = accept(result);
+        if (accepted) quizServer.setPracticeCatalog(result.catalog);
         else console.error('  practice catalog: keeping the one in service.');
+        recordCatalog(accepted ? 'activated' : 'kept', result, quizServer.practiceCatalog);
       })
       .catch((err) => console.error('reloading the practice catalog failed:', err))
       .finally(() => { reloading = false; });

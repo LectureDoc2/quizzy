@@ -380,14 +380,17 @@ sequenceDiagram
 
 The catalog may be kept up to date by a separate process that follows a git repository
 (`packages/cli/src/practice-sync.js`, [DEPLOY.md §11d](../operations/DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional)).
-It puts each version into a directory of its own and then points the link
-`current` at it; the API server looks at that link every
-`PRACTICE_CATALOG_WATCH_SECONDS` and reloads. The two share nothing else.
+The helper checks each new release before switching the `current` link.
+The API server checks the main catalog path every `PRACTICE_CATALOG_WATCH_SECONDS`.
+On a change it loads and renders the candidate independently. A missing, empty
+or invalid candidate leaves the active catalog in place. Helper and API server try
+a version again only if every error may pass by itself, such as a renderer that did
+not answer. The two services can share the render socket and the optional
+`PRACTICE_UPDATE_LOG`.
 
 The design points that are not obvious from the diagram:
 
-- **One quiz, many games.** Each catalog quiz is validated and rendered once and
-  frozen; every game of it shares that object. A practice room is therefore
+- **One quiz, many games.** The backend validates, renders and freezes each quiz once per load; every game of it shares that object. A practice room is therefore
   small, which is what lets a hall practise at once.
 - **Invisible to everyone else.** `join_room`, `room_status` and
   `control_connect` answer a practice room's id exactly as they answer an
@@ -405,7 +408,7 @@ The design points that are not obvious from the diagram:
 
 ---
 
-A restart ends every game. Only optional [practice totals](../../README.md#usage-statistics)
-survive on disk.
+A restart ends every game. Optional [practice totals](../../README.md#usage-statistics)
+and the update log survive on disk. Neither can restore an individual game.
 
 See the [documentation index](../../README.md#documentation) for operations and security guides.

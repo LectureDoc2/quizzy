@@ -37,7 +37,7 @@ import { MAX_PRACTICE_FILE_BYTES, MAX_PRACTICE_TOTAL_BYTES } from '@quizzy/core/
  * practice quiz must not be what stops the server from starting.
  */
 
-/** The catalog shipped with the repository; override with PRACTICE_CATALOG. */
+/** Optional local catalog location. The checkout has no catalog by default. */
 const DEFAULT_PRACTICE_CATALOG_PATH = fileURLToPath(
   new URL('../../../quizzes/practice.json', import.meta.url)
 );

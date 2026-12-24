@@ -100,7 +100,8 @@ function setUpFilters(quizzes) {
   const asked = new URLSearchParams(window.location.search);
   for (const [name, { valuesOf, label, compare: order }] of Object.entries(FILTERS)) {
     const values = [...new Set(quizzes.flatMap(valuesOf))].sort(order);
-    if (values.length < 2) continue;
+    // A single named lecturer is still a choice if some quizzes have none.
+    if (!values.length || (values.length === 1 && quizzes.every(q => valuesOf(q).length))) continue;
     const select = selectOf(name);
     select.setAttribute('aria-label', t(`practiceList.${name}`));
     select.replaceChildren(new Option(t(`practiceList.${name}.all`), ''),

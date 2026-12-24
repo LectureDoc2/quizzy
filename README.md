@@ -80,13 +80,13 @@ Without one, practice mode is off. The quizzes of our own server are in
 ```
 
 - `id` — appears in the link (`join.html?practice=<id>`); lowercase letters,
-  digits and hyphens.
-- `category` — optional; quizzes without one are listed under "Other", last.
+  digits and hyphens, 1–64 characters in all.
+- `category` — optional, up to 100 characters; quizzes without one are listed under "Other", last.
   Categories appear in the order of their first quiz in the file.
 - `file` — a plain (unencrypted) quiz JSON file, relative to the catalog and
-  inside its directory, at most 1 MB; subdirectories are fine. A symbolic link
-  must not lead out of the directory either.
-- `description` — optional, shown under the title.
+  inside its directory, at most 1 MB; subdirectories are fine. The Git publisher rejects
+  symbolic links. A local catalog can use them only within its directory.
+- `description` — optional, up to 500 characters, shown under the title.
 - `lecturer`, `lecture`, `unit`, `keywords`, `language` — optional; see
   [finding a quiz](#finding-a-quiz).
 - `defaults` — optional; an object with the `category`, `lecturer`, `lecture` or
@@ -109,8 +109,9 @@ Changing the catalog on a running server is described in
 
 ### Finding a quiz
 
-Students search all texts of an entry, and choose from the lectures, lecturers and
-languages that occur. Each list appears once it has two choices.
+Students search the title, description, category, unit, lectures, lecturers,
+keywords and displayed language name. A lecture, lecturer or language filter
+appears when there are multiple values or only some quizzes give a value.
 
 ```json
 { "id": "java-arrays", "file": "java-arrays-quiz.de.json",
@@ -128,14 +129,16 @@ languages that occur. Each list appears once it has two choices.
 | `lecture` | The official name, at most 150 characters. A list if the quiz belongs to several lectures, at most 10 |
 | `unit` | The part of the lecture, at most 150 characters |
 | `keywords` | A list of at most 20, each at most 50 characters |
-| `language` | Two-letter code of the quiz's language, such as `en` or `de` |
+| `language` | Two lowercase letters for the quiz's language, such as `en` or `de` |
 
-An entry with an invalid value is skipped and logged. A misspelt property, and two
-spellings of the same category, lecturer or lecture, are only warned about.
+The backend skips invalid entries on startup or manual reload. The repository
+check rejects invalid entries and unknown properties. Different spellings of
+one category, lecturer or lecture produce a warning.
 
 The choices are part of the address, so a course page can link to the quizzes of
 one lecture: `/practice.html?lecture=Programmierung+1`. `lecturer` and `language`
-work the same way. The search text is never put there.
+work the same way. A link to the only named lecturer also filters out quizzes
+without a lecturer. The search text is never put there.
 
 ### Several authors
 
@@ -161,20 +164,25 @@ Check a whole directory, with `practice.json` in it, before publishing it:
 pnpm validate-practice path/to/directory
 ```
 
-It loads everything as the server would, and is stricter than the server:
+The Git publisher runs this same check before switching releases. It is
+stricter than directly loading a local catalog. An empty catalog, an exam
+(`"mode": "exam"`) or a quiz with a `secret` fails the check.
 
 - **Information without effect fails the check**: a JSON file that no catalog lists, an
   unknown or misspelt property, in a catalog or in a quiz, and a property given twice.
 - **Missing information is a warning**: an entry without `category`, `description`,
-  `lecturer`, `lecture`, `unit`, `keywords` or `language`, and a quiz without `title` or
+  `lecturer`, `lecture`, `unit` (when a lecture is given), `keywords` or `language`, and a quiz without `title` or
   `showCorrectAnswers`. Write `null` in the entry, or `"showCorrectAnswers": false` in the
   quiz, if that is intended.
-- The advice of `pnpm validate` on how a quiz is written is a warning as well.
+- Question design advice is a warning. A missing `secret` is expected here,
+  even though the single-file checker warns about it.
 
 In a GitHub workflow, the findings are shown next to the files of the pull request.
 
-File and directory names may only contain unaccented letters, digits,
-`-`, `_` and `.`; hidden files and everything that is not `.json` are ignored.
+The repository check allows up to 1,000 non-executable, ordinary JSON files
+of at most 1 MiB each and 32 MiB together. Paths are limited to 200 characters.
+Use unaccented letters, digits, `-`, `_` and `.` in each name. Hidden files,
+hidden directories and files without a `.json` extension are ignored.
 
 Such a directory can be a git repository of its own that authors change through pull
 requests. A helper then keeps the server up to date; see
@@ -262,7 +270,9 @@ Write the quiz as a JSON file in the format described under
 ### 3. Validate and Encrypt the Quiz
 
 Use `/documentation.html#tools` on your Quizzy server to check a quiz,
-generate a secret, prepare code or formulas and encrypt the file locally.
+prepare code or formulas, and, for live quizzes and exams, generate a
+secret and encrypt the file locally. For self-study, ignore the single-file
+checker's missing secret warning and use the [practice check](#several-authors).
 For the command line, run
 
 ```bash
@@ -452,7 +462,8 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
   hints yet. Top-level `description` and `author` document the quiz file.
 - Unknown fields are generally ignored. The validator rejects the obsolete
   `recordNamedResults` and incorrect capitalization of `mode`, `examMinutes`,
-  `recordResults`, `leaderboard` and `showCorrectAnswers`.
+  `recordResults`, `leaderboard` and `showCorrectAnswers`. The practice repository
+  also rejects unknown properties and repeated keys.
 - `recordResults`: Optional; what the results CSV says about individual participants. Has no effect
   in practice mode.
   - `"none"` (default): nothing; the CSV is an anonymous per-question summary.
@@ -468,7 +479,9 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
     - a **name can be used only once**: a second participant with the same name (case and spacing
       aside) is refused. The name stays taken for the whole quiz, also while its participant is
       disconnected. Somebody who cannot get back in under their name — a dead phone, a closed tab —
-      asks the lecturer, who removes the old entry in the control view's participant list; that
+      asks the lecturer for help. In a running student-driven exam, approve a
+      device transfer to continue the same attempt. In a live quiz the lecturer
+      removes the old entry in the control view's participant list; that
       frees the name, and what the entry answered so far stays in the CSV, marked as removed;
     - a participant who leaves stays in the results, however long ago they left;
     - every estimation question needs `bands`: ranked by its place among everybody's estimates,
@@ -477,14 +490,16 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
   The server holds results in memory until the room expires. Download the
   CSV when the quiz ends.
 
-- `leaderboard`: Optional; what a **participant** is told about how everybody stands. The lecturer's
-  control view always shows the leaderboard. Has no effect in practice mode.
+- `leaderboard`: Optional; what a **participant** is told about how everybody stands. The live quiz
+  control view shows the leaderboard. Student-driven exams use `"none"`.
+  This setting has no effect in practice mode.
   - `"complete"` (default): the leaderboard, with names and scores.
   - `"rank-only"`: their own score and place, and how many take part. Nobody else's name or score
     is sent to them. Equal scores share a place.
   - `"none"`: their own score only. For small groups, where a place already says how the others did.
 
-  A participant always sees how their own answers were judged. Note that the verdict on a live
+  In live quizzes participants see how their own answers were judged.
+  Student-driven exams show only the final score unless `showCorrectAnswers` is true. Note that the verdict on a live
   estimation question without `bands` includes the estimate’s rank in every mode.
 - `showCorrectAnswers`: Optional, `true` or `false` (default `false`). When `true`, a participant's
   results screen also shows the correct answer to the question that just closed: the correct
@@ -583,7 +598,7 @@ for access controls and storage.
 | Method | Path | Purpose |
 |--------|------|---------|
 | `GET` | `/api/config` | Endpoint discovery and protocol version. See [Service discovery](#service-discovery). |
-| `POST` | `/api/practice/refresh` | Asks the [helper](docs/operations/DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional), if there is one, to look for new practice quizzes. Answers `202`; the body is ignored. |
+| `POST` | `/api/practice/refresh` | Asks the [helper](docs/operations/DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional), if there is one, to look for new practice quizzes. The helper answers `202` and ignores the body. With the supplied Caddyfile and no helper, the response is `502`. |
 | `GET` | `/api/practice` | The practice catalog: `{ quizzes: [{ id, category, title, description, lecturer, lecture, unit, keywords, language, questionCount }], version? }`, in catalog order. No answers. `lecturer`, `lecture` and `keywords` are lists, possibly empty; other missing values are `null`. `version` is the git commit the catalog was copied from, if a `.commit` file next to it says so. |
 
 There is deliberately no endpoint that lists rooms or sessions: the application

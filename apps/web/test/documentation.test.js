@@ -13,7 +13,9 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { check } from '../../../packages/cli/src/practice-check.js';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateQuiz } from '@quizzy/core/quiz-validator.js';
@@ -30,6 +32,7 @@ const toolsScript = readFileSync(join(WEB, 'js', 'quiz-tools.js'), 'utf8');
 const snippets = [...page.matchAll(
   /<script type="application\/json" class="snippet"([^>]*)>([\s\S]*?)<\/script>/g,
 )].map(([, attributes, text]) => ({
+  file: /data-file="([^"]+)"/.exec(attributes)?.[1],
   kind: /data-kind="([^"]+)"/.exec(attributes)?.[1],
   label: /data-label="([^"]+)"/.exec(attributes)?.[1] ?? '(no label)',
   text,
@@ -106,6 +109,21 @@ test('every example on the page works as written', async () => {
     if (kind === 'quiz') assert.ok(Array.isArray(value.questions), `${label}: a quiz needs questions`);
     else assert.ok(!('questions' in value), `${label}: a question, not a quiz`);
     assertUsable(asQuiz(value), label);
+  }
+});
+
+test('the downloadable self-study quiz passes publication with either documented entry', async (t) => {
+  const pageEntry = snippets.map(s => JSON.parse(s.text)).find(isCatalogEntry);
+  const promptEntry = promptBlocks.map(text => JSON.parse(text)).find(isCatalogEntry);
+  const download = snippets.find(s => s.kind === 'quiz' && s.file === pageEntry.file);
+  assert.ok(download, `missing quiz download for ${pageEntry.file}`);
+  const dir = mkdtempSync(join(tmpdir(), 'quizzy-doc-practice-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, download.file), download.text);
+  for (const entry of [pageEntry, promptEntry]) {
+    writeFileSync(join(dir, 'practice.json'), JSON.stringify({ quizzes: [entry] }));
+    const { errors, warnings, count } = await check(dir);
+    assert.deepEqual({ errors, warnings, count }, { errors: [], warnings: [], count: 1 });
   }
 });
 

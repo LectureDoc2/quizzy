@@ -175,13 +175,14 @@ describe('Following a practice repository', () => {
     write('practice.json', catalogOf('one', 'one'));
     write('unlisted.json', '{}');
     commit();
-    const { update } = follow();
+    const { update, status } = follow();
     await assert.rejects(update(), (err) => {
       assert.match(err.message, /^commit [0-9a-f]{40} cannot be used:\n/);
       assert.match(err.message, /id is already used/);
       assert.match(err.message, /unlisted\.json: no catalog lists this file/);
       return true;
     });
+    assert.strictEqual(status().refused, true);
     assert.strictEqual(await update(), null, 'not downloaded and rendered again');
 
     write('practice.json', catalogOf(...Array(30).fill('one')));
@@ -192,13 +193,14 @@ describe('Following a practice repository', () => {
   it('checks a version again, after a growing pause, if only the renderer failed', async (t) => {
     t.mock.method(console, 'warn', () => {});
     const id = commit();
-    const { update } = follow();
+    const { update, status } = follow();
     const before = process.env.RENDER_SOCKET;
     t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
     const MINUTE = 60_000;
     try {
       process.env.RENDER_SOCKET = join(root, 'nobody-listens.sock');
       await assert.rejects(update(), /cannot be used for now:\n[^]*could not be prepared/);
+      assert.strictEqual(status().refused, true);
       t.mock.timers.tick(9 * MINUTE);
       assert.strictEqual(await update(), null, 'too early');
       t.mock.timers.tick(MINUTE);
@@ -208,6 +210,7 @@ describe('Following a practice repository', () => {
       delete process.env.RENDER_SOCKET;
       t.mock.timers.tick(MINUTE);
       assert.strictEqual(await update(), id);
+      assert.strictEqual(status().refused, false);
     } finally {
       if (before === undefined) delete process.env.RENDER_SOCKET;
       else process.env.RENDER_SOCKET = before;
@@ -420,6 +423,27 @@ describe('practice-sync', () => {
     }
   }
   const printed = (child, pattern) => until(() => pattern.test(child.output), () => `no ${pattern} in:\n${child.output}`);
+
+  it('logs publication, no change and failure, and tolerates a broken log path', () => {
+    const id = commit();
+    const log = join(root, 'updates.log');
+    const env = environment({ PRACTICE_UPDATE_LOG: log });
+    const run = () => once(LOCAL_TOOL, ['--once'], env);
+    assert.equal(run().status, 0);
+    assert.equal(run().status, 0);
+    write('practice.json', catalogOf());
+    const bad = commit();
+    assert.equal(run().status, 1);
+    const events = readFileSync(log, 'utf8').trim().split('\n').map(JSON.parse);
+    assert.deepEqual(events.map(e => [e.outcome, e.candidate, e.current]), [
+      ['published', id, id], ['unchanged', id, id], ['failed', bad, id]
+    ]);
+    env.PRACTICE_UPDATE_LOG = root;
+    env.PRACTICE_REPO_REF = id;
+    const result = run();
+    assert.equal(result.status, 0);
+    assert.match(result.stderr, /Cannot write the practice update log/);
+  });
 
   it('looks once with --once, and says how it went', () => {
     const id = commit();

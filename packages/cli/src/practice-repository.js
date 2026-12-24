@@ -105,6 +105,7 @@ export function createPracticeRepository({
   const protocols = allowFile ? 'https:file' : 'https';
   // The version last refused: its commit, how often, and when to check it again.
   let refused = null;
+  let candidate = null;
 
   async function git(args, { cwd = directory, maxBuffer = MAX_LISTING_BYTES, encoding = 'utf8', input } = {}) {
     const config = ['credential.helper=', 'http.lowSpeedLimit=1000', 'http.lowSpeedTime=30', 'transfer.fsckObjects=true'];
@@ -221,7 +222,9 @@ export function createPracticeRepository({
   }
 
   async function update() {
+    candidate = null;
     const commit = await wantedCommit();
+    candidate = commit;
     // A version once refused is not downloaded and rendered again every few minutes.
     if (commit === currentCommit() || (commit === refused?.commit && Date.now() < refused.retryAt)) return null;
     try {
@@ -240,7 +243,10 @@ export function createPracticeRepository({
     return commit;
   }
 
-  return { update };
+  return {
+    update,
+    status: () => ({ candidate, current: currentCommit(), refused: refused !== null && candidate === refused.commit })
+  };
 }
 
 /** A main catalog that is not even JSON would replace every quiz by none. */

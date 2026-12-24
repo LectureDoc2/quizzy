@@ -192,7 +192,7 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         </div>
         <h3>Settings for each scenario</h3>
         <dl class="props">
-          <dt>Self-study</dt><dd><code>"showCorrectAnswers": true</code></dd>
+          <dt>Self-study</dt><dd><code>"showCorrectAnswers": true</code>. Choose a lecturer on the practice page to share a link to just their quizzes.</dd>
           <dt>Check during a lecture</dt><dd><code>"recordResults": "none"</code>, <code>"leaderboard": "complete"</code>, <code>"showCorrectAnswers": true</code></dd>
           <dt>Bonus points</dt><dd><code>"recordResults": "all"</code>, <code>"leaderboard": "rank-only"</code>, <code>"showCorrectAnswers": true</code></dd>
           <dt>Lecturer-driven exam</dt><dd><code>"recordResults": "all"</code>, <code>"leaderboard": "none"</code>, <code>"showCorrectAnswers": false</code>, and <code>"randomOrder": true</code> where option order does not matter</dd>
@@ -205,14 +205,14 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         <h2>The quiz file</h2>
         <p>
           Every quiz has the same shape: a few settings for the whole quiz,
-          then the list of questions. This is a complete quiz with one question:
+          then the list of questions. Download this one-question quiz for
+          <a href="#self-study">self-study</a>. Its file name matches the entry below.
         </p>
-        <script type="application/json" class="snippet" data-kind="quiz" data-label="A complete quiz" data-file="my-first-quiz.en.json">
+        <script type="application/json" class="snippet" data-kind="quiz" data-label="A complete practice quiz" data-file="block-ciphers-quiz.en.json">
 {
   "title": "Block Ciphers",
   "description": "Self-study quiz for the lecture on block ciphers.",
   "author": "This quiz was created by Prof. Jane Doe with the help of an AI assistant on 2026-11-29. Source: slide set 'Block Ciphers' (blockciphers.pdf).",
-  "secret": "change-me-use-generate-a-secret",
   "showCorrectAnswers": true,
   "questions": [
     {
@@ -894,15 +894,18 @@ My name, for the author note: [Prof. Jane Doe]</pre>
             <a href="#student-driven-exam">student-driven exam</a>, the 12 hours
             count from the start of the exam. The control window shows the time
             left.</li>
-          <li>Once everyone disconnects, an unfinished room lasts 90 minutes.
-            Reopen the unchanged quiz with the same name to resume it.</li>
+          <li>Once everyone disconnects, an unfinished live quiz lasts 90 minutes.
+            Reopen the unchanged quiz with the same presenter name to resume it.
+            A running student-driven exam continues even if everyone disconnects.</li>
           <li>A finished room lasts 15 minutes after everyone disconnects,
             unless your administrator changes that setting. A student-driven
-            exam lasts at least 90 minutes.</li>
+            exam is kept for at least 90 minutes after the last disconnect,
+            within the 12-hour limit.</li>
           <li>
             <b>If a student loses their connection</b>, their phone reconnects by
             itself, and they continue with the same name and score. This works
-            for 15 minutes (the administrator can change this time). In a quiz
+            for 15 minutes by default. In a running student-driven exam,
+            students can reconnect throughout the exam. In a live quiz
             with <code>"recordResults": "all"</code>, somebody who was away
             longer finds their name still in use: remove their old entry in the
             control window, and they can join again under it. They start again
@@ -1071,10 +1074,13 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         <h2>Quizzes for self-study</h2>
         <p>
           On the <a href="/practice.html">practice page</a>, students play quizzes
-          alone. To add yours, hand in two things: the quiz file, <b>not
-          encrypted</b>, and a short entry that describes it. Your Quizzy
-          administrator tells you how: by sending both, or by adding them
-          yourself to a shared folder of quizzes.
+          alone. Hand in the plain, unencrypted quiz file without a
+          <code>secret</code> and a separate entry that describes it.
+          The <a href="#tool-check">single-file checker</a> also checks live
+          quizzes, so you can ignore its missing secret warning for self-study.
+          The practice repository rejects files with a secret.
+          The entry below matches the <a href="#file">example quiz</a>.
+          Ask your Quizzy administrator where to submit the quiz and its entry.
         </p>
         <script type="application/json" class="snippet" data-kind="fragment" data-label="The entry for a practice quiz">
 {
@@ -1091,24 +1097,25 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         </script>
         <p>
           Only <code>id</code> and <code>file</code> are required. The rest is how
-          students find your quiz: they can search for every word of it, and
-          choose a lecture, a lecturer or a language from a list. If something does
-          not apply, write <code>null</code> without quotation marks, for example
+          students find your quiz. They can search its title and description,
+          subject, lecture, lecturer, unit, keywords and language. A filter
+          appears when students have a choice, including when only some quizzes
+          name a lecturer. If something does not apply, write <code>null</code> without quotation marks, for example
           <code>"lecture": null</code>. That shows that you did not just forget it.
         </p>
         <div class="table-scroll">
           <table>
             <thead><tr><th>Name</th><th>What to write</th></tr></thead>
             <tbody>
-              <tr><td><code>id</code></td><td>A short name nobody else uses: lowercase letters, digits and hyphens. It is part of the quiz's address, so do not change it later.</td></tr>
+              <tr><td><code>id</code></td><td>A unique name of 1 to 64 characters. Use a–z, digits and hyphens. It is part of the quiz's address, so do not change it later.</td></tr>
               <tr><td><code>file</code></td><td>The name of the quiz file: letters without accents, digits, <code>-</code>, <code>_</code> and <code>.</code>, no spaces. At most 1 MB.</td></tr>
-              <tr><td><code>category</code></td><td>The subject. The page groups the quizzes by it.</td></tr>
+              <tr><td><code>category</code></td><td>The subject, up to 100 characters. The page groups the quizzes by it.</td></tr>
               <tr><td><code>description</code></td><td>One sentence, shown under the title. At most 500 characters.</td></tr>
-              <tr><td><code>lecturer</code></td><td>Title, forename and surname, always written the same way.</td></tr>
-              <tr><td><code>lecture</code></td><td>The official name of the lecture. For several, a list in square brackets, as above.</td></tr>
-              <tr><td><code>unit</code></td><td>The part of the lecture, for example the title of the slides.</td></tr>
-              <tr><td><code>keywords</code></td><td>Up to 20 words students might search for.</td></tr>
-              <tr><td><code>language</code></td><td>The language of the quiz: <code>"en"</code>, <code>"de"</code> and so on.</td></tr>
+              <tr><td><code>lecturer</code></td><td>Title, forename and surname. Up to 10 names, each up to 100 characters.</td></tr>
+              <tr><td><code>lecture</code></td><td>Up to 10 official names, each up to 150 characters. For several, use a list as above.</td></tr>
+              <tr><td><code>unit</code></td><td>The part of the lecture, up to 150 characters.</td></tr>
+              <tr><td><code>keywords</code></td><td>Up to 20 search terms, each up to 50 characters.</td></tr>
+              <tr><td><code>language</code></td><td>Two lowercase letters, such as <code>"en"</code> or <code>"de"</code>.</td></tr>
             </tbody>
           </table>
         </div>

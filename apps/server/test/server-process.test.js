@@ -12,7 +12,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert';
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -148,6 +148,7 @@ describe('The server process', () => {
       PORT: String(port),
       HOST: host,
       PRACTICE_CATALOG: join(dir, 'current', 'practice.json'),
+      PRACTICE_UPDATE_LOG: join(dir, 'updates.log'),
       PRACTICE_CATALOG_WATCH_SECONDS: '0.05'
     });
     const served = async () => {
@@ -171,13 +172,90 @@ describe('The server process', () => {
       await printed(child, 'stderr', /keeping the one in service/, { times: 2 });
       assert.deepStrictEqual(await served(), ['bbbbbbb', 'one', 'two']);
 
+      release('eeeeeee', catalogOf());
+      await printed(child, 'stderr', /keeping the one in service/, { times: 3 });
+      release('fffffff', JSON.stringify({ quizzes: [{ id: 'partial', file: 'quiz.json' }], include: ['missing.json'] }));
+      await printed(child, 'stderr', /keeping the one in service/, { times: 4 });
+      assert.deepStrictEqual(await served(), ['bbbbbbb', 'one', 'two']);
+
       // Each change was looked at once, not on every tick since.
       await new Promise((resolve) => setTimeout(resolve, 300));
-      assert.strictEqual(child.output.stdout.match(/has changed: reloading it/g).length, 3);
+      assert.strictEqual(child.output.stdout.match(/has changed: reloading it/g).length, 5);
+      const events = readFileSync(join(dir, 'updates.log'), 'utf8').trim().split('\n').map(JSON.parse);
+      assert.deepEqual(events.map(e => e.outcome), ['startup', 'activated', 'kept', 'kept', 'kept', 'kept']);
+      const last = events.at(-1);
+      assert.deepEqual([last.candidate, last.active, last.quizzes, last.errors], ['fffffff', 'bbbbbbb', 2, 1]);
       child.kill('SIGTERM');
       assert.deepStrictEqual(await child.exited, { code: 0, signal: null });
     } finally {
       child.kill('SIGKILL');
+    }
+  });
+
+  it('tries a catalog again that it could not render, until it can', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'quizzy-retry-'));
+    const socketPath = join(home, 'render.sock');
+    // The render service: one worker per connection, or, while `away`, none.
+    let away = false;
+    const service = createServer({ allowHalfOpen: true }, (connection) => {
+      if (away) { connection.destroy(); return; }
+      const worker = spawn(process.execPath, [join(here, '../src/render-worker.js')], { stdio: [connection, connection, 'inherit'] });
+      worker.on('exit', () => connection.destroy());
+    });
+    await new Promise((resolve) => service.listen(socketPath, resolve));
+    const release = (name, ...ids) => {
+      mkdirSync(join(home, name));
+      writeFileSync(join(home, name, 'quiz.json'), JSON.stringify(QUIZ));
+      writeFileSync(join(home, name, 'practice.json'), JSON.stringify({ quizzes: ids.map((id) => ({ id, file: 'quiz.json' })) }));
+      writeFileSync(join(home, name, '.commit'), `${name}\n`);
+      symlinkSync(name, join(home, 'next'));
+      renameSync(join(home, 'next'), join(home, 'current'));
+    };
+    release('aaaaaaa', 'one');
+    const port = await freePort();
+    const child = start({
+      PORT: String(port),
+      HOST: host,
+      RENDER_SOCKET: socketPath,
+      PRACTICE_CATALOG: join(home, 'current', 'practice.json'),
+      PRACTICE_CATALOG_WATCH_SECONDS: '0.05'
+    });
+    const version = async () => (await (await fetch(`${originFor('http', host, port)}/api/practice`)).json()).version;
+    const retrying = /Not every practice quiz could be rendered: reloading the catalog\./;
+    try {
+      await printed(child, 'stdout', /backend: bound to this host only/);
+      away = true;
+      release('bbbbbbb', 'one', 'two');
+      await printed(child, 'stderr', /keeping the one in service/);
+      await printed(child, 'stdout', retrying, { times: 2 });
+      assert.strictEqual(await version(), 'aaaaaaa');
+
+      away = false;
+      await printed(child, 'stdout', /: 2 quiz\(zes\) available\./);
+      for (let tries = 0; tries < 100 && await version() === 'aaaaaaa'; tries++);
+      assert.strictEqual(await version(), 'bbbbbbb');
+
+      // Once it is in service, there is nothing left to try.
+      const tries = () => child.output.stdout.match(new RegExp(retrying, 'g')).length;
+      const tried = tries();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      assert.strictEqual(tries(), tried);
+
+      // Nor if an entry is wrong as well: only another version can help then.
+      away = true;
+      release('ccccccc', 'one', 'Not an id');
+      await printed(child, 'stderr', /"Not an id"\): id must be[^]*keeping the one in service/);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      assert.strictEqual(tries(), tried);
+      assert.strictEqual(await version(), 'bbbbbbb');
+
+      child.kill('SIGTERM');
+      assert.deepStrictEqual(await child.exited, { code: 0, signal: null });
+    } finally {
+      child.kill('SIGKILL');
+      await child.exited;
+      await new Promise((resolve) => service.close(resolve));
+      rmSync(home, { recursive: true, force: true });
     }
   });
 

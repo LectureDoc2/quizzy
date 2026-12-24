@@ -142,7 +142,7 @@ describe('resource files', () => {
     // Any quoted 'namespace.key' in the sources, so `t(a ? 'x.y' : 'x.z')` is
     // covered too. Keys built at run time (`error.${code}`) are not.
     const namespaces = new Set(Object.keys(reference).map((key) => key.split('.')[0]));
-    const sources = ['js/quiz-client.js', 'js/practice-list.js', 'join.html', 'practice.html'];
+    const sources = ['js/quiz-client.js', 'js/exam-page.js', 'js/answer-fields.js', 'js/practice-list.js', 'join.html', 'practice.html'];
     for (const source of sources) {
       const text = readFileSync(new URL(`../src/${source}`, import.meta.url), 'utf8');
       for (const [, key] of text.matchAll(/['"`]([a-zA-Z]+(?:\.\w+)+)['"`]/g)) {
@@ -155,7 +155,7 @@ describe('resource files', () => {
 
   it('translate every error code the server sends', () => {
     // Presenter-only: the participant pages never show them.
-    const presenterOnly = new Set(['invalid_quiz']);
+    const presenterOnly = new Set(['invalid_quiz', 'exam_no_participants', 'exam_running']);
     for (const source of ['server.js', 'name-validator.js', 'rooms.js']) {
       const text = readFileSync(new URL(import.meta.resolve(`@quizzy/server/${source}`)), 'utf8');
       for (const [, code] of text.matchAll(/code: '(\w+)'/g)) {

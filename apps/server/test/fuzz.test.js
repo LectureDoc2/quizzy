@@ -299,3 +299,74 @@ describe('Fuzzing: a whole game played by a hostile room', () => {
     }));
   });
 });
+
+describe('Fuzzing: a whole exam taken by a hostile room', () => {
+  const real = fc.constant('real');
+  const step = fc.oneof(
+    fc.record({ op: fc.constantFrom('save', 'advance'), who: fc.nat(4), position: fc.oneof(real, real, real, anyValue), answer: anyValue }),
+    fc.record({ op: fc.constantFrom('end', 'leave', 'lose', 'return'), who: fc.nat(4) }),
+    fc.record({ op: fc.constant('extra'), who: fc.option(fc.nat(4)), minutes: fc.oneof(fc.integer({ min: -5, max: 700 }), anyValue) }),
+    fc.record({ op: fc.constant('wait'), minutes: fc.integer({ min: 0, max: 8 }) })
+  );
+
+  it('never throws, never goes back, never changes a final answer, and tells no result before the end', async () => {
+    const questions = Object.values(QUESTIONS).map((question) =>
+      question.type === 'estimation' ? { ...question, bands: [{ within: 10, points: 100 }] } : question);
+    await fc.assert(fc.property(fc.array(step, { maxLength: 60 }), (steps) => {
+      const room = new Room('ABC123', 'token', { title: 'T', mode: 'exam', examMinutes: 20, showCorrectAnswers: true, questions });
+      const sockets = Array.from({ length: 5 }, ws);
+      const people = sockets.map((socket, i) => room.addParticipant(socket, `Student ${i}`));
+      const tokens = people.map((p) => room.resumeTokenFor(p.id));
+      let now = Date.now();
+      room.startExam(now);
+      const { exam } = room;
+      const lanes = people.map((p) => exam.lanes.get(p.id));
+      // What is final: the answers before the open question, or all of them.
+      const final = (lane) => JSON.stringify(lane.order
+        .slice(0, lane.endedBy ? undefined : lane.position)
+        .map((index) => String(lane.answers.get(index)?.answer ?? null)));
+      const seen = lanes.map((lane) => ({ position: 0, endedBy: null, final: final(lane) }));
+
+      for (const s of steps) {
+        const id = people[s.who]?.id;
+        const lane = lanes[s.who];
+        const position = s.position === 'real' ? lane?.position : s.position;
+        if (s.op === 'save') exam.save(id, position, s.answer, now);
+        if (s.op === 'advance') exam.advance(id, position, s.answer, now);
+        if (s.op === 'end') exam.end(id, 'student');
+        if (s.op === 'leave') room.leaveExam(id);
+        if (s.op === 'lose') room.detachParticipant(sockets[s.who]);
+        if (s.op === 'return') {
+          const socket = ws();
+          const back = room.reattachParticipant(tokens[s.who], socket);
+          assert.strictEqual(back === null, lane.left, 'everybody but those who left can come back');
+          if (back) sockets[s.who] = socket;
+        }
+        if (s.op === 'extra') exam.setExtraMinutes(s.who === null ? null : id, s.minutes, now);
+        if (s.op === 'wait') now += s.minutes * 60_000;
+        exam.closeExpired(now);
+
+        lanes.forEach((l, i) => {
+          const before = seen[i];
+          assert.ok(l.position >= before.position, 'nobody goes back');
+          if (before.endedBy) {
+            assert.strictEqual(l.endedBy, before.endedBy, 'an exam that ended stays ended');
+            assert.strictEqual(final(l), before.final, 'and its answers stay what they were');
+          } else {
+            const kept = JSON.parse(before.final);
+            assert.deepStrictEqual(JSON.parse(final(l)).slice(0, before.position), kept, 'answers behind are final');
+          }
+          seen[i] = { position: l.position, endedBy: l.endedBy, final: final(l) };
+          assert.strictEqual(room.getExamResult(people[i].id), null, 'no result while the exam runs');
+        });
+        assert.ok([...room.resultRecords.values()].every((r) => r.score === 0 && r.answers.length === 0));
+        assert.strictEqual(exam.isOver(now), lanes.every((l) => l.endedBy));
+      }
+
+      room.finishExam(now);
+      assert.deepStrictEqual(nonFiniteNumbers({
+        results: people.map((p) => room.getExamResult(p.id)), statistics: room.getStatistics()
+      }), []);
+    }));
+  });
+});

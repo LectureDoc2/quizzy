@@ -65,12 +65,19 @@
   .matrix {
     font-size: 0.875rem;
 
+    /* Seven demos fit the content column because their names may wrap. */
+    th,
+    td {
+      padding-inline: 0.4rem;
+    }
+
     thead th {
       text-align: center;
-      white-space: nowrap;
     }
 
     tbody th {
+      width: 12rem;
+      white-space: normal;
       font-weight: 400;
     }
 

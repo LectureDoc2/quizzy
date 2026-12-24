@@ -132,11 +132,13 @@ machine trusts.
 ## 5. Try it out
 
 - At `/demo.html`, start a quiz and join from a phone or another tab.
-  The encrypted demos use `test123`. Edit the files in [apps/web/demo-quizzes](../../apps/web/demo-quizzes/).
+  The encrypted demos use `test123`. For the student-driven exam, join from two tabs. Edit the files in [apps/web/demo-quizzes](../../apps/web/demo-quizzes/).
 - At `/practice.html`, choose a [practice quiz](../../README.md#practice-mode).
   Quizzy comes without any: clone
-  [quizzy-practice](https://github.com/LectureDoc2/quizzy-practice) next to it and start
-  the backend with `PRACTICE_CATALOG=../quizzy-practice/practice.json pnpm start`.
+  [quizzy-practice](https://github.com/LectureDoc2/quizzy-practice) next to the Quizzy checkout.
+  From the Quizzy checkout root, start the backend with
+  `PRACTICE_CATALOG="$PWD/../quizzy-practice/practice.json" pnpm start`.
+  Use an absolute path because pnpm runs the backend in `apps/server`.
   After editing the catalog, send the Node process `kill -HUP <pid>` to reload it.
 - At `/documentation.html`, try the [authoring tools](../../README.md#3-validate-and-encrypt-the-quiz).
 
@@ -190,13 +192,13 @@ around it you know of to that list.
 
 Quiz markup may carry any `id`, class or data attribute, including those a
 page uses for its own elements: a picture's arrowheads and gradients need ids.
-So `quiz-client.js`, `quiz-control.js` and `sortable-list.js` put quiz markup
+So `quiz-client.js`, `answer-fields.js`, `exam-page.js`, `quiz-control.js` and `sortable-list.js` put quiz markup
 only into slots. They find their own elements with `pageElement()`,
 `pageQuery()` and `pageClosest()`, never with `document.getElementById()` or a
 plain `querySelector()` or `closest()` that could reach into quiz markup. They
 set `aria-describedby` and `aria-labelledby` with `ariaReference()` (see
 `apps/web/src/js/quiz-markup.js`). Tests in `join-page.test.js`,
-`practice-page.test.js` and `control-view.test.js` play a quiz whose markup
+`practice-page.test.js`, `exam.test.js` and `control-view.test.js` play a quiz whose markup
 carries every id that the page's HTML and script use, read from the sources
 (`apps/web/test/browser/colliding-ids.js`). `ordering.test.js` and `control-view.test.js`
 do the same for the classes and data attributes the pages look for.
@@ -204,8 +206,9 @@ do the same for the classes and data attributes the pages look for.
 ### Phone layout
 
 `apps/web/test/browser/phone-layout.js` walks through every screen a student sees, a
-live quiz on `join.html` and a practice game from `practice.html`, on six phone
-sizes, in Chromium and in WebKit. On each screen it checks that:
+live quiz and a student-driven exam on `join.html` and a practice game from
+`practice.html`, on six phone sizes, in Chromium and in WebKit. While a dialog is
+open, only its own buttons count, as the browser blocks the rest. On each screen it checks that:
 
 - nothing is wider than the screen;
 - every button and field can be scrolled to at least 72 px above the bottom

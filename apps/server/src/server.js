@@ -2,7 +2,9 @@ import express from 'express';
 import { WebSocketServer } from 'ws';
 import { createServer } from 'http';
 import { pathToFileURL } from 'url';
+import { randomBytes } from 'crypto';
 import { RoomManager } from './rooms.js';
+import { MAX_ADMISSION_REQUESTS, MAX_TOTAL_MINUTES } from './exam.js';
 import { ignoreSpacesAroundOf, matchOf } from '@quizzy/core/short-answer.js';
 // Not quiz-pipeline.js: KaTeX and highlight.js never run in this process. See
 // render-sandbox.js.
@@ -10,6 +12,7 @@ import { createRenderSandbox, renderOptionsFromEnv } from './render-sandbox.js';
 import {
   loadPracticeCatalog, emptyPracticeCatalog, practiceCatalogFingerprint, DEFAULT_PRACTICE_CATALOG_PATH
 } from './practice-catalog.js';
+import { logPracticeUpdate } from './practice-update-log.js';
 import { openPracticeStats } from './practice-stats.js';
 import { validateName } from './name-validator.js';
 import { getServerAddresses } from './network-addresses.js';
@@ -78,6 +81,21 @@ const QUIZ_FINISHED = 'This quiz has already finished.';
 
 /** Said to a second participant with the same name, where names are unique. */
 const NAME_TAKEN = 'This name is already in use in this quiz.';
+
+/** Said to somebody who cannot join an exam, or cannot be let into it any more. */
+const EXAM_REFUSALS = {
+  exam_left: 'Whoever goes by this name has left the exam. There is no way back.',
+  exam_time_over: 'The time for this exam is up.',
+  room_full: 'This exam is full.',
+  exam_admissions_full: 'Too many people are waiting to be let in. Please speak to your lecturer.'
+};
+
+/** Said to the lecturer when extra time cannot be set; see Exam.setExtraMinutes(). */
+const EXTRA_TIME_REFUSALS = {
+  exam_extra_invalid: `Extra time is a whole number of minutes, and no exam takes longer than ${MAX_TOTAL_MINUTES} minutes in total.`,
+  exam_extra_ended: 'The exam of this student has already ended, so there is no time to add to.',
+  exam_extra_past: 'With so little time the exam would be over already. To end it now, use End Exam.'
+};
 
 /** Said for a practice quiz id that is not (or no longer) in the catalog. */
 const PRACTICE_UNAVAILABLE = 'This practice quiz is not available. Please pick one from the list.';
@@ -181,6 +199,10 @@ const MAX_SESSION_NAME_LENGTH = 80;
 const HEARTBEAT_INTERVAL_MS = 30_000;
 // How much of a day's practice statistics a crash can cost; see practice-stats.js.
 const PRACTICE_STATS_FLUSH_INTERVAL_MS = 5 * 60 * 1000;
+// The longest pause before a practice catalog that could not be rendered is tried again.
+const MAX_CATALOG_RETRY_MS = 60 * 60 * 1000;
+// How often at most the control view hears where the students of an exam are.
+const EXAM_PROGRESS_INTERVAL_MS = 500;
 
 /**
  * Build a quiz server without starting it.
@@ -205,6 +227,8 @@ const PRACTICE_STATS_FLUSH_INTERVAL_MS = 5 * 60 * 1000;
  *   deployment's catalog.
  * @param {number} [options.practiceResultsMs] Overrides the catalog's
  *   `resultsSeconds`, so that tests need not wait two minutes.
+ * @param {number} [options.examProgressMs] How often at most the control view of
+ *   an exam is updated.
  * @param {import('./practice-stats.js').PracticeStats} [options.practiceStats]
  *   Where practice games are counted. None unless given, for the same reason
  *   as the catalog: a test server must not count into the deployment's
@@ -251,6 +275,7 @@ function createQuizServer(options = {}) {
     sweepIntervalMs = ROOM_SWEEP_INTERVAL_MS,
     ipv6PrefixBits = Number(process.env.IPV6_PREFIX_BITS) || DEFAULT_IPV6_PREFIX_BITS,
     heartbeatIntervalMs = HEARTBEAT_INTERVAL_MS,
+    examProgressMs = EXAM_PROGRESS_INTERVAL_MS,
     prepareQuiz = createRenderSandbox().prepareQuiz
   } = options;
 
@@ -695,6 +720,7 @@ function createQuizServer(options = {}) {
     ws.role = 'presenter';
 
     room.onAutoEnd = (results) => announceResults(room, results);
+    room.onExamTime = () => settleExam(room);
 
     safeSend(ws, {
       type: 'room_created',
@@ -707,8 +733,10 @@ function createQuizServer(options = {}) {
       resumed,
       state: room.state,
       currentQuestionIndex: room.currentQuestionIndex,
-      participantCount: room.getParticipantCount()
+      participantCount: room.getParticipantCount(),
+      ...(room.exam ? { exam: room.examInfo() } : {})
     });
+    if (room.exam) reportExamProgress(room);
   }
 
   // No size check here: the WebSocketServer's maxPayload (MAX_QUIZ_SIZE)
@@ -779,7 +807,10 @@ function createQuizServer(options = {}) {
             recordsNamedResults: room.recordsNamedResults(),
             // 'none', 'named' or 'all'. With 'all' the join form says, before
             // anybody joins, that name and answers are recorded for grading.
-            recordResults: room.recordMode()
+            recordResults: room.recordMode(),
+            // So that the form can say what joining means: how long it takes,
+            // and that somebody who comes late has to be let in.
+            ...(room.exam ? { exam: room.examInfo() } : {})
           });
           break;
         }
@@ -836,6 +867,15 @@ function createQuizServer(options = {}) {
             return;
           }
 
+          if (room.state === 'exam') {
+            requestAdmission(ws, room, nameValidation.name);
+            return;
+          }
+          if (room.isFull()) {
+            refuseExam(ws, 'room_full');
+            return;
+          }
+
           // Consent is opt-in: only a literal `true` counts, and only in a room
           // whose quiz asks for it (Room.addParticipant() checks that too).
           const participant = room.addParticipant(ws, nameValidation.name, msg.consent === true);
@@ -847,35 +887,7 @@ function createQuizServer(options = {}) {
             safeSend(ws, { type: 'error', code: 'name_taken', message: NAME_TAKEN });
             return;
           }
-          ws.roomId = roomId;
-          ws.role = 'participant';
-          ws.participantId = participant.id;
-
-          safeSend(ws, {
-            type: 'joined',
-            participantId: participant.id,
-            roomId: roomId,
-            quizTitle: room.quiz.title,
-            // The only time the token is sent. It goes to its owner alone and
-            // is never logged; see Room.resumeTokenFor().
-            resumeToken: room.resumeTokenFor(participant.id),
-            // Echoed, so the page shows what was recorded rather than what it
-            // meant to send.
-            recordsNamedResults: room.recordsNamedResults(),
-            recordResults: room.recordMode(),
-            consent: participant.consent
-          });
-
-          // Notify presenter
-          room.sendToPresenter({
-            type: 'participant_joined',
-            participantId: participant.id,
-            name: participant.name,
-            count: room.getParticipantCount(),
-            reconnecting: room.getReconnectingCount()
-          });
-
-          sendRoomState(ws, room, participant.id);
+          welcome(ws, room, participant);
           break;
         }
 
@@ -915,21 +927,7 @@ function createQuizServer(options = {}) {
           ws.role = 'participant';
           ws.participantId = participant.id;
 
-          if (supersededWs) {
-            // The participant record has already moved to `ws`, and the old
-            // socket is stripped of its role here, so its eventual close event
-            // finds nothing to detach. Its quota is released now rather than
-            // when it closes: a half-open socket can take the heartbeat a full
-            // minute to notice, and a hall reconnecting at once would otherwise
-            // be refused with "Too many connections" by its own dead sockets.
-            supersededWs.roomId = undefined;
-            supersededWs.role = undefined;
-            supersededWs.participantId = undefined;
-            releaseSocketQuota(supersededWs);
-            try {
-              supersededWs.close(SUPERSEDED_CLOSE_CODE, 'Continued on another connection');
-            } catch { /* already gone */ }
-          }
+          if (supersededWs) supersede(supersededWs);
 
           safeSend(ws, {
             type: 'rejoined',
@@ -945,7 +943,8 @@ function createQuizServer(options = {}) {
             recordsNamedResults: room.recordsNamedResults(),
             recordResults: room.recordMode(),
             consent: participant.consent,
-            ...(room.practice ? { practice: true, practiceQuizId: room.practiceQuizId } : {})
+            ...(room.practice ? { practice: true, practiceQuizId: room.practiceQuizId } : {}),
+            ...(room.exam ? { exam: room.examInfo(participant.id) } : {})
           });
 
           // A practice game waits on its results screen while its student is
@@ -967,6 +966,7 @@ function createQuizServer(options = {}) {
           });
 
           sendRoomState(ws, room, participant.id);
+          if (room.exam) reportExamProgress(room);
           break;
         }
 
@@ -1015,15 +1015,21 @@ function createQuizServer(options = {}) {
               recordResults: room.recordMode(),
               leaderboard: room.leaderboardMode(),
               showCorrectAnswers: room.showsCorrectAnswers()
-            }
+            },
+            ...(room.exam ? { exam: room.examInfo() } : {})
           });
+          if (room.exam) safeSend(ws, { type: 'exam_progress', ...room.getExamProgress() });
           break;
         }
 
         case 'start_game': {
           const room = getRoomForPresenter(ws);
           if (!room) return;
-        
+          if (room.exam) {
+            startExam(ws, room);
+            return;
+          }
+
           room.startGame();
           broadcastQuestion(room);
 
@@ -1039,16 +1045,17 @@ function createQuizServer(options = {}) {
 
         case 'end_question': {
           const room = getRoomForPresenter(ws);
-          if (!room) return;
-        
+          // In an exam there is no question of the whole room to end.
+          if (!room || room.exam) return;
+
           announceResults(room, room.endQuestion());
           break;
         }
 
         case 'next_question': {
           const room = getRoomForPresenter(ws);
-          if (!room) return;
-        
+          if (!room || room.exam) return;
+
           if (room.nextQuestion()) {
             broadcastQuestion(room);
 
@@ -1094,8 +1101,170 @@ function createQuizServer(options = {}) {
           if (!room) return;
 
           const accepted = msg.accepted === undefined ? true : msg.accepted;
+          if (room.exam) {
+            // Only once it is over; see Room.setExamAnswerAccepted().
+            if (room.setExamAnswerAccepted(msg.questionIndex, msg.answer, accepted)) announceExamResults(room, true);
+            return;
+          }
           const results = room.setAnswerAccepted(msg.questionIndex, msg.answer, accepted);
           if (results) announceResults(room, results);
+          break;
+        }
+
+        /**
+         * More time, for everybody (`participantId: null`) or for one student:
+         * `minutes` is the total they get on top of the exam's length, so that
+         * sending it twice changes nothing. See Exam.setExtraMinutes().
+         *
+         * This may arrive after somebody's time was up, but before the timer has
+         * said so. Their exam has ended all the same: the last answer they saved
+         * is final, and new time must not open it again. So the old deadlines are
+         * applied first, as of the same moment -- which may end the whole exam.
+         */
+        case 'exam_extra_time': {
+          const room = getRoomForPresenter(ws);
+          if (!room?.exam) return;
+          const now = Date.now();
+          if (room.state === 'exam') settleExam(room, [], now);
+          if (room.state === 'ended') return;
+
+          const { participantId, minutes } = msg;
+          const forAll = participantId === null;
+          const code = forAll || room.hasSeat(participantId)
+            ? room.exam.setExtraMinutes(participantId, minutes, now)
+            : 'exam_extra_ended';
+          if (code) {
+            safeSend(ws, { type: 'error', code, message: EXTRA_TIME_REFUSALS[code] });
+            return;
+          }
+          for (const [seat, { id }] of room.participants) {
+            if ((forAll || id === participantId) && !room.exam.lanes.get(id)?.endedBy) {
+              safeSend(seat, {
+                type: 'exam_time',
+                minutes: room.examInfo(id).minutes,
+                timeRemainingMs: room.state === 'exam' ? room.exam.timeRemainingMs(id, now) : null
+              });
+            }
+          }
+          if (room.state === 'exam') settleExam(room, [], now);
+          else reportExamProgress(room);
+          break;
+        }
+
+        /**
+         * Let somebody into the running exam. `seat` is what the control view
+         * said this would mean when the lecturer pressed the button. If that is
+         * no longer true -- the student they took for somebody new turns out to
+         * be connected already -- nothing happens but an update of that view.
+         */
+        case 'admit_participant': {
+          const room = getRoomForPresenter(ws);
+          const request = room?.exam?.admissions.get(msg.requestId);
+          if (!request) return;
+          if (msg.seat !== room.seatFor(request.name)) {
+            reportExamProgress(room);
+            return;
+          }
+
+          room.exam.admissions.delete(request.id);
+          const admitted = room.admitToExam(request);
+          if (!admitted) {
+            turnAway(request, room.examClosedTo(request.name));
+          } else {
+            if (admitted.supersededWs) supersede(admitted.supersededWs);
+            welcome(request.ws, room, admitted.participant);
+          }
+          settleExam(room);
+          break;
+        }
+
+        case 'refuse_participant': {
+          const room = getRoomForPresenter(ws);
+          const request = room?.exam?.admissions.get(msg.requestId);
+          if (!request) return;
+
+          room.exam.admissions.delete(request.id);
+          safeSend(request.ws, { type: 'admission_refused' });
+          recordFailure(request.ws);
+          dismiss(request.ws);
+          settleExam(room);
+          break;
+        }
+
+        /**
+         * The answer on a student's screen, sent whenever it changes; `null` for
+         * none. The reply says only that it arrived.
+         */
+        case 'exam_answer': {
+          const room = examOf(ws);
+          if (!room) return;
+
+          const outcome = room.exam.save(ws.participantId, msg.position, msg.answer);
+          if (outcome === 'saved') {
+            safeSend(ws, { type: 'exam_saved', position: msg.position, revision: msg.revision });
+          } else {
+            correctExamPage(ws, room, outcome);
+          }
+          break;
+        }
+
+        /** Done with a question for good: take the answer and send the next one. */
+        case 'exam_next': {
+          const room = examOf(ws);
+          if (!room) return;
+
+          const outcome = room.exam.advance(ws.participantId, msg.position, msg.answer);
+          if (outcome === 'next') {
+            sendRoomState(ws, room, ws.participantId);
+            reportExamProgress(room);
+          } else {
+            correctExamPage(ws, room, outcome);
+          }
+          break;
+        }
+
+        /**
+         * A student ends their exam, for good. The page asks before it sends
+         * this. `position` as in exam_answer: a message meant for another
+         * question than the open one must not end anything.
+         */
+        case 'exam_end': {
+          const room = examOf(ws);
+          if (!room) return;
+
+          const outcome = room.exam.save(ws.participantId, msg.position, msg.answer);
+          if (outcome === 'saved') {
+            room.exam.end(ws.participantId, 'student');
+            settleExam(room, [ws.participantId]);
+          } else {
+            correctExamPage(ws, room, outcome);
+          }
+          break;
+        }
+
+        /**
+         * A student leaves: before the start, during the exam, or while waiting
+         * for the results. There is no way back in the last two cases, and no
+         * results; see Room.leaveExam().
+         */
+        case 'exam_leave': {
+          const room = roomManager.getRoom(ws.roomId);
+          if (!room?.exam || ws.role !== 'participant' || !room.participants.has(ws)) return;
+
+          const { participantId } = ws;
+          if (room.exam.lanes.has(participantId)) room.leaveExam(participantId);
+          else room.purgeParticipant(participantId);
+          safeSend(ws, { type: 'exam_left' });
+          dismiss(ws);
+
+          room.sendToPresenter({
+            type: 'participant_left',
+            participantId,
+            count: room.getParticipantCount(),
+            reconnecting: room.getReconnectingCount()
+          });
+          if (room.state === 'exam') settleExam(room);
+          else reportExamProgress(room);
           break;
         }
 
@@ -1254,6 +1423,12 @@ function createQuizServer(options = {}) {
         case 'export_results': {
           const room = getRoomForPresenter(ws);
           if (!room) return;
+          // Nothing is scored before everybody has finished, so an export would
+          // show an empty grade sheet.
+          if (room.exam && room.state !== 'ended') {
+            safeSend(ws, { type: 'error', code: 'exam_running', message: 'The results are available once the exam is over.' });
+            return;
+          }
 
           safeSend(ws, {
             type: 'results_export',
@@ -1294,6 +1469,7 @@ function createQuizServer(options = {}) {
           // stays in the export, marked as removed, and their name becomes
           // free again -- also for somebody who left so long ago that there is
           // nobody to purge any more. See Room.markResultRecordRemoved().
+          room.exam?.end(msg.participantId, 'lecturer');
           const present = room.purgeParticipant(msg.participantId);
           const recorded = room.markResultRecordRemoved(msg.participantId);
           if (!present && !recorded) break;
@@ -1309,6 +1485,8 @@ function createQuizServer(options = {}) {
             count: room.getParticipantCount(),
             reconnecting: room.getReconnectingCount()
           });
+          if (room.state === 'exam') settleExam(room);
+          else if (room.exam) reportExamProgress(room);
           break;
         }
 
@@ -1327,6 +1505,224 @@ function createQuizServer(options = {}) {
   function getRoomForPresenter(ws) {
     if (ws.role !== 'presenter') return null;
     return roomManager.getRoom(ws.roomId);
+  }
+
+  /**
+   * Make `ws` this participant's connection and send their page everything it
+   * needs; tell the presenter. For a first join, and for somebody the lecturer
+   * lets into a running exam.
+   */
+  function welcome(ws, room, participant) {
+    ws.roomId = room.roomId;
+    ws.role = 'participant';
+    ws.participantId = participant.id;
+
+    safeSend(ws, {
+      type: 'joined',
+      participantId: participant.id,
+      roomId: room.roomId,
+      quizTitle: room.quiz.title,
+      // The only time the token is sent. It goes to its owner alone and
+      // is never logged; see Room.resumeTokenFor().
+      resumeToken: room.resumeTokenFor(participant.id),
+      // Echoed, so the page shows what was recorded rather than what it
+      // meant to send.
+      recordsNamedResults: room.recordsNamedResults(),
+      recordResults: room.recordMode(),
+      consent: participant.consent,
+      ...(room.exam ? { exam: room.examInfo(participant.id) } : {})
+    });
+
+    // Notify presenter
+    room.sendToPresenter({
+      type: 'participant_joined',
+      participantId: participant.id,
+      name: participant.name,
+      count: room.getParticipantCount(),
+      reconnecting: room.getReconnectingCount()
+    });
+
+    sendRoomState(ws, room, participant.id);
+    if (room.exam) reportExamProgress(room);
+  }
+
+  /** From here on `ws` speaks for nobody, and its close event finds nothing to do. */
+  function strip(ws) {
+    ws.roomId = undefined;
+    ws.role = undefined;
+    ws.participantId = undefined;
+  }
+
+  /** Close a connection whose participant is gone from the room. */
+  function dismiss(ws) {
+    strip(ws);
+    ws.close();
+  }
+
+  /**
+   * Another connection has taken over the participant of `ws`.
+   *
+   * The participant record has already moved, and the old socket is stripped of
+   * its role here, so its eventual close event finds nothing to detach. Its
+   * quota is released now rather than when it closes: a half-open socket can
+   * take the heartbeat a full minute to notice, and a hall reconnecting at once
+   * would otherwise be refused with "Too many connections" by its own dead
+   * sockets.
+   */
+  function supersede(ws) {
+    strip(ws);
+    releaseSocketQuota(ws);
+    try {
+      ws.close(SUPERSEDED_CLOSE_CODE, 'Continued on another connection');
+    } catch { /* already gone */ }
+  }
+
+  /* ------------------------------------------------ student-driven exams */
+
+  /** The running exam `ws` takes part in, or null; the guard of every exam message. */
+  function examOf(ws) {
+    const room = roomManager.getRoom(ws.roomId);
+    // `participants.has(ws)` for the same reason as in submit_answer.
+    if (!room?.exam || ws.role !== 'participant' || !room.participants.has(ws)) return null;
+    return room.state === 'exam' ? room : null;
+  }
+
+  function refuseExam(ws, code) {
+    safeSend(ws, { type: 'error', code, message: EXAM_REFUSALS[code] });
+  }
+
+  /**
+   * Somebody wants to join an exam that is running. The lecturer decides:
+   * the room code alone must not be enough to look at the questions, and a
+   * student who has lost their seat must not get a second one unseen.
+   */
+  function requestAdmission(ws, room, name) {
+    const { admissions } = room.exam;
+    const refusal = room.examClosedTo(name)
+      ?? (admissions.size >= MAX_ADMISSION_REQUESTS ? 'exam_admissions_full' : null);
+    if (refusal) {
+      refuseExam(ws, refusal);
+      return;
+    }
+    if ([...admissions.values()].some((request) => room.sameName(request.name, name))) {
+      safeSend(ws, { type: 'error', code: 'name_taken', message: NAME_TAKEN });
+      return;
+    }
+
+    const id = `a_${randomBytes(9).toString('base64url')}`;
+    admissions.set(id, { id, name, ws });
+    ws.roomId = room.roomId;
+    ws.role = 'applicant';
+    ws.admissionId = id;
+    safeSend(ws, { type: 'admission_pending', roomId: room.roomId, quizTitle: room.quiz.title });
+    settleExam(room);
+  }
+
+  /** Tell somebody who was waiting to be let in that this will not happen. */
+  function turnAway(request, code) {
+    refuseExam(request.ws, code);
+    dismiss(request.ws);
+  }
+
+  /** The presenter starts the exam for everybody who has joined. */
+  function startExam(ws, room) {
+    if (!room.startExam()) {
+      // Pressed twice, or in two windows: the exam is running already.
+      if (room.state === 'lobby') {
+        safeSend(ws, { type: 'error', code: 'exam_no_participants', message: 'Nobody has joined yet.' });
+      }
+      return;
+    }
+    for (const [seat, { id }] of room.participants) sendRoomState(seat, room, id);
+    room.sendToPresenter({
+      type: 'exam_started',
+      timeRemainingMs: Math.max(0, room.exam.commonDeadline() - Date.now()),
+      closesInMs: room.closesInMs(),
+      participantCount: room.getParticipantCount()
+    });
+    reportExamProgress(room);
+  }
+
+  /**
+   * An exam message could not be taken as sent. Bring the page up to date
+   * instead: the time may be up, or it may show a question that is closed.
+   */
+  function correctExamPage(ws, room, outcome) {
+    if (outcome === 'invalid') {
+      safeSend(ws, { type: 'error', code: 'invalid_answer', message: 'Invalid answer' });
+      return;
+    }
+    settleExam(room);
+    sendRoomState(ws, room, ws.participantId);
+  }
+
+  /**
+   * After anything that may have ended somebody's exam: close those whose time
+   * is up, and if that was the last one, the exam. Otherwise tell those who have
+   * just ended that they have to wait, and wait for the next deadline.
+   *
+   * The one way an exam gets from running to results without the lecturer.
+   *
+   * @param {string[]} [ended] whose exam has just ended other than by time
+   * @param {number} [now]
+   */
+  function settleExam(room, ended = [], now = Date.now()) {
+    const closed = new Set([...ended, ...room.exam.closeExpired(now)]);
+    if (room.exam.isOver(now)) {
+      endGame(room);
+      return;
+    }
+    for (const [ws, { id }] of room.participants) {
+      if (closed.has(id)) sendRoomState(ws, room, id);
+    }
+    for (const request of room.exam.admissions.values()) {
+      const code = room.examClosedTo(request.name, now);
+      if (!code) continue;
+      room.exam.admissions.delete(request.id);
+      turnAway(request, code);
+    }
+    // A student leaving can invalidate the last pending device transfer.
+    // With no open seat or request there is no timer to wake us again.
+    if (room.exam.isOver(now)) {
+      endGame(room);
+      return;
+    }
+    room.scheduleExamTimer(now);
+    reportExamProgress(room);
+  }
+
+  /** Update the control view soon; many changes at once make one message. */
+  function reportExamProgress(room) {
+    if (room.progressTimer) return;
+    room.progressTimer = setTimeout(() => {
+      room.progressTimer = null;
+      // Runs with no caller to catch it, like the question timer; see
+      // Room.startQuestion().
+      try {
+        room.sendToPresenter({ type: 'exam_progress', ...room.getExamProgress() });
+      } catch (err) {
+        console.error(`updating the control view of room ${room.roomId} failed:`, err);
+      }
+    }, examProgressMs);
+  }
+
+  /**
+   * Everybody's exam has ended: hand out the results, to each student only their
+   * own. Again when the lecturer accepts a short answer afterwards (`revised`).
+   */
+  function announceExamResults(room, revised = false) {
+    for (const [ws, { id }] of room.participants) safeSend(ws, examResultMessage(room, id, revised));
+    room.sendToPresenter({
+      type: 'game_ended',
+      leaderboard: room.getLeaderboard(),
+      statistics: room.getStatistics()
+    });
+    reportExamProgress(room);
+  }
+
+  /** `score` is missing if the exam was called off before it began. */
+  function examResultMessage(room, participantId, revised = false) {
+    return { type: 'game_ended', exam: true, ...room.getExamResult(participantId), ...(revised ? { revised } : {}) };
   }
 
   /**
@@ -1427,6 +1823,14 @@ function createQuizServer(options = {}) {
     } else if (room.state === 'results') {
       const results = room.scoreQuestion(room.getCurrentQuestion());
       safeSend(ws, resultsMessage(room, participantId, results, room.getLeaderboard()));
+    } else if (room.state === 'exam') {
+      const { endedBy } = room.exam.lanes.get(participantId);
+      // Not how long the others still have: that would tell who got more time.
+      safeSend(ws, endedBy
+        ? { type: 'exam_waiting', endedBy }
+        : { type: 'exam_question', ...room.exam.view(participantId) });
+    } else if (room.state === 'ended' && room.exam) {
+      safeSend(ws, examResultMessage(room, participantId));
     } else if (room.state === 'ended') {
       // Only reachable by a rejoin: a first join to a finished room is refused.
       safeSend(ws, {
@@ -1523,6 +1927,17 @@ function createQuizServer(options = {}) {
    * is what turns away late joins and starts the shorter retention clock.
    */
   function endGame(room) {
+    if (room.exam) {
+      if (room.state === 'ended') return;
+      const waiting = [...room.exam.admissions.values()];
+      room.finishExam();
+      announceExamResults(room);
+      for (const { ws } of waiting) {
+        safeSend(ws, { type: 'error', code: 'quiz_finished', message: QUIZ_FINISHED });
+        dismiss(ws);
+      }
+      return;
+    }
     // The presenter may stop the quiz with a question still open, and that
     // question's timer would otherwise sit there waiting to fire on a room
     // that no longer has a question to close.
@@ -1590,7 +2005,11 @@ function createQuizServer(options = {}) {
               reconnecting: room.getReconnectingCount(),
               detached: true
             });
+            if (room.exam) reportExamProgress(room);
           }
+        } else if (ws.role === 'applicant') {
+          // Their page asks again once it is back.
+          if (room.exam.admissions.delete(ws.admissionId)) settleExam(room);
         } else if (ws.role === 'presenter') {
           // Don't close the room, just note that presenter is offline.
           // They can reconnect and will be reattached to this same room.
@@ -1757,12 +2176,32 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     ? `Quizzes are rendered by the worker service at ${renderSandbox.options.socketPath}.`
     : 'Quizzes are rendered in sandboxed child processes.');
 
-  // What the catalog in service was loaded from; see PRACTICE_CATALOG_WATCH_SECONDS.
+  const recordCatalog = (outcome, result, active) => logPracticeUpdate(process.env.PRACTICE_UPDATE_LOG, {
+    service: 'backend', outcome, candidate: result.catalog.version, active: active.version,
+    quizzes: active.size, errors: result.errors.length, warnings: result.warnings.length,
+    missing: result.missing, unreadable: result.unreadable
+  });
+
+  // How often to look for another catalog; undefined if never.
+  const watchSeconds = positiveNumberFromEnv('PRACTICE_CATALOG_WATCH_SECONDS');
+  // What the last catalog read was loaded from.
   let loadedFingerprint;
+  // When to read that one again, because what went wrong may have passed: a
+  // render worker that did not answer, say. Each time after twice the pause, as
+  // reading it costs the lectures on this host some of their processor.
+  let retryAt = Infinity;
+  let failures = 0;
   const readPracticeCatalog = async () => {
     // Before reading: a change while it is read must count as one.
-    loadedFingerprint = practiceCatalogFingerprint(PRACTICE_CATALOG);
+    const fingerprint = practiceCatalogFingerprint(PRACTICE_CATALOG);
+    if (fingerprint !== loadedFingerprint) failures = 0;
+    loadedFingerprint = fingerprint;
+    retryAt = Infinity;
     const result = await loadPracticeCatalog(PRACTICE_CATALOG, { prepareQuiz });
+    if (watchSeconds && result.temporary) {
+      retryAt = Date.now() + Math.min(watchSeconds * 1000 * 2 ** failures, MAX_CATALOG_RETRY_MS);
+      failures++;
+    }
     const { catalog, errors, warnings, missing } = result;
     if (missing) {
       console.log(`No practice catalog at ${PRACTICE_CATALOG}; practice mode is off.`);
@@ -1776,8 +2215,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
   /*
    * Anonymous usage totals of the practice quizzes; see practice-stats.js.
-   * Off unless PRACTICE_STATS_DIR names a directory to keep them in -- the
-   * one place this process writes to.
+   * Off unless PRACTICE_STATS_DIR names a directory to keep them in.
    */
   const PRACTICE_STATS_DIR = process.env.PRACTICE_STATS_DIR || '';
   const practiceStatsStore = PRACTICE_STATS_DIR ? openPracticeStats(PRACTICE_STATS_DIR) : null;
@@ -1785,9 +2223,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     ? `Practice statistics are kept in ${PRACTICE_STATS_DIR}.`
     : 'Practice statistics are off (PRACTICE_STATS_DIR is not set).');
 
+  const initial = await readPracticeCatalog();
+  recordCatalog('startup', initial, initial.catalog);
   const quizServer = createQuizServer({
     limits: limitsFromEnv(),
-    practiceCatalog: (await readPracticeCatalog()).catalog,
+    practiceCatalog: initial.catalog,
     practiceStats: practiceStatsStore?.stats,
     prepareQuiz
   });
@@ -1821,8 +2261,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     reloading = true;
     readPracticeCatalog()
       .then((result) => {
-        if (accept(result)) quizServer.setPracticeCatalog(result.catalog);
+        const accepted = accept(result);
+        if (accepted) quizServer.setPracticeCatalog(result.catalog);
         else console.error('  practice catalog: keeping the one in service.');
+        recordCatalog(accepted ? 'activated' : 'kept', result, quizServer.practiceCatalog);
       })
       .catch((err) => console.error('reloading the practice catalog failed:', err))
       .finally(() => { reloading = false; });
@@ -1841,15 +2283,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
    * Where something else keeps the catalog up to date, look every so often
    * whether it did, so that it needs no right to signal this process. Nobody is
    * watching then: a catalog that has vanished or cannot be read at all does not
-   * replace one that works.
+   * replace one that works, nor does one with errors.
    */
-  const watchSeconds = positiveNumberFromEnv('PRACTICE_CATALOG_WATCH_SECONDS');
   if (watchSeconds) {
     console.log(`Looking for a new practice catalog every ${watchSeconds} s.`);
     setInterval(() => {
-      if (reloading || practiceCatalogFingerprint(PRACTICE_CATALOG) === loadedFingerprint) return;
-      console.log('The practice catalog has changed: reloading it.');
-      reloadPracticeCatalog(({ missing, unreadable }) => !missing && !unreadable);
+      const changed = practiceCatalogFingerprint(PRACTICE_CATALOG) !== loadedFingerprint;
+      if (reloading || !(changed || Date.now() >= retryAt)) return;
+      console.log(changed
+        ? 'The practice catalog has changed: reloading it.'
+        : 'Not every practice quiz could be rendered: reloading the catalog.');
+      reloadPracticeCatalog(({ missing, unreadable, catalog, errors }) =>
+        !missing && !unreadable && errors.length === 0 && catalog.size > 0);
     // A longer delay than a timer can hold would make it fire all the time.
     }, Math.min(watchSeconds * 1000, 2 ** 31 - 1)).unref();
   }

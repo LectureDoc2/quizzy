@@ -573,8 +573,9 @@ cannot show whether the conversion preserved them.
 **Migration gaps.** The current draft cannot round-trip every quiz in the
 repository. For example, [the programming demo](../../apps/web/demo-quizzes/programming-quiz.en.json)
 uses both shuffled options and a question with no correct option. The
-[exam](../../apps/web/demo-quizzes/algorithms-exam-quiz.en.json) requires estimation bands.
-The mapping in §9 omits `randomOrder`, `bands`, `author`, `description`,
+[lecturer-driven exam](../../apps/web/demo-quizzes/algorithms-exam-quiz.en.json) requires estimation bands,
+and the [student-driven one](../../apps/web/demo-quizzes/databases-exam-quiz.en.json) also the order of its questions.
+The mapping in §9 omits `mode`, `examMinutes`, `number`, `after`, `randomOrder`, `bands`, `author`, `description`,
 `hint` and `comment`. Section 8.1 also rules out `correctIndices: []`.
 
 ---

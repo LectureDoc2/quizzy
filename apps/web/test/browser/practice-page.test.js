@@ -29,7 +29,7 @@ const QUIZZES = {
 };
 
 /** Every id of the join page, in a quiz's markup; see colliding-ids.js. */
-const IDS = pageIds('join.html', 'js/quiz-client.js');
+const IDS = pageIds('join.html', 'js/quiz-client.js', 'js/answer-fields.js');
 QUIZZES.ids = {
   title: 'Colliding IDs',
   questions: [
@@ -243,6 +243,16 @@ describe('Practice (browser, full stack)', () => {
       assert.deepStrictEqual((await state(page)).ids, ['tor']);
     });
 
+    it('honours the only lecturer in a link when some quizzes have no lecturer', async () => {
+      quizServer.setPracticeCatalog(await catalog([DESCRIBED[0], DESCRIBED[3]]));
+      const page = await openList('practice.html?lecturer=Dr.+Zoe+Adams');
+      assert.deepEqual((await state(page)).ids, ['geo']);
+      assert.deepEqual(await optionsOf(page, 'lecturer'), ['All lecturers', 'Dr. Zoe Adams']);
+      await page.click('#practice-reset');
+      assert.deepEqual((await state(page)).ids, ['geo', 'misc']);
+      assert.equal((await state(page)).search, '');
+    });
+
     it('offers only filters with something to choose between', async () => {
       quizServer.setPracticeCatalog(await catalog(FULL));
       assert.deepStrictEqual(await visibleFilters(await openList()), ['practice-search']);
@@ -318,6 +328,35 @@ describe('Practice (browser, full stack)', () => {
       ['Play again', '/join.html?practice=net'],
       ['All practice quizzes', 'practice.html']
     ]);
+  });
+
+  it('keeps link labels and SVG drawings without navigation in practice', async () => {
+    const quiz = { questions: [{ type: 'estimation', correctAnswer: 1,
+      text: '<a href="https://example.org">Read</a><svg width="8" height="8"><circle r="3" /></svg>' }] };
+    const result = await buildPracticeCatalog({ quizzes: [{ id: 'draw', file: 'draw' }] }, () => quiz, { prepareQuiz });
+    quizServer.setPracticeCatalog(result.catalog);
+    const page = await open('join.html?practice=draw');
+    await page.waitForSelector('input#answer');
+    assert.equal(await page.textContent('[data-quiz-markup] a'), 'Read');
+    assert.equal(await page.locator('[data-quiz-markup] [href]').count(), 0);
+    assert.equal(await page.locator('[data-quiz-markup] svg circle').count(), 1);
+  });
+
+  it('shows colours, gradients and arrowheads in practice', async () => {
+    const quiz = { questions: [{ type: 'estimation', correctAnswer: 1, text:
+      "<span style='color:#b00020;position:fixed'>Red</span><svg viewBox='0 0 60 20' width='180' height='60'><defs>" +
+      "<marker id='tip' markerWidth='6' markerHeight='6' refX='5' refY='3' orient='auto'><path d='M0 0L6 3L0 6z' fill='#b00020'/></marker>" +
+      "<linearGradient id='fade'><stop offset='0' stop-color='gold'/><stop offset='1' stop-color='teal'/></linearGradient></defs>" +
+      "<rect width='20' height='20' fill='url(#fade)'/><path d='M25 10H55' style='stroke:hsl(350 100% 35%)' marker-end='url(#tip)'/></svg>" }] };
+    const result = await buildPracticeCatalog({ quizzes: [{ id: 'colour', file: 'colour' }] }, () => quiz, { prepareQuiz });
+    quizServer.setPracticeCatalog(result.catalog);
+    const page = await open('join.html?practice=colour');
+    await page.waitForSelector('input#answer');
+    assert.deepStrictEqual(await page.evaluate(() => {
+      const style = (selector) => getComputedStyle(document.querySelector(`[data-quiz-markup] ${selector}`));
+      return [style('span').color, style('span').position, style('rect').fill, style('svg > path').stroke, style('svg > path').markerEnd];
+    }), ['rgb(176, 0, 32)', 'static', 'url("#fade")', 'rgb(179, 0, 30)', 'url("#tip")']);
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   });
 
   it('plays a game whose markup uses the ids of the page', async () => {

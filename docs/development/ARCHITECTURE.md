@@ -8,6 +8,7 @@
 | **deck** | The presentation carrying `<ld-quiz>` — a page on the Quizzy server or a slide set published elsewhere. |
 | **`server-url`** | The attribute on `<ld-quiz>` naming the Quizzy server the deck talks to. Defaults to the origin the deck itself was served from. |
 | **participant** / **presenter** | The two human roles. The presenter has the deck plus a control window; participants have their phones. |
+| **student-driven exam** | A room in which every participant works through the questions alone, in an order of their own, within one time limit (`"mode": "exam"`). |
 | **practice** | A game one participant plays alone, with no presenter, from a quiz in the server's **practice catalog**. The API server moves it on by itself. |
 
 The component resolves the API, pages and stylesheets against `server-url`,
@@ -100,7 +101,7 @@ flowchart TB
         vendor["<b>apps/web/vendor/</b><br/>katex/ · highlight/"]
         themes["<b>apps/web/themes/</b><br/>dhbw/ · installed.json"]
         core["<b>packages/quiz-core/</b><br/>quiz-validator.js · short-answer.js<br/>quiz-encryption.js · …"]
-        srv["<b>apps/server/src/</b><br/>server.js · rooms.js<br/>render-sandbox.js"]
+        srv["<b>apps/server/src/</b><br/>server.js · rooms.js<br/>exam.js · questions.js<br/>render-sandbox.js"]
     end
 
     subgraph out["dist/"]
@@ -302,6 +303,54 @@ backoff and jitter and presents the resume token it received in `joined`
 `sessionStorage`. Detached participants are forgotten after
 `DETACHED_RETENTION_MINUTES`. See `PARTICIPANT-REATTACH.md`.
 
+## An exam: one lane per student
+
+A live quiz has one open question for the whole room. In a student-driven exam every
+student has a *lane*: their own order, position, answers and deadline
+(`apps/server/src/exam.js`). The room is in the state `exam` from start to
+end, and the lecturer only watches.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant K as Control window
+    participant A as API server
+    participant P as Student
+    participant L as Latecomer
+
+    P->>A: join_room
+    A-->>P: joined { exam }
+    K->>A: start_game
+    A-->>K: exam_started
+    A-->>P: exam_question { position 0, timeRemainingMs }
+    Note over A,K: exam_progress, at most twice a second:<br/>who is where, no answers, no scores
+
+    P->>A: exam_answer (on every change)
+    A-->>P: exam_saved
+    P->>A: exam_next { answer }
+    A-->>P: exam_question { position 1 }
+
+    L->>A: join_room
+    A-->>L: admission_pending
+    A-->>K: exam_progress { admissions }
+    K->>A: admit_participant
+    A-->>L: joined, exam_question
+
+    P->>A: exam_end { answer }
+    A-->>P: exam_waiting
+    Note over A: the last lane ends: by its student,<br/>the time, or the lecturer
+    Note over A: only now are answers scored
+    A-->>P: game_ended { score, review? }
+    A-->>L: game_ended { score, review? }
+    A-->>K: game_ended (statistics)
+```
+
+On the page, `exam-page.js` draws the student's screens and `exam-control.js` the
+lecturer's panel. `quiz-client.js` and `quiz-control.js` keep the connection.
+`answer-fields.js` holds the fields for answering a question, and `confirm-dialog.js`
+the question before something final; live quizzes use both as well. The
+reasons for the design are in [EXAM-MODE.md](../decisions/EXAM-MODE.md).
+
 ## Practice: a round with nobody presenting
 
 A practice game is an ordinary room with its presenter taken out. Everything
@@ -331,14 +380,19 @@ sequenceDiagram
 
 The catalog may be kept up to date by a separate process that follows a git repository
 (`packages/cli/src/practice-sync.js`, [DEPLOY.md §11d](../operations/DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional)).
-It puts each version into a directory of its own and then points the link
-`current` at it; the API server looks at that link every
-`PRACTICE_CATALOG_WATCH_SECONDS` and reloads. The two share nothing else.
+The helper checks each release before switching the `current` link, also one it
+still has from before. If there is nothing newer when it starts, it checks the one
+in use, which stays in place either way.
+The API server checks the main catalog path every `PRACTICE_CATALOG_WATCH_SECONDS`.
+On a change it loads and renders the candidate independently. A missing, empty
+or invalid candidate leaves the active catalog in place. Helper and API server try
+a version again only if every error may pass by itself, such as a renderer that did
+not answer. The two services can share the render socket and the optional
+`PRACTICE_UPDATE_LOG`.
 
 The design points that are not obvious from the diagram:
 
-- **One quiz, many games.** Each catalog quiz is validated and rendered once and
-  frozen; every game of it shares that object. A practice room is therefore
+- **One quiz, many games.** The backend validates, renders and freezes each quiz once per load; every game of it shares that object. A practice room is therefore
   small, which is what lets a hall practise at once.
 - **Invisible to everyone else.** `join_room`, `room_status` and
   `control_connect` answer a practice room's id exactly as they answer an
@@ -356,7 +410,7 @@ The design points that are not obvious from the diagram:
 
 ---
 
-A restart ends every game. Only optional [practice totals](../../README.md#usage-statistics)
-survive on disk.
+A restart ends every game. Optional [practice totals](../../README.md#usage-statistics)
+and the update log survive on disk. Neither can restore an individual game.
 
 See the [documentation index](../../README.md#documentation) for operations and security guides.

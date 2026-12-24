@@ -25,6 +25,7 @@
 import { SHORT_ANSWER_LIMITS, MATCH_MODES, expandAcceptedAnswer, ignoreSpacesAroundError, matchOf } from './short-answer.js';
 import { ORDERING_LIMITS } from './ordering.js';
 import { locateJsonPath } from './json-location.js';
+import { findCycle, MAX_QUESTION_NUMBER, numbersIn, predecessorsOf } from './question-order.js';
 
 /** Bounds. Generous for a lecture, finite for an attacker. */
 const LIMITS = {
@@ -82,12 +83,24 @@ const RECORD_MODES = ['none', 'named', 'all'];
 const LEADERBOARD_MODES = ['complete', 'rank-only', 'none'];
 
 /**
+ * How a quiz runs; the first is the default.
+ *
+ *   "live"   the lecturer moves everybody from question to question
+ *   "exam"   a student-driven exam: every student works through the questions
+ *            alone, in an order of their own, within one time limit
+ */
+const QUIZ_MODES = ['live', 'exam'];
+
+/** How long an exam may take, before the lecturer extends it. */
+const EXAM_MINUTES = { min: 1, max: 480 };
+
+/**
  * The options of a quiz as a whole. Listed so that a key which differs from
  * one of them only in case can be refused: the validator ignores properties it
  * does not know, and a `leaderBoard: "none"` that is silently ignored shows a
  * graded quiz's results to the whole room.
  */
-const QUIZ_OPTIONS = ['recordResults', 'leaderboard', 'showCorrectAnswers'];
+const QUIZ_OPTIONS = ['mode', 'examMinutes', 'recordResults', 'leaderboard', 'showCorrectAnswers'];
 
 const oneOf = (values) => values.map((value) => `"${value}"`).join(', ');
 
@@ -154,6 +167,89 @@ function checkBands(question, at, fail) {
   });
 }
 
+/**
+ * What an exam demands of the quiz as a whole. Strict where a setting would
+ * otherwise be ignored: an author who writes "leaderboard": "complete" expects
+ * one, and an exam that silently shows none is not what they checked.
+ */
+function checkExamSettings(quiz, fail) {
+  const { examMinutes } = quiz;
+  if (!Number.isInteger(examMinutes) || examMinutes < EXAM_MINUTES.min || examMinutes > EXAM_MINUTES.max) {
+    fail(`examMinutes must be a whole number from ${EXAM_MINUTES.min} to ${EXAM_MINUTES.max}: ` +
+      'the time every student has for the whole exam, such as "examMinutes": 45.');
+  }
+  if (RECORD_MODES.includes(quiz.recordResults) && quiz.recordResults !== 'all') {
+    fail('recordResults must be "all" in an exam, or left out: an exam records every answer.');
+  }
+  if (LEADERBOARD_MODES.includes(quiz.leaderboard) && quiz.leaderboard !== 'none') {
+    fail('leaderboard must be "none" in an exam, or left out: students see their own score only.');
+  }
+}
+
+/** What an exam demands of one question, whatever its type. */
+function checkExamQuestion(question, at, fail) {
+  if (question.timeLimit > 0) {
+    fail(`${at}: timeLimit does not apply in an exam: "examMinutes" limits the exam as a whole. Leave it out.`);
+  }
+  if (question.type !== 'multiple-choice') return;
+  if (question.randomOrder !== true) {
+    fail(`${at}: randomOrder must be true on a multiple-choice question in an exam, so that every ` +
+      'student sees its options in an order of their own. First rephrase any option that refers to ' +
+      'the others by position, such as "all of the above".');
+  }
+  if (Array.isArray(question.correctIndices) && question.correctIndices.length === 0) {
+    fail(`${at}: correctIndices is empty; in an exam at least one option must be correct.`);
+  }
+}
+
+/**
+ * `number` and `after`: which questions of an exam come after which others; see
+ * question-order.js.
+ */
+function checkQuestionOrder(questions, fail) {
+  const isNumber = (value) => Number.isInteger(value) && value >= 1 && value <= MAX_QUESTION_NUMBER;
+  const holder = new Map(); // number -> 1-based position of the question that has it
+  let sound = true;
+  const refuse = (message) => {
+    sound = false;
+    fail(message);
+  };
+
+  questions.forEach((question, index) => {
+    if (!isPlainObject(question) || question.number === undefined) return;
+    const at = `question ${index + 1}`;
+    if (!isNumber(question.number)) {
+      refuse(`${at}: number must be a whole number from 1 to ${MAX_QUESTION_NUMBER}.`);
+    } else if (holder.has(question.number)) {
+      refuse(`${at}: number ${question.number} is already the number of question ${holder.get(question.number)}.`);
+    } else {
+      holder.set(question.number, index + 1);
+    }
+  });
+
+  questions.forEach((question, index) => {
+    if (!isPlainObject(question) || question.after === undefined) return;
+    const at = `question ${index + 1}`;
+    const numbers = numbersIn(question.after);
+    if (numbers.length === 0 || !numbers.every(isNumber)) {
+      refuse(`${at}: after must be the number of another question, or a list of such numbers.`);
+      return;
+    }
+    const missing = numbers.find((number) => !holder.has(number));
+    if (missing !== undefined) {
+      refuse(`${at}: after names ${missing}, but no question has "number": ${missing}.`);
+    }
+  });
+
+  // Anything wrong above would make the message about a circle misleading.
+  const cycle = sound ? findCycle(predecessorsOf(questions.map((q) => (isPlainObject(q) ? q : {})))) : null;
+  if (cycle) {
+    const names = [...cycle, cycle[0]].map((index) => `question ${index + 1}`);
+    fail(`question ${cycle[0] + 1}: after leads back to the question itself (${names.join(' after ')}), ` +
+      'so there is no order in which the questions could be asked.');
+  }
+}
+
 function checkQuiz(quiz) {
   const errors = [];
 
@@ -175,6 +271,18 @@ function checkQuiz(quiz) {
     } else if (quiz.title.length > LIMITS.maxTitleLength) {
       fail(`title is longer than ${LIMITS.maxTitleLength} characters.`);
     }
+  }
+
+  /* Strict, like every setting below: with "Exam" or "test" ignored, an exam
+     would run as a live quiz and show its answers after every question. */
+  if (quiz.mode !== undefined && !QUIZ_MODES.includes(quiz.mode)) {
+    fail(`mode must be one of ${oneOf(QUIZ_MODES)}.`);
+  }
+  const exam = quiz.mode === 'exam';
+  if (exam) {
+    checkExamSettings(quiz, fail);
+  } else if (quiz.examMinutes !== undefined) {
+    fail('examMinutes only applies to an exam; add "mode": "exam", or leave it out.');
   }
 
   /* What the lecturer's export may say about a participant. Strictly one of
@@ -241,6 +349,8 @@ function checkQuiz(quiz) {
       }
     }
 
+    if (exam) checkExamQuestion(question, at, fail);
+
     if (question.options !== undefined && question.type !== 'multiple-choice' && question.type !== 'ordering') {
       fail(`${at}: options only apply to multiple-choice and ordering questions.`);
     }
@@ -284,10 +394,10 @@ function checkQuiz(quiz) {
       }
       if (question.bands !== undefined) {
         checkBands(question, at, fail);
-      } else if (quiz.recordResults === 'all') {
+      } else if (exam || quiz.recordResults === 'all') {
         /* Ranked, an estimate's points depend on everybody else's: not
            something to record a grade by. */
-        fail(`${at}: an estimation question in a quiz that records all answers ("recordResults": "all") ` +
+        fail(`${at}: an estimation question in ${exam ? 'an exam' : 'a quiz that records all answers ("recordResults": "all")'} ` +
           'needs bands, so that its points depend on this answer alone and not on the other ' +
           `participants'. For example: ${BANDS_EXAMPLE}.`);
       }
@@ -353,7 +463,7 @@ function checkQuiz(quiz) {
         fail(`${at}: randomOrder does not apply to ordering questions; their items are always shuffled.`);
       } else if (question.type !== 'multiple-choice') {
         fail(`${at}: randomOrder only applies to multiple-choice questions.`);
-      } else if (typeof question.randomOrder !== 'boolean') {
+      } else if (typeof question.randomOrder !== 'boolean' && !exam) { // an exam has said so above
         fail(`${at}: randomOrder must be true or false.`);
       }
     }
@@ -404,6 +514,8 @@ function checkQuiz(quiz) {
       }
     }
   });
+
+  if (exam) checkQuestionOrder(quiz.questions, fail);
 
   return { valid: errors.length === 0, errors };
 }
@@ -458,4 +570,4 @@ export function locateQuizMessages(text, messages) {
   });
 }
 
-export { LIMITS as QUIZ_LIMITS, RECORD_MODES, LEADERBOARD_MODES };
+export { LIMITS as QUIZ_LIMITS, RECORD_MODES, LEADERBOARD_MODES, QUIZ_MODES, EXAM_MINUTES };

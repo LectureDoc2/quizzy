@@ -52,7 +52,8 @@ try {
   if (request === null) {
     reply({ ok: false, errors: ['The quiz is too large.'] });
   } else {
-    const prepared = prepareQuiz(JSON.parse(request));
+    const quiz = JSON.parse(request);
+    const prepared = prepareQuiz(quiz, { practice: quiz?.$practice === true });
     if (prepared.valid) {
       reply({
         ok: true,

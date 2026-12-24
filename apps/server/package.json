@@ -4,6 +4,7 @@
   "description": "Real-time quiz backend: the HTTP API and the WebSocket server",
   "type": "module",
   "private": true,
+  "engines": { "node": ">=26" },
   "license": "BSD-3-Clause",
   "main": "src/server.js",
   "//": "The exports let the tests of @quizzy/web start a server and reuse its test helpers.",

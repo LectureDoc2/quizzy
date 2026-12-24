@@ -389,3 +389,56 @@ test('a property given twice is reported once the text is known', () => {
   assert.strictEqual(matching(quiz, /"title" is given again/, text).length, 1);
   assert.deepStrictEqual(matching(quiz, /is given again/), []);
 });
+
+/* ---------------------------------------------------------------- exams */
+
+const options = (n) => Array.from({ length: n }, (_, i) => `Option ${i + 1}`);
+const exam = (...questions) => ({ title: 'E', mode: 'exam', examMinutes: 30, questions });
+const shuffled = (n, correctIndices, extra = {}) => mc('Which?', options(n), correctIndices, { randomOrder: true, ...extra });
+
+test('a well-written exam gets no advice', () => {
+  const quiz = exam(
+    shuffled(4, [0, 2], { number: 1 }), shuffled(5, [1, 2], { after: 1 }), shuffled(3, [0]),
+    short('Name the attack.', ['Replay']), order('Order them.', ['a', 'b', 'c']), shuffled(4, [1])
+  );
+  assert.deepStrictEqual(validateQuiz(quiz).errors, []);
+  assert.deepStrictEqual(advice(quiz), []);
+});
+
+test('an exam question whose all-or-nothing points can be disputed is pointed out', () => {
+  const found = (n, correct) => matching(exam(shuffled(n, correct)), /question 1: (options has|correctIndices lists)/);
+  assert.match(found(6, [0, 1])[0], /options has 6 entries.*at most 5 options in an exam/);
+  assert.match(found(4, [0, 1, 2, 3])[0], /lists 4 of 4 options.*1, 2 or 3 of 4 options should be correct/);
+  assert.match(found(5, [4])[0], /lists 1 of 5 options.*2 or 3 of 5 options/);
+  assert.match(found(5, [0, 1, 2, 3])[0], /lists 4 of 5/);
+  for (const [n, correct] of [[4, [0]], [4, [0, 1, 2]], [5, [0, 1]], [5, [0, 1, 4]], [2, [0]], [3, [0, 1, 2]]]) {
+    assert.deepStrictEqual(found(n, correct), [], `${correct.length} of ${n}`);
+  }
+  // Repeated indices count once.
+  assert.strictEqual(found(5, [2, 2]).length, 1);
+  assert.deepStrictEqual(matching({ questions: [shuffled(6, [0])] }, /in an exam/i), [], 'not in a live quiz');
+});
+
+test('an exam with few possible orders is pointed out', () => {
+  const four = exam(...[1, 2, 3, 4].map(() => shuffled(4, [0, 1])));
+  assert.match(matching(four, /different order/)[0], /its 4 questions in only 24 different orders.*Add questions; five/);
+  const row = exam(...[1, 2, 3, 4, 5, 6].map((number) => shuffled(4, [0], { number, ...(number > 1 ? { after: number - 1 } : {}) })));
+  assert.match(matching(row, /different order/)[0], /only 1 different order,.*or use "after" less often/);
+  assert.match(matching(exam(shuffled(4, [0])), /different order/)[0], /its 1 question in only 1 different order/);
+});
+
+test('advice an exam cannot follow is worded for it', () => {
+  const above = exam(mc('Which?', ['a', 'b', 'All of the above'], [2], { randomOrder: true }));
+  assert.match(matching(above, /refers to other options/)[0], /without letters\. Rephrase the option\.$/);
+  const singles = exam(...[1, 2, 3, 4, 5].map(() => shuffled(4, [0])));
+  assert.match(matching(singles, /exactly one correct/)[0], /several correct options: then every/);
+});
+
+test('number and after belong to exams, and synonyms of the exam settings are recognised', () => {
+  const live = { questions: [mc('Which?', ['a', 'b'], [0], { number: 1 }), mc('And?', ['a', 'b'], [0], { after: 1 })] };
+  assert.match(matching(live, /question 1: number/)[0], /only orders the questions of an exam/);
+  assert.match(matching(live, /question 2: after/)[0], /this quiz ignores it/);
+  assert.match(matching({ exam: true, questions: [mc('Which?', ['a', 'b'], [0])] }, /^exam/)[0], /Did you mean mode\?/);
+  assert.match(matching({ minutes: 45, questions: [mc('Which?', ['a', 'b'], [0])] }, /^minutes/)[0], /Did you mean examMinutes\?/);
+  assert.match(matching(exam(shuffled(4, [0], { dependsOn: 1 })), /dependsOn/)[0], /Did you mean after\?/);
+});

@@ -64,15 +64,16 @@ show it in a demo quiz and in the page's overview table, in the same change.**
 Keep to these rules:
 
 - **Every way of running a live quiz has a demo**: the default settings, a check
-  during a lecture, the same with named results, bonus points and an exam (the
-  settings are those of the scenario table on the documentation page). Each of
+  during a lecture, the same with named results, bonus points, a lecturer-driven
+  exam and a student-driven exam (the settings are those of the usage scenarios on
+  the documentation page). Each of
   these quizzes has a question of every type. A variant of a type (estimation
   with or without `bands`, the ways of matching a short answer) may get
   questions of its own.
 - **At most 8 questions per quiz.** Fewer is better.
 - **The first demo is a simple quiz**: default settings, plain text, not
   encrypted.
-- **The bonus-points and the exam demo are encrypted** with the password the
+- **The bonus-points demo and both exam demos are encrypted** with the password the
   page gives, `test123`. Encrypt them again after every change to their JSON
   file. Pass both the JSON path and the corresponding encrypted output path.
   For example, for the bonus-points demo run

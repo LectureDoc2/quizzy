@@ -284,7 +284,7 @@ describe('Join page (browser, full stack)', () => {
   it('answers every type of question whose markup uses the ids of the page', async () => {
     // Selectors below name the tag, so that they never pick one of the
     // pictures: those carry the same ids.
-    const ids = pageIds('join.html', 'js/quiz-client.js');
+    const ids = pageIds('join.html', 'js/quiz-client.js', 'js/answer-fields.js');
     const markup = collidingMarkup(ids);
     const quiz = {
       title: 'Colliding IDs',

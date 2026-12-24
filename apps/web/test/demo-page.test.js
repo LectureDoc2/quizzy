@@ -44,17 +44,19 @@ const QUESTION_TYPES = ['multiple-choice', 'short-answer', 'estimation', 'orderi
  * Self-study has none: the practice page is its demonstration.
  */
 const MODES = {
-  'default settings': { recordResults: 'none', leaderboard: 'complete', showCorrectAnswers: false },
-  'check during a lecture': { recordResults: 'none', leaderboard: 'complete', showCorrectAnswers: true },
-  'check during a lecture, names by consent': { recordResults: 'named', leaderboard: 'complete', showCorrectAnswers: true },
-  'bonus points': { recordResults: 'all', leaderboard: 'rank-only', showCorrectAnswers: true },
-  exam: { recordResults: 'all', leaderboard: 'none', showCorrectAnswers: false },
+  'default settings': { mode: 'live', recordResults: 'none', leaderboard: 'complete', showCorrectAnswers: false },
+  'check during a lecture': { mode: 'live', recordResults: 'none', leaderboard: 'complete', showCorrectAnswers: true },
+  'check during a lecture, names by consent': { mode: 'live', recordResults: 'named', leaderboard: 'complete', showCorrectAnswers: true },
+  'bonus points': { mode: 'live', recordResults: 'all', leaderboard: 'rank-only', showCorrectAnswers: true },
+  'lecturer-driven exam': { mode: 'live', recordResults: 'all', leaderboard: 'none', showCorrectAnswers: false },
+  'student-driven exam': { mode: 'exam', recordResults: 'all', leaderboard: 'none', showCorrectAnswers: true },
 };
 
 /** A quiz's settings, with the defaults filled in. */
 const settings = (quiz) => ({
-  recordResults: quiz.recordResults ?? 'none',
-  leaderboard: quiz.leaderboard ?? 'complete',
+  mode: quiz.mode ?? 'live',
+  recordResults: quiz.recordResults ?? (quiz.mode === 'exam' ? 'all' : 'none'),
+  leaderboard: quiz.leaderboard ?? (quiz.mode === 'exam' ? 'none' : 'complete'),
   showCorrectAnswers: quiz.showCorrectAnswers ?? false,
 });
 
@@ -104,10 +106,13 @@ const inAnswers = (test) => (quiz) => quiz.questions.some((q) => answersOf(q).so
  * must say. A setting is its value; anything else is ✓ or empty.
  */
 const FEATURES = {
+  mode: (quiz) => settings(quiz).mode,
   recordResults: (quiz) => settings(quiz).recordResults,
   leaderboard: (quiz) => settings(quiz).leaderboard,
   showCorrectAnswers: (quiz) => String(settings(quiz).showCorrectAnswers),
   encrypted: (quiz, demo) => demo.encrypted,
+  'question-order': (quiz) => settings(quiz).mode === 'exam',
+  'order-rules': (quiz) => quiz.questions.some((q) => q.after !== undefined),
   'mc-one': (quiz) => choices(quiz).some((q) => q.correctIndices.length === 1),
   'mc-several': (quiz) => choices(quiz).some((q) => q.correctIndices.length > 1 && q.correctIndices.length < q.options.length),
   'mc-all': (quiz) => choices(quiz).some((q) => q.correctIndices.length === q.options.length),
@@ -154,6 +159,7 @@ test('every demo quiz is valid, renders as written, and draws no advice', () => 
     const prepared = prepareQuiz(quiz);
     assert.ok(prepared.valid, `${file}: rejected by the pipeline`);
     assert.deepStrictEqual(prepared.warnings, [], `${file}: the pipeline warns`);
+    assert.deepStrictEqual(prepareQuiz(quiz, { practice: true }), prepared, `${file}: practice mode changes it`);
     assert.deepStrictEqual(checkAuthoring(quiz), [], `${file}: the check gives advice`);
     assert.deepStrictEqual(checkSecret(quiz), [], `${file}: the check warns about the secret`);
   }

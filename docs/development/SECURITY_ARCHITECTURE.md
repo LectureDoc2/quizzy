@@ -14,6 +14,7 @@ and links to the documents that hold the details. Terms such as *Quizzy server*,
 |---|---|---|
 | **Availability of running lectures** | Every room lives in the memory of one API server process. Whatever stops or freezes that process ends every lecture on the host at once | §5, §6, §8 |
 | **Control of a room** | The presenter token starts, advances and ends questions, kicks participants and decides what is scored | §3 |
+| **Correct answers during an exam** | In a student-driven exam, students who have finished sit next to students who have not | §11a |
 | **Quiz content before it is shown** | An encrypted quiz ships inside the deck, so every participant holds the ciphertext; its plaintext also determines the presenter token | §4 |
 | **Participant data** | Names, answers and scores, in a setting where results may count towards a grade | §3, §11 |
 | **The site itself** | `dist/app` and the component are loaded by every presenter and participant. Whoever can change them runs code in all of those browsers | §9, §10 |
@@ -120,6 +121,11 @@ tabs cannot share a seat. Details: [PARTICIPANT-REATTACH.md](../decisions/PARTIC
 gets the same opaque rejection, wrong guesses spend a per-address failure budget
 (§8), and there is no endpoint that lists rooms.
 
+**In a running student-driven exam** the room id is no longer enough to join: the
+lecturer has to agree, and sees whether the name is new, away, connected or
+finished. The resume token of an exam seat stays valid as long as the exam runs.
+A seat whose student pressed *Leave* cannot be entered again.
+
 **Practice games** have a random presenter token that is never handed out, and
 are invisible to everyone but their student: `join_room`, `room_status` and
 `control_connect` answer a practice room's id exactly as they answer an unknown
@@ -138,8 +144,8 @@ They use AES-GCM with a key derived by PBKDF2-HMAC-SHA256. New files use
 600,000 iterations. Each file stores its own count.
 
 The API server receives the plaintext quiz at `create_room` and keeps
-it in memory for the room's lifetime. Practice catalog entries drop their
-`secret` on load.
+it in memory for the room's lifetime. The practice publisher rejects a quiz with a `secret`.
+The backend strips the field when loading a catalog directly.
 
 ---
 
@@ -155,7 +161,7 @@ it in memory for the room's lifetime. Practice catalog entries drop their
   or a render exists. These limits are denial-of-service bounds, not opinions on
   teaching. A malformed quiz once crashed the process from inside a timer.
 - **Answers are rejected, not coerced**, if they are not the shape the current
-  question accepts (`Room.validateAnswer`). A short answer longer than four
+  question accepts (`checkAnswer` in `questions.js`). A short answer longer than four
   times the limit for its question is refused before it is normalized.
 - **Names** must match a letters-only pattern of 2–120 characters, a letter
   with its accents counting as one, and pass a blocklist (`name-rules.js`,
@@ -166,7 +172,8 @@ it in memory for the room's lifetime. Practice catalog entries drop their
   input too. Each must be an ordinary file of at most 1 MB inside the directory of
   the catalog that lists it, by its real path, so a symbolic link cannot lead out.
   Every quiz takes the path of an uploaded one, through validation and the render
-  sandbox. A broken quiz or included catalog is skipped and logged.
+  sandbox. At startup or on an explicit reload, the backend skips and logs
+  broken entries. A failed automatic update preserves the active catalog.
 
 **The rendering pipeline** (`quiz-pipeline.js`, run only in the render worker,
 §6) turns markup into HTML in an order that matters. Code blocks are highlighted
@@ -176,8 +183,9 @@ that contain `<script>` or read `echo $PATH` as a formula.
 
 **In the browser**, two rules apply:
 
-- **Author markup** goes through `quiz-sanitizer.js`. That is a blocklist (scripts,
-  styles, frames, forms, event handlers, `javascript:` URLs). A blocklist on HTML
+- **Author markup** goes through `quiz-sanitizer.js`. Live quizzes use a blocklist
+  (scripts, style elements, frames, forms, event handlers, executable URLs).
+  Practice quizzes additionally restrict tags, attributes and styles (§9a). A blocklist on HTML
   is **not a security boundary**: it exists to stop a lecturer from breaking
   their own quiz with pasted markup.
 - **Participant-originated data** (names, free-text answers) is never treated as
@@ -206,15 +214,15 @@ so whatever happens to one worker cannot affect the next quiz.
 
 | | Child mode (default) | Socket mode (`RENDER_SOCKET`, DEPLOY.md §11c) |
 |---|---|---|
-| Started by | The API server, `child_process.spawn` | systemd, one instance per connection |
+| Started by | The API server or the practice helper (§9a), `child_process.spawn` | systemd, one instance per connection |
 | File system | Node permission model: read access to the worker's sources, the shared quiz code and the two rendering packages only; no writes | Only the server package, the shared quiz code (`packages/quiz-core`) and `node_modules` exist in its mount namespace; plus the same Node flags |
 | Processes, workers, addons | Denied by the permission model | Denied by the permission model; no capabilities |
-| Network | Denied by the permission model (Node 26, no `--allow-net`). Under the hardened backend unit: loopback only, should that fail | None (`PrivateNetwork`); the permission model denies it too |
+| Network | Denied by the permission model (Node 26, no `--allow-net`). Should that fail, the backend unit permits loopback only; the helper unit permits outbound traffic, but not to this machine | None (`PrivateNetwork`); the permission model denies it too |
 | Prototype pollution | Impossible: `--frozen-intrinsics` | The same |
 | `eval`, `new Function` | Disabled | The same |
 | Environment | Empty (no `NODE_OPTIONS` to undo the flags) | systemd's minimal one |
-| User | The backend's (`quizzy`) | A throwaway `DynamicUser` |
-| Limits | Timeout → `SIGKILL`; heap cap; the backend unit's memory and task caps | `RuntimeMaxSec`, `MemoryMax`, `CPUQuota`, `TasksMax`, plus the backend's timeout |
+| User | The invoking service user (`quizzy` or `quizzy-sync`) | A throwaway `DynamicUser` |
+| Limits | Timeout → `SIGKILL`; heap cap; the memory and task caps of the unit that started it | `RuntimeMaxSec`, `MemoryMax`, `CPUQuota`, `TasksMax`, plus the caller's timeout |
 
 Node's documentation is explicit that its permission model is a seat belt that
 does not hold against code that is *already malicious*. Child mode therefore
@@ -240,7 +248,7 @@ stops accidents and opportunistic exploits; socket mode is the boundary.
    act on. There is no in-process fallback, and no setting that brings the
    renderers back into the API server.
 
-**Capacity:** at most `RENDER_MAX_CONCURRENCY` workers run at a time (default 2),
+**Capacity:** each sandbox has its own `RENDER_MAX_CONCURRENCY` limit (default 2),
 with `RENDER_MAX_QUEUE` waiting (default 16); beyond that the answer is "busy".
 A room slot is reserved before the render starts, so a client cannot have more
 renders in flight than it may open rooms. Repeated `create_room` with the same
@@ -288,6 +296,8 @@ start.
 | `MAX_SOCKETS_PER_IP` | 500 | Connections one address can hold |
 | `MAX_PRACTICE_GAMES_PER_IP` | 300 | Practice games, counted apart from lectures |
 | Rooms on the host | 500 lecture, 2000 practice | Memory |
+| Seats per exam | 1000 | Seats stay when their connection goes, so `MAX_SOCKETS_PER_IP` does not bound them |
+| Requests to be let into an exam | 50 per room | What the lecturer's window has to list |
 | Message size | 1 MB | Memory per message |
 | `RENDER_*` | §6 | CPU and memory spent rendering |
 
@@ -301,7 +311,8 @@ start.
 - **Failure budgets survive a reconnect.** Otherwise a prober would get a fresh
   budget with every new socket.
 - **Rooms expire:** empty after 90 minutes, finished after
-  `ENDED_ROOM_RETENTION_MINUTES`, always after 12 hours. A swept room returns its
+  `ENDED_ROOM_RETENTION_MINUTES` (a student-driven exam after at least 90 minutes), always
+  after 12 hours (an exam: counted from its start). A swept room returns its
   slot to its creator's address.
 - **The process stays up on an unexpected exception.** One broken room beats
   twenty ended lectures. That is acceptable only because rooms are independent and
@@ -311,15 +322,17 @@ start.
 
 ## 9. Deployment hardening
 
-The production layout ([DEPLOY.md](../operations/DEPLOY.md)) is two programs on one host: Caddy
-terminates TLS and serves every static file; the API server serves `/api/*` and
-`/ws` and nothing else. The hardening rests on one assumption: **the API server
+In [production](../operations/DEPLOY.md), Caddy terminates TLS and serves
+static files. The API server handles `/ws` and the API routes except
+`/api/practice/refresh`, which Caddy sends to the optional helper. The hardening rests on one assumption: **the API server
 may one day be compromised**, through a dependency or a bug of our own. The
 setup therefore limits what a compromised API server can do:
 
 - **Read-only checkout.** Root owns the checkout, including the pages Caddy
   serves. The [backend unit](../operations/DEPLOY.md#11a-backend-service) gives the service
-  a writable state directory for optional practice totals.
+  a writable state directory for optional practice totals. The optional
+  practice update log adds a file shared with the publisher for operational
+  events only. Both services can write it, so it is not an audit trail.
 - **Loopback traffic.** The default unit combines `IPAddressAllow=localhost`
   and `IPAddressDeny=any`. Other local services may still be reachable.
 - **It cannot reconfigure Caddy.** On its default `localhost:2019`, Caddy's admin
@@ -350,9 +363,9 @@ write to ([DEPLOY.md §11d](../operations/DEPLOY.md#11d-practice-quizzes-from-a-
 The design assumes that one of their accounts may be taken over.
 
 - **A process of its own fetches them.** The API server gets neither the network nor a
-  writable directory for this; it only reads the result. The helper runs as another user,
-  cannot reach services on this host, and holds no lecture: whatever happens to it, the
-  lectures go on.
+  writable directory for this; it only reads the result. The helper runs as another
+  user and does not hold lecture state. Its unit restricts loopback IP traffic
+  but allows local sockets, including the optional render socket.
 - **No credentials anywhere.** The repository is public, the helper refuses an address
   with a password in it, and the check of pull requests needs no secret.
 - **Nothing is checked out.** git downloads one commit into a bare, temporary repository,
@@ -361,16 +374,33 @@ The design assumes that one of their accounts may be taken over.
   sizes ([practice-files.js](../../packages/quiz-core/src/practice-files.js)). One bad file
   refuses the version; the one in use stays.
 - **The check on GitHub is a service to authors, not a protection.** Whoever can change
-  the workflow can make it pass. The server repeats every check: files by the helper,
-  confinement, validation and the render sandbox by the API server (§5, §6).
+  the workflow can make it pass. The server repeats every check: the helper checks the
+  files, then loads and renders the quizzes as the API server will, which does it once
+  more before it uses them (§5, §6).
+- **The helper renders in the same sandbox as the API server** (§6). With DEPLOY.md
+  §11c, that is the render service: the helper reads `RENDER_SOCKET` like the API
+  server, and its user may connect to that socket. In child mode, the helper is what a
+  hostile quiz would reach if it broke out of the worker. The price of the shared
+  service: a helper that was taken over could keep its connections busy, and new
+  lecture quizzes could then not be prepared. Running lectures need no renderer.
 - **The refresh address needs no password** because there is nothing to gain. The body
   is discarded, the answer is always the same, and the helper decides by asking the
-  repository. A flood leads to one `git ls-remote` a minute. Caddy reaches the helper
-  through a socket only Caddy may open.
+  repository. By default refresh requests trigger at most one check a minute.
+  The running helper remembers its last refusal, and neither fetches nor renders
+  that version again unless every error may pass by itself (the renderer failed, or
+  the check took too long). Then it tries again after pauses that grow from ten
+  minutes to a day. One error that needs a corrected file rules that out.
+  Caddy reaches the helper through a socket only Caddy may open.
 - **What remains is content.** An author, or whoever has their account, can publish a wrong
-  or offensive quiz, or a link in one, under the name of the institution. The history of
-  the repository says which account did; reverting the commit removes it, and
-  `PRACTICE_REPO_REF` freezes a good version.
+  or offensive quiz under the name of the institution. Practice markup
+  is an allowlist ([quiz-sanitizer.js](../../apps/server/src/quiz-sanitizer.js)):
+  formatting and SVG drawings in colour, but no link targets, no pictures from
+  elsewhere, and a limited set of inline styles. `url()` can only name
+  something in the page itself (`url(#id)`). Every `<` that does not start an allowed tag
+  is escaped, so that removing one tag cannot put another together. Authors are still
+  trusted to write the content. The history of the repository says which account did;
+  reverting the commit removes it, and `PRACTICE_REPO_REF` freezes a good version. That
+  version has to pass the check of the installed Quizzy version, like any other.
 
 ---
 
@@ -456,6 +486,22 @@ presenter still gets the leaderboard. `showCorrectAnswers` adds the correct
 answer to a participant's feedback, which without it never carries it; the
 feedback is only sent once the question has closed.
 
+### 11a. Student-driven exams
+
+**Invariant: no student is sent anything about a correct answer before every
+student's exam has ended.** The server does not even compute points until
+then (`Room.finishExam()`), and `game_ended` is the only message that carries them.
+Neither the control window nor the slide receives answers or scores while the exam
+runs. Students are never sent a question's place in the quiz file, its `number` or its `after`.
+
+`apps/server/test/exam.test.js` checks this on every message to every
+student in every test, also while students send random messages. A new message or field has
+to be added to its list (`KNOWN_FIELDS`), after making sure that it says nothing about a correct answer.
+
+The export contains no order, no times, no connection losses and no extra time.
+The threats and countermeasures are listed in
+[EXAM-MODE.md](../decisions/EXAM-MODE.md#5-security).
+
 ---
 
 ## 12. Known gaps and residual risks
@@ -465,6 +511,9 @@ feedback is only sent once the question has closed.
 | Anyone can open rooms | Rooms and render capacity can be occupied up to the per-address limits; a flood from many addresses can make room creation answer "busy" (running lectures are unaffected) | Needs lecturer identities: a product decision |
 | Presenter token in the control window's URL | Visible on a shared screen and in browser history | [Proposed cookie](../decisions/PRESENTER-TOKEN.md#3-proposed-change) |
 | Child mode is not a hard boundary | A worker exploit that defeats Node's permission model has the backend's (hardened) privileges, including loopback access and read access to the quiz files | Socket mode (DEPLOY.md §11c) closes it |
+| An exam is only in memory | A restart or crash loses all answers of a running exam | Accepted: storing them would keep names and graded answers on the server. Do not restart during exams ([UPDATE.md](../operations/UPDATE.md)); have a plan B |
+| A name is only typed | In a graded quiz or an exam, somebody can join under another name, or twice before the start | Needs supervision; the lecturer sees all names, and lets in whoever comes after the start |
+| Students talk | Orders of their own make copying harder, not impossible; a group that takes an exam first can tell the next | Supervision; different questions per group |
 | Decks on other origins | The component renders quiz markup under the deck's own policy | Outside Quizzy's control |
 | One process holds every room | A bug in Quizzy's own code can still affect every lecture | Mitigated by validation and the stay-up policy (§8) |
 | Loopback is trusted for `X-Forwarded-For` | Any local process can choose its rate-limit bucket | Accepted; it buys nothing beyond the limits |

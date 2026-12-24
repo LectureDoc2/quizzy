@@ -45,6 +45,21 @@ const follow = (options = {}) => createPracticeRepository({
   repository: pathToFileURL(upstream).href, directory, allowFile: true, ...options
 });
 const inUse = (name) => readFileSync(join(directory, 'current', name), 'utf8');
+/**
+ * Commits a quiz with a `secret`, which is refused, and puts it among the
+ * releases as a helper would have done that did not know this rule yet.
+ */
+function publishedByAnOlderHelper() {
+  const quiz = JSON.stringify({ ...JSON.parse(QUIZ), secret: 'unused' });
+  write('animals/legs.json', quiz);
+  const id = commit();
+  const release = join(directory, 'releases', id);
+  mkdirSync(join(release, 'animals'), { recursive: true });
+  writeFileSync(join(release, 'practice.json'), catalogOf('one'));
+  writeFileSync(join(release, 'animals/legs.json'), quiz);
+  writeFileSync(join(release, '.commit'), `${id}\n`);
+  return id;
+}
 
 function setUp() {
   root = mkdtempSync(join(tmpdir(), 'quizzy-sync-'));
@@ -59,7 +74,8 @@ function setUp() {
   write('README.md', 'Not copied.');
   write('.github/x.json', 'Not copied.');
 }
-const tearDown = () => rmSync(root, { recursive: true, force: true });
+// With retries: the git of a helper that was killed may still be writing.
+const tearDown = () => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 
 describe('Following a practice repository', () => {
   beforeEach(setUp);
@@ -117,6 +133,53 @@ describe('Following a practice repository', () => {
     assert.strictEqual(inUse('practice.json'), catalogOf('one'));
   });
 
+  it('checks a version it has before going back to it', async () => {
+    const old = publishedByAnOlderHelper();
+    write('animals/legs.json', QUIZ);
+    const good = commit();
+    await follow().update();
+    write('practice.json', catalogOf('one', 'two'));
+    const newer = commit();
+    await follow().update();
+    rmSync(upstream, { recursive: true });
+
+    const { update, status } = follow({ ref: old });
+    await assert.rejects(update(), /^Error: commit [0-9a-f]{40} cannot be used:\n.*Remove "secret"/);
+    assert.strictEqual(readlinkSync(join(directory, 'current')), `releases/${newer}`);
+    assert.deepStrictEqual(status(), { candidate: old, current: newer, refused: true });
+    assert.strictEqual(await update(), null, 'not checked again');
+    assert.strictEqual(await follow({ ref: good }).update(), good, 'without the network');
+  });
+
+  it('checks the version in use once when it starts, and leaves it in use', async (t) => {
+    const old = publishedByAnOlderHelper();
+    symlinkSync(`releases/${old}`, join(directory, 'current'));
+    assert.strictEqual(await follow({ checkCurrent: false }).update(), null);
+
+    const { update, status } = follow();
+    await assert.rejects(update(), /is in use, but this version of Quizzy would not publish it:\n.*Remove "secret"/);
+    assert.deepStrictEqual(status(), { candidate: old, current: old, refused: true });
+    assert.strictEqual(await update(), null, 'said once');
+
+    write('animals/legs.json', QUIZ);
+    const good = commit();
+    assert.strictEqual(await update(), good);
+
+    // Nothing is wrong with it, but the renderer is not there yet.
+    t.mock.method(console, 'warn', () => {});
+    const restarted = follow({ retryMs: 0 });
+    const before = process.env.RENDER_SOCKET;
+    try {
+      process.env.RENDER_SOCKET = join(root, 'nobody-listens.sock');
+      await assert.rejects(restarted.update(), /is in use, but cannot be checked for now:\n/);
+    } finally {
+      if (before === undefined) delete process.env.RENDER_SOCKET;
+      else process.env.RENDER_SOCKET = before;
+    }
+    assert.strictEqual(await restarted.update(), null);
+    assert.deepStrictEqual(restarted.status(), { candidate: good, current: good, refused: false });
+  });
+
   it('refuses a version with a link, a submodule, an executable or an oversized file, once', async () => {
     const good = commit();
     const { update } = follow();
@@ -151,6 +214,96 @@ describe('Following a practice repository', () => {
     write('animals/huge.json', 'x'.repeat(1024 * 1024 + 1));
     commit();
     await assert.rejects(follow().update(), /huge\.json": larger than 1 MB/);
+  });
+
+  it('keeps the previous release on disk across empty and incomplete publications', async () => {
+    const good = commit();
+    const { update } = follow();
+    await update();
+    write('animals/legs.json', JSON.stringify({ ...JSON.parse(QUIZ), secret: 'unused' }));
+    commit();
+    await assert.rejects(update(), /Remove "secret"/);
+    write('animals/legs.json', QUIZ);
+    write('practice.json', catalogOf());
+    commit();
+    await assert.rejects(update(), /empty practice catalog/);
+    write('practice.json', JSON.stringify({ include: ['missing.json'] }));
+    commit();
+    await assert.rejects(update(), /cannot read missing.json/);
+    assert.equal(inUse('.commit').trim(), good);
+  });
+
+  it('checks a version with a broken quiz once, and names every problem', async () => {
+    write('practice.json', catalogOf('one', 'one'));
+    write('unlisted.json', '{}');
+    commit();
+    const { update, status } = follow();
+    await assert.rejects(update(), (err) => {
+      assert.match(err.message, /^commit [0-9a-f]{40} cannot be used:\n/);
+      assert.match(err.message, /id is already used/);
+      assert.match(err.message, /unlisted\.json: no catalog lists this file/);
+      return true;
+    });
+    assert.strictEqual(status().refused, true);
+    assert.strictEqual(await update(), null, 'not downloaded and rendered again');
+
+    write('practice.json', catalogOf(...Array(30).fill('one')));
+    commit();
+    await assert.rejects(update(), (err) => err.message.split('\n').length === 1 + 20 + 1 && /\.\.\. and 10 more$/.test(err.message));
+  });
+
+  it('checks a version again, after a growing pause, if only the renderer failed', async (t) => {
+    t.mock.method(console, 'warn', () => {});
+    const id = commit();
+    const { update, status } = follow();
+    const before = process.env.RENDER_SOCKET;
+    t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+    const MINUTE = 60_000;
+    try {
+      process.env.RENDER_SOCKET = join(root, 'nobody-listens.sock');
+      await assert.rejects(update(), /cannot be used for now:\n[^]*could not be prepared/);
+      assert.strictEqual(status().refused, true);
+      t.mock.timers.tick(9 * MINUTE);
+      assert.strictEqual(await update(), null, 'too early');
+      t.mock.timers.tick(MINUTE);
+      await assert.rejects(update(), /for now/);
+      t.mock.timers.tick(19 * MINUTE);
+      assert.strictEqual(await update(), null, 'the pause has doubled');
+      delete process.env.RENDER_SOCKET;
+      t.mock.timers.tick(MINUTE);
+      assert.strictEqual(await update(), id);
+      assert.strictEqual(status().refused, false);
+    } finally {
+      if (before === undefined) delete process.env.RENDER_SOCKET;
+      else process.env.RENDER_SOCKET = before;
+    }
+  });
+
+  it('waits for a corrected version if the renderer was not all that failed', async (t) => {
+    t.mock.method(console, 'warn', () => {});
+    write('practice.json', catalogOf('one', 'Not an id'));
+    commit();
+    const { update } = follow();
+    const before = process.env.RENDER_SOCKET;
+    t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+    try {
+      process.env.RENDER_SOCKET = join(root, 'nobody-listens.sock');
+      await assert.rejects(update(), (err) => {
+        assert.match(err.message, /^commit [0-9a-f]{40} cannot be used:\n/);
+        assert.match(err.message, /could not be prepared/);
+        assert.match(err.message, /id must be/);
+        return true;
+      });
+      delete process.env.RENDER_SOCKET;
+      t.mock.timers.tick(48 * 60 * 60_000);
+      assert.strictEqual(await update(), null, 'not tried again');
+      write('practice.json', catalogOf('one', 'two'));
+      const corrected = commit();
+      assert.strictEqual(await update(), corrected);
+    } finally {
+      if (before === undefined) delete process.env.RENDER_SOCKET;
+      else process.env.RENDER_SOCKET = before;
+    }
   });
 
   it('refuses a version whose main catalog is missing or no JSON', async () => {
@@ -333,6 +486,27 @@ describe('practice-sync', () => {
   }
   const printed = (child, pattern) => until(() => pattern.test(child.output), () => `no ${pattern} in:\n${child.output}`);
 
+  it('logs publication, no change and failure, and tolerates a broken log path', () => {
+    const id = commit();
+    const log = join(root, 'updates.log');
+    const env = environment({ PRACTICE_UPDATE_LOG: log });
+    const run = () => once(LOCAL_TOOL, ['--once'], env);
+    assert.equal(run().status, 0);
+    assert.equal(run().status, 0);
+    write('practice.json', catalogOf());
+    const bad = commit();
+    assert.equal(run().status, 1);
+    const events = readFileSync(log, 'utf8').trim().split('\n').map(JSON.parse);
+    assert.deepEqual(events.map(e => [e.outcome, e.candidate, e.current]), [
+      ['published', id, id], ['unchanged', id, id], ['failed', bad, id]
+    ]);
+    env.PRACTICE_UPDATE_LOG = root;
+    env.PRACTICE_REPO_REF = id;
+    const result = run();
+    assert.equal(result.status, 0);
+    assert.match(result.stderr, /Cannot write the practice update log/);
+  });
+
   it('looks once with --once, and says how it went', () => {
     const id = commit();
     const env = environment({ PRACTICE_SYNC_DIR: '', STATE_DIRECTORY: directory });
@@ -342,6 +516,16 @@ describe('practice-sync', () => {
     const { status, stderr } = once(LOCAL_TOOL, ['--once'], { ...env, PRACTICE_REPO_REF: 'gone' });
     assert.strictEqual(status, 1);
     assert.match(stderr, /^The practice quizzes stay as they are: the repository has no branch "gone"/);
+  });
+
+  it('says at its start if the version in use would be refused today, but not at every look from cron', async () => {
+    const old = publishedByAnOlderHelper();
+    symlinkSync(`releases/${old}`, join(directory, 'current'));
+    assert.deepStrictEqual(once(LOCAL_TOOL, ['--once'], environment()), { status: 0, stdout: '', stderr: '' });
+    const helper = start(process.execPath, [LOCAL_TOOL], environment());
+    await printed(helper, /stay as they are: commit [0-9a-f]{40} is in use, but[^]*Remove "secret"/);
+    assert.strictEqual(helper.exitCode, null);
+    assert.strictEqual(inUse('.commit').trim(), old);
   });
 
   it('explains what is missing or wrong', () => {

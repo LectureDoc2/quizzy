@@ -36,10 +36,14 @@
  *     relative error -- 10 % of 1989 is two centuries;
  *   - a hint that contains the answer;
  *   - an accepted answer with so many optional spaces, `[ ]`, that its
- *     spellings multiply, where `ignoreSpacesAround` would expand nothing.
+ *     spellings multiply, where `ignoreSpacesAround` would expand nothing;
+ *   - in an exam, a multiple-choice question whose all-or-nothing points can be
+ *     disputed, because it has many options or because nearly all or nearly
+ *     none of them are correct; and questions that leave few possible orders.
  */
 import { expandAcceptedAnswer, matchOf, optionalSpaceCount } from './short-answer.js';
 import { repeatedNames } from './json-location.js';
+import { listOrders, predecessorsOf } from './question-order.js';
 import { locateQuizMessages } from './quiz-validator.js';
 
 /** More than this many warnings bury the first ones; the rest are counted. */
@@ -54,10 +58,12 @@ const MIN_QUESTIONS_FOR_PATTERNS = 5;
 /* ------------------------------------------------------------- properties */
 
 const QUIZ_PROPERTIES = [
-  'title', 'description', 'author', 'secret',
+  'title', 'description', 'author', 'secret', 'mode', 'examMinutes',
   'recordResults', 'leaderboard', 'showCorrectAnswers', 'questions',
 ];
 const COMMON_QUESTION_PROPERTIES = ['type', 'text', 'timeLimit', 'hint', 'comment'];
+/** They only order the questions of an exam; see question-order.js. */
+const EXAM_QUESTION_PROPERTIES = ['number', 'after'];
 const TYPE_PROPERTIES = {
   'multiple-choice': ['options', 'correctIndices', 'randomOrder'],
   'short-answer': ['acceptedAnswers', 'match', 'ignoreSpacesAround'],
@@ -107,6 +113,13 @@ const ALIASES = {
   tolerances: ['bands'],
   ranges: ['bands'],
   scoring: ['bands'],
+  exam: ['mode'],
+  minutes: ['examMinutes'],
+  examduration: ['examMinutes'],
+  examtime: ['examMinutes'],
+  no: ['number'],
+  dependson: ['after'],
+  follows: ['after'],
 };
 
 const normalizeName = (name) => name.toLowerCase().replace(/[-_\s]/g, '');
@@ -242,11 +255,19 @@ function lostBackslashes(quiz) {
 
 function questionProperties(quiz) {
   const found = [];
+  const exam = quiz.mode === 'exam';
   quiz.questions.forEach((question, q) => {
-    const own = [...COMMON_QUESTION_PROPERTIES, ...TYPE_PROPERTIES[question.type]];
+    const own = [
+      ...COMMON_QUESTION_PROPERTIES, ...TYPE_PROPERTIES[question.type],
+      ...(exam ? EXAM_QUESTION_PROPERTIES : []),
+    ];
     for (const key of Object.keys(question)) {
       if (own.includes(key)) continue;
       const at = `question ${q + 1}: ${key}`;
+      if (EXAM_QUESTION_PROPERTIES.includes(key)) {
+        found.push(`${at} only orders the questions of an exam ("mode": "exam"); this quiz ignores it.`);
+        continue;
+      }
       if (TYPE_OF_PROPERTY[key]) {
         found.push(`${at} belongs to ${TYPE_OF_PROPERTY[key]} questions; this ${question.type} question ignores it.`);
         continue;
@@ -503,14 +524,17 @@ const readableText = (html) => plainText(html.replace(/&nbsp;/gi, ' '));
  */
 function shuffledReferences(quiz) {
   const found = [];
+  // An exam accepts no other order, so there the option has to change.
+  const remedy = quiz.mode === 'exam'
+    ? 'Rephrase the option.'
+    : 'Remove "randomOrder": true to keep the order as written, or rephrase the option.';
   for (const { question, number } of multipleChoice(quiz)) {
     if (question.randomOrder !== true) continue;
     const option = question.options.findIndex((text) => REFERS_TO_POSITIONS.test(readableText(text)));
     if (option === -1) continue;
     found.push(`question ${number}, option ${option + 1}: refers to other options by where they ` +
       'stand or by their letter, but with "randomOrder": true every student sees the options in ' +
-      'an order of their own, without letters. Remove "randomOrder": true to keep the order as ' +
-      'written, or rephrase the option.');
+      `an order of their own, without letters. ${remedy}`);
   }
   return found;
 }
@@ -521,8 +545,60 @@ function onlySingleAnswers(quiz) {
   if (!choices.every(({ question }) => new Set(question.correctIndices).size === 1)) return [];
   return [
     `All ${choices.length} multiple-choice questions have exactly one correct option. Students ` +
-    'are not told how many options are correct, so give some questions several correct options ' +
-    '(now and then all of them, rarely none): then every option has to be judged on its own.',
+    'are not told how many options are correct, so give some questions several correct options' +
+    `${quiz.mode === 'exam' ? '' : ' (now and then all of them, rarely none)'}: then every option ` +
+    'has to be judged on its own.',
+  ];
+}
+
+/* ------------------------------------------------------------------ exams */
+
+/**
+ * How many options of an exam's multiple-choice question may be correct, by
+ * the number of its options. A question scores 100 points if exactly the
+ * correct options are selected, and 0 otherwise. That is easy to defend as long
+ * as there are few options to judge, and some of each kind.
+ */
+const CORRECT_OPTIONS_IN_EXAM = {
+  4: { min: 1, max: 3, words: '1, 2 or 3' },
+  5: { min: 2, max: 3, words: '2 or 3' },
+};
+const MAX_OPTIONS_IN_EXAM = 5;
+
+function disputableGrading(quiz) {
+  if (quiz.mode !== 'exam') return [];
+  const found = [];
+  for (const { question, number } of multipleChoice(quiz)) {
+    const count = question.options.length;
+    const correct = new Set(question.correctIndices).size;
+    if (count > MAX_OPTIONS_IN_EXAM) {
+      found.push(`question ${number}: options has ${count} entries. One wrong tick among so many costs ` +
+        `all points, so students may dispute the grading. Use at most ${MAX_OPTIONS_IN_EXAM} options in an exam.`);
+      continue;
+    }
+    const range = CORRECT_OPTIONS_IN_EXAM[count];
+    if (range && (correct < range.min || correct > range.max)) {
+      found.push(`question ${number}: correctIndices lists ${correct} of ${count} options. In an exam, ` +
+        `${range.words} of ${count} options should be correct; then it is reasonable that a question ` +
+        'scores all points or none.');
+    }
+  }
+  return found;
+}
+
+/** Fewer possible orders than this, and neighbours will see the same questions. */
+const MIN_ORDERS_IN_EXAM = 120;
+
+function fewOrders(quiz) {
+  if (quiz.mode !== 'exam') return [];
+  const orders = listOrders(predecessorsOf(quiz.questions), MIN_ORDERS_IN_EXAM - 1);
+  if (!orders) return [];
+  const constrained = quiz.questions.some((question) => question.after !== undefined);
+  return [
+    `This exam can put its ${quiz.questions.length} question${quiz.questions.length === 1 ? '' : 's'} in only ` +
+    `${orders.length} different order${orders.length === 1 ? '' : 's'}, so several students see the same ` +
+    `questions at the same time. Add questions${constrained ? ', or use "after" less often' : ''}; five ` +
+    'questions in any order already have 120.',
   ];
 }
 
@@ -601,12 +677,14 @@ export function checkAuthoring(quiz, source) {
   const warnings = [
     ...about(lostBackslashes),
     ...checkIgnored(quiz, source),
+    ...about(disputableGrading),
     ...about(countsInQuestions),
     ...overall(inconsistentNotes),
     ...about(shuffledReferences),
     ...overall(positionBias),
     ...overall(onlySingleAnswers),
     ...overall(singleType),
+    ...overall(fewOrders),
     ...about(yearEstimates),
     ...about(hintsThatGiveAway),
     ...about(manyOptionalSpaces),

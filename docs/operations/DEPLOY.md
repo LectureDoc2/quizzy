@@ -613,7 +613,7 @@ Description=Quizzy quiz renderer (socket)
 
 [Socket]
 ListenStream=/run/quizzy-render.sock
-# Only the backend may connect.
+# Only the backend may connect until §11d adds the practice helper.
 SocketUser=quizzy
 SocketGroup=quizzy
 SocketMode=0600
@@ -701,8 +701,8 @@ then keeps this server up to date: it looks for a new commit every ten minutes, 
 the files, and switches to the new version in one step. The backend notices by itself.
 No lecture and no practice game is interrupted, and nobody has to log in to the server.
 
-The helper is a service of its own because it needs what the backend must not have:
-the network, and a directory to write to. It needs `git` and outgoing HTTPS to the
+The helper runs separately because it needs outbound network access
+and permission to write practice releases. It needs `git` and outgoing HTTPS to the
 repository, which must be readable without a password; there is no credential to store.
 
 ```bash
@@ -772,21 +772,60 @@ Environment=PRACTICE_CATALOG=/var/lib/quizzy-practice/current/practice.json
 Environment=PRACTICE_CATALOG_WATCH_SECONDS=30
 ```
 
-and append `-/run/quizzy-practice-sync.sock` to its `InaccessiblePaths=` line. Then
-start the helper first, so that the backend finds the quizzes:
+and append `-/run/quizzy-practice-sync.sock` to its `InaccessiblePaths=` line.
+If using §11c, configure the shared socket below **before** the first check.
+If using the optional update log, prepare it before starting either unit.
+
+**With the render service (§11c): let the helper use it, too.** The helper renders
+every quiz to check it, and without this step it does so in child processes of its
+own. Allow its user to connect to the socket, and tell it to:
+
+```bash
+sudo mkdir -p /etc/systemd/system/quizzy-render.socket.d /etc/systemd/system/quizzy-practice-sync.service.d
+sudo tee /etc/systemd/system/quizzy-render.socket.d/practice-sync.conf >/dev/null <<'EOF'
+[Socket]
+# The backend as the owner, the helper as the group, and nobody else.
+SocketGroup=quizzy-sync
+SocketMode=0660
+EOF
+sudo tee /etc/systemd/system/quizzy-practice-sync.service.d/render.conf >/dev/null <<'EOF'
+[Service]
+Environment=RENDER_SOCKET=/run/quizzy-render.sock
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable quizzy-render.socket
+sudo systemctl restart quizzy-render.socket
+stat -c '%U %G %a' /run/quizzy-render.sock                 # "quizzy quizzy-sync 660"
+```
+
+The helper checks one quiz at a time. The backend uses up to two concurrent
+workers by default. Allow room for both in the socket's `MaxConnections`.
+
+**Start the helper.** Wait for the first successful publication before starting
+or restarting the backend. Starting the service only starts the check.
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable --now quizzy-practice-sync
-sudo journalctl -u quizzy-practice-sync -n 20 --no-pager   # "The practice quizzes are now those of commit …"
-sudo systemctl restart quizzy-backend                      # ends running lectures
+sudo systemctl enable quizzy-practice-sync
+sudo systemctl restart quizzy-practice-sync
+sudo journalctl -u quizzy-practice-sync -f   # Wait for "The practice quizzes are now those of commit …", then Ctrl-C
+sudo cat /var/lib/quizzy-practice/current/.commit
+```
+
+On a new host, start the backend and Caddy in §12. On an existing host, restart
+the backend outside lectures and exams, then compare the API version with the
+commit above.
+
+```bash
+sudo systemctl restart quizzy-backend
 curl -s https://<HOST>/api/practice | grep -o '"version":"[^"]*"'
 ```
 
-**At once instead of within ten minutes.** This only works if GitHub, or wherever the
+**Optional webhook for an earlier check.** This only works if GitHub, or wherever the
 repository is, can reach this server. If the host is visible on the campus network or
-VPN only, leave this part out: changes then arrive within ten minutes. Otherwise,
-`POST https://<HOST>/api/practice/refresh` makes the helper look right away. Caddy
+VPN only, leave this part out and rely on polling. Otherwise,
+`POST https://<HOST>/api/practice/refresh` requests a check. A 202 response
+acknowledges the request. Check the active version to confirm publication. Caddy
 passes the request on through a socket that only Caddy may open:
 
 ```bash
@@ -809,6 +848,7 @@ sudo systemctl stop quizzy-practice-sync
 sudo systemctl enable --now quizzy-practice-sync.socket
 sudo systemctl start quizzy-practice-sync
 sudo journalctl -u quizzy-practice-sync -n 5 --no-pager    # "Listening for POST /api/practice/refresh."
+# On a new host, run the HTTPS check after starting Caddy in §12.
 curl -sX POST -o /dev/null -w '%{http_code}\n' https://<HOST>/api/practice/refresh   # 202
 sudo -u quizzy curl -sS --unix-socket /run/quizzy-practice-sync.sock http://x/    # must fail to connect
 ```
@@ -816,7 +856,7 @@ sudo -u quizzy curl -sS --unix-socket /run/quizzy-practice-sync.sock http://x/  
 On GitHub, add a webhook to the repository (Settings → Webhooks): this address as
 payload URL, only the push event, and no secret. The address needs none: the request's
 content is ignored, and all it can do is make the helper look. However many requests
-arrive, it looks at most once a minute.
+arrive, it looks at most once a minute with the default settings.
 
 These are the variables the helper reads:
 
@@ -829,12 +869,77 @@ These are the variables the helper reads:
 | `PRACTICE_SYNC_DIR` | the unit's `StateDirectory` | Where it keeps the last three versions |
 | `PRACTICE_SYNC_LISTEN` | *(unset: off)* | Without systemd's socket: a `/path` or `host:port` to listen on |
 | `http_proxy`, `https_proxy`, `no_proxy`, `GIT_SSL_CAINFO` | — | Passed on to git |
+| `RENDER_…` | as in §13 | How it renders the quizzes to check them. Use the backend's values, so that both come to the same verdict |
 
 A version is refused as a whole, and the one in use stays, if one of its `.json` files
 is a symbolic link, a submodule, executable, larger than 1 MB or oddly named, or if
-`practice.json` is missing or not JSON. The log says why. A single broken *quiz* does not
-hold up the others: the backend skips and logs it. Without systemd, run
+`practice.json` is missing or not JSON. The helper then runs the same check as
+`pnpm validate-practice`. Errors, including a broken quiz or an
+empty catalog, keep the old release. Warnings allow publication. The log says why.
+All this also holds for a version the helper still has, for example when
+`PRACTICE_REPO_REF` names an earlier commit: it is checked again, without the
+network, because the Quizzy version that published it may have been less strict.
+
+If the helper finds nothing newer when it starts, it checks the release already in
+use, once. If the installed Quizzy version would not publish it, the log says so and
+why. The release stays in use until you push a corrected version. `--once` leaves this
+check out, since it would render every quiz each time cron runs it.
+
+The running helper remembers its last refusal. Correct the files and push a
+new commit. The exception is a version that "cannot be used for now" (or, if it is in
+use already, "cannot be checked for now"): every error may pass by itself, because
+the renderer failed, was busy or too slow, or preparing
+the whole catalog took too long. That version is eligible for another check after
+ten minutes, then after delays that double up to a day. If anything else is wrong
+as well, only a new commit helps. Restarting the helper clears this history. A
+scheduled check or webhook is still needed when the pause expires. The backend
+follows the same rule with its own schedule (§13, `PRACTICE_CATALOG_WATCH_SECONDS`).
+
+Give the helper a disk quota or a separate
+filesystem for its state directory. Git downloads objects before the JSON
+size checks run. Without systemd, run
 `pnpm practice-sync` as a service, or `pnpm practice-sync --once` from cron.
+
+**Optional practice update log.** Set `PRACTICE_UPDATE_LOG` in the helper and
+backend to append one JSON object per check or activation to the same file.
+Without it, the normal service journals are sufficient. Keep this file outside
+the checkout, the web root and the practice releases. On the host above,
+create a dedicated group and file once, before starting the services:
+
+```bash
+sudo groupadd --system quizzy-log
+sudo install -d -o root -g root -m 0755 /var/log/quizzy
+sudo touch /var/log/quizzy/practice-updates.log
+sudo chown root:quizzy-log /var/log/quizzy/practice-updates.log
+sudo chmod 0620 /var/log/quizzy/practice-updates.log
+```
+
+Add these lines to both units under `[Service]`. Only root can create or
+rename files in this directory.
+
+```ini
+SupplementaryGroups=quizzy-log
+ReadWritePaths=/var/log/quizzy
+Environment=PRACTICE_UPDATE_LOG=/var/log/quizzy/practice-updates.log
+```
+
+For rotation, put the following in `/etc/logrotate.d/quizzy-practice`:
+
+```text
+/var/log/quizzy/practice-updates.log {
+    weekly
+    rotate 8
+    compress
+    missingok
+    notifempty
+    create 0620 root quizzy-log
+}
+```
+
+Run `sudo systemctl daemon-reload` after changing units. Apply the changes on
+the next scheduled restart. Restarting the backend ends live sessions.
+The file is reopened for each entry. A write failure produces a journal warning
+and does not stop publication or a running lecture.
 
 ---
 
@@ -947,16 +1052,17 @@ shows how to change them on a running server.
 | `PORT` | `3000` | Port the backend listens on; must match `BACKEND_PORT` (§10c) |
 | `HOST` | every interface | Address the backend binds to; see "bind the backend to loopback only" in §10c |
 | `ALLOWED_ORIGINS` | `*` | Comma-separated origins allowed to read HTTP API responses in browsers. This setting does not restrict WebSocket connections |
-| `PRACTICE_CATALOG` | `quizzes/practice.json` in the checkout, which does not exist by default | The practice catalog; see [Practice Mode](../../README.md#practice-mode) and §11d. A missing file turns practice mode off |
-| `PRACTICE_CATALOG_WATCH_SECONDS` | *(unset: off)* | Look this often whether `PRACTICE_CATALOG` is another file than before (rewritten, or a symbolic link on its path leads elsewhere), and reload it if so. A changed quiz file alone does not count. If the new catalog is missing or cannot be read, the old one stays in service. Set it for §11d |
+| `PRACTICE_CATALOG` | `quizzes/practice.json` in the checkout, which does not exist by default | The practice catalog; see [Practice Mode](../../README.md#practice-mode) and §11d. A missing file disables practice on startup or manual reload |
+| `PRACTICE_CATALOG_WATCH_SECONDS` | *(unset: off)* | Look this often whether `PRACTICE_CATALOG` is another file than before (rewritten, or a symbolic link on its path leads elsewhere), and reload it if so. A changed quiz file alone does not count. If the new catalog is missing, empty or has errors, the old one stays in service. If every error may pass by itself (the renderer failed, was busy or too slow, or preparing the whole catalog took too long), the backend tries again after this time, and then after pauses that double up to an hour. Set it for §11d |
+| `PRACTICE_UPDATE_LOG` | *(unset)* | Optional update log shared with the helper (§11d) |
 | `PRACTICE_STATS_DIR` | *(unset: off)* | Directory for the anonymous practice usage statistics; see [usage statistics](../../README.md#usage-statistics) and §13a. The unit in §11a sets `/var/lib/quizzy` |
-| `ENDED_ROOM_RETENTION_MINUTES` | 15 | How long a finished room is kept once nobody is connected to it any more, so that its results can still be exported |
-| `DETACHED_RETENTION_MINUTES` | 15 | How long a participant whose connection dropped can come back with the same name and score; see 13a |
+| `ENDED_ROOM_RETENTION_MINUTES` | 15 | Retention after the last disconnect. Finished student-driven exams get at least 90 minutes, subject to the 12-hour room limit (§13a) |
+| `DETACHED_RETENTION_MINUTES` | 15 | Reconnect window after a disconnect. Students in a running exam can reconnect throughout the exam (§13a) |
 | `TRUST_PROXY` | *(unset)* | Whether to believe `X-Forwarded-For`; see 13c |
 | `MAX_…`, `…_WINDOW_MS`, `IPV6_PREFIX_BITS` | see 13b | The abuse limits |
 | `RENDER_SOCKET` | *(unset)* | Socket of the render worker service (§11c). Unset: the backend spawns sandboxed workers itself |
 | `RENDER_TIMEOUT_MS` | 10000 | How long one quiz may take to render before it is refused |
-| `RENDER_MAX_CONCURRENCY` | 2 | Quizzes rendered at the same time. Keep it at or below `MaxConnections` in §11c |
+| `RENDER_MAX_CONCURRENCY` | 2 | Quizzes rendered at the same time. Include the helper when sizing the shared socket in §11c |
 | `RENDER_MAX_QUEUE` | 16 | Quizzes waiting for a worker; beyond that, "the server is busy" |
 | `RENDER_MAX_OUTPUT_BYTES` | 16777216 | Largest rendered quiz accepted (KaTeX output is large) |
 | `RENDER_MEMORY_MB` | 128 | Heap limit of a child-mode worker; §11c sets its own |
@@ -996,6 +1102,15 @@ twelve hours after it was opened at the latest), and a restart discards it. The
 lecturer has to download the CSV when the quiz ends, and is from then on
 responsible for the file. A participant who leaves such a quiz stays in its
 records until then, beyond `DETACHED_RETENTION_MINUTES`.
+
+A **student-driven exam** (`"mode": "exam"`) records the same, always. Its control
+window also shows who is at which question, who has no connection, and who has
+extra time; none of that goes into the CSV. Extra time may point to a student's health, so lecturers should
+not show the control window on the projector. A finished exam stays in RAM as long as
+anybody is connected to it, an open control window included, and then for another
+90 minutes, or for `ENDED_ROOM_RETENTION_MINUTES` if that is longer. It is discarded
+twelve hours after the exam was *started* at the latest, not twelve hours after its room
+was opened.
 
 **Practice usage statistics** (`PRACTICE_STATS_DIR`) contain no personal data.
 They are totals per quiz and calendar day: games started, finished and

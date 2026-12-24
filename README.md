@@ -10,6 +10,8 @@ your Quizzy server. See [Quick Start](#quick-start) to run your own quiz.
   revise an answer until the question closes. The last submission counts.
 - Include formulas, highlighted code and SVG in questions and options.
 - [Choose what students see and what the CSV records](#quiz-json-format).
+- Run [student-driven exams](#student-driven-exams): every student works alone,
+  in an order of their own, within one time limit.
 - Offer [self-study quizzes](#practice-mode) without a presenter.
 
 ## Supported Question Types
@@ -23,6 +25,34 @@ your Quizzy server. See [Quick Start](#quick-start) to run your own quiz.
 
 In practice, estimates within 10%, 25% and 50% earn 100, 50 and 25 points
 respectively. Custom [`bands`](#quiz-json-format) replace both scoring rules.
+
+## Student-Driven Exams
+
+In a live quiz the lecturer moves everybody from question to question; with
+`"recordResults": "all"` and `"leaderboard": "none"`, that is what the
+documentation calls a *lecturer-driven exam*. In a **student-driven exam**
+(`"mode": "exam"`) the lecturer only starts it. Then every student gets the
+questions one at a time, in a random order of their own, moves on when ready, and
+cannot go back. `examMinutes` limits the exam as a whole.
+
+- **Before the start** students join under unique names. An exam has up to 1,000 seats, including students who leave after it starts. **After it**, the
+  lecturer has to let everybody in, including a student who continues on
+  another device.
+- **A student's exam ends** when they end it, when the time is up, or when the
+  lecturer ends or removes it. After that, no answer changes.
+- **The lecturer can extend the time**, for one student or for everybody, up to
+  600 minutes in total.
+- **Nothing about right or wrong leaves the server before every exam has ended**:
+  not to students, and not to the control window. Then students see their score
+  and, with `"showCorrectAnswers": true`, their answers and the correct ones. Whoever
+  has pressed *Leave* gets neither.
+- **Afterwards** the lecturer can accept short answers that counted as wrong. Scores,
+  results file and the students' results follow.
+- The exam lives **in the server's memory only**: a restart loses it. See
+  [UPDATE.md](docs/operations/UPDATE.md) and
+  [SECURITY_ARCHITECTURE.md](docs/development/SECURITY_ARCHITECTURE.md).
+
+The design and its reasons are in [EXAM-MODE.md](docs/decisions/EXAM-MODE.md).
 
 ## Practice Mode
 
@@ -50,13 +80,13 @@ Without one, practice mode is off. The quizzes of our own server are in
 ```
 
 - `id` — appears in the link (`join.html?practice=<id>`); lowercase letters,
-  digits and hyphens.
-- `category` — optional; quizzes without one are listed under "Other", last.
+  digits and hyphens, 1–64 characters in all.
+- `category` — optional, up to 100 characters; quizzes without one are listed under "Other", last.
   Categories appear in the order of their first quiz in the file.
 - `file` — a plain (unencrypted) quiz JSON file, relative to the catalog and
-  inside its directory, at most 1 MB; subdirectories are fine. A symbolic link
-  must not lead out of the directory either.
-- `description` — optional, shown under the title.
+  inside its directory, at most 1 MB; subdirectories are fine. The Git publisher rejects
+  symbolic links. A local catalog can use them only within its directory.
+- `description` — optional, up to 500 characters, shown under the title.
 - `lecturer`, `lecture`, `unit`, `keywords`, `language` — optional; see
   [finding a quiz](#finding-a-quiz).
 - `defaults` — optional; an object with the `category`, `lecturer`, `lecture` or
@@ -67,7 +97,10 @@ Without one, practice mode is off. The quizzes of our own server are in
 - `resultsSeconds` — how long each results screen stays up (default 120, at
   most 600). The countdown restarts on reconnection.
 
-Every quiz is validated and rendered once when the catalog is loaded; an entry
+A catalog can list 500 quizzes across up to 100 included catalogs. Loading allows
+32 MiB of source (including repeated reads), 64 MiB of rendered quiz JSON and
+two minutes of preparation, checked after each render. Automatic updates keep
+the working catalog on errors or an empty result. On manual loading, an entry
 that fails is skipped and logged. List only quizzes meant for practice: students
 can replay a quiz as often as they like, and with a right/wrong verdict after each
 answer a determined one can work out the multiple-choice answers by trial.
@@ -76,8 +109,9 @@ Changing the catalog on a running server is described in
 
 ### Finding a quiz
 
-Students search all texts of an entry, and choose from the lectures, lecturers and
-languages that occur. Each list appears once it has two choices.
+Students search the title, description, category, unit, lectures, lecturers,
+keywords and displayed language name. A lecture, lecturer or language filter
+appears when there are multiple values or only some quizzes give a value.
 
 ```json
 { "id": "java-arrays", "file": "java-arrays-quiz.de.json",
@@ -95,14 +129,16 @@ languages that occur. Each list appears once it has two choices.
 | `lecture` | The official name, at most 150 characters. A list if the quiz belongs to several lectures, at most 10 |
 | `unit` | The part of the lecture, at most 150 characters |
 | `keywords` | A list of at most 20, each at most 50 characters |
-| `language` | Two-letter code of the quiz's language, such as `en` or `de` |
+| `language` | Two lowercase letters for the quiz's language, such as `en` or `de` |
 
-An entry with an invalid value is skipped and logged. A misspelt property, and two
-spellings of the same category, lecturer or lecture, are only warned about.
+The backend skips invalid entries on startup or manual reload. The repository
+check rejects invalid entries and unknown properties. Different spellings of
+one category, lecturer or lecture produce a warning.
 
 The choices are part of the address, so a course page can link to the quizzes of
 one lecture: `/practice.html?lecture=Programmierung+1`. `lecturer` and `language`
-work the same way. The search text is never put there.
+work the same way. A link to the only named lecturer also filters out quizzes
+without a lecturer. The search text is never put there.
 
 ### Several authors
 
@@ -120,7 +156,7 @@ Each of these is a JSON object with a `quizzes` list, and optionally `defaults`,
 paths are relative to its own directory and stay inside it. It cannot include
 others or set `resultsSeconds`. An `id` must be unique across all of them. The
 main catalog may still list `quizzes` itself; they come first, then the included
-ones in the given order. A catalog that cannot be read only costs its own quizzes.
+ones in the given order. A broken include prevents automatic publication.
 
 Check a whole directory, with `practice.json` in it, before publishing it:
 
@@ -128,20 +164,25 @@ Check a whole directory, with `practice.json` in it, before publishing it:
 pnpm validate-practice path/to/directory
 ```
 
-It loads everything as the server would, and is stricter than the server:
+The Git publisher runs this same check before switching releases. It is
+stricter than directly loading a local catalog. An empty catalog, an exam
+(`"mode": "exam"`) or a quiz with a `secret` fails the check.
 
 - **Information without effect fails the check**: a JSON file that no catalog lists, an
   unknown or misspelt property, in a catalog or in a quiz, and a property given twice.
 - **Missing information is a warning**: an entry without `category`, `description`,
-  `lecturer`, `lecture`, `unit`, `keywords` or `language`, and a quiz without `title` or
+  `lecturer`, `lecture`, `unit` (when a lecture is given), `keywords` or `language`, and a quiz without `title` or
   `showCorrectAnswers`. Write `null` in the entry, or `"showCorrectAnswers": false` in the
   quiz, if that is intended.
-- The advice of `pnpm validate` on how a quiz is written is a warning as well.
+- Question design advice is a warning. A missing `secret` is expected here,
+  even though the single-file checker warns about it.
 
 In a GitHub workflow, the findings are shown next to the files of the pull request.
 
-File and directory names may only contain unaccented letters, digits,
-`-`, `_` and `.`; hidden files and everything that is not `.json` are ignored.
+The repository check allows up to 1,000 non-executable, ordinary JSON files
+of at most 1 MiB each and 32 MiB together. Paths are limited to 200 characters.
+Use unaccented letters, digits, `-`, `_` and `.` in each name. Hidden files,
+hidden directories and files without a `.json` extension are ignored.
 
 Such a directory can be a git repository of its own that authors change through pull
 requests. A helper then keeps the server up to date; see
@@ -209,6 +250,7 @@ for how source files become the site in `dist/`.
 | [packages/ld-quiz/README.md](packages/ld-quiz/README.md) | Embedding the `<ld-quiz>` component: as an npm package or a hosted script, its attributes, and what it asks of the host page |
 | [QUIZ-MARKDOWN.md](docs/decisions/QUIZ-MARKDOWN.md) | Proposed authoring format. Quizzy currently reads JSON. |
 | [PUBLISH.md](docs/development/PUBLISH.md) | Releasing the npm package |
+| [EXAM-MODE.md](docs/decisions/EXAM-MODE.md) | Decision record: how student-driven exams work, and the reasons for it |
 | [PRESENTER-TOKEN.md](docs/decisions/PRESENTER-TOKEN.md), [PARTICIPANT-REATTACH.md](docs/decisions/PARTICIPANT-REATTACH.md), [LECTUREDOC2-BUILD-STEP.md](docs/decisions/LECTUREDOC2-BUILD-STEP.md) | Design notes and decision records |
 
 ## Quick Start
@@ -228,7 +270,9 @@ Write the quiz as a JSON file in the format described under
 ### 3. Validate and Encrypt the Quiz
 
 Use `/documentation.html#tools` on your Quizzy server to check a quiz,
-generate a secret, prepare code or formulas and encrypt the file locally.
+prepare code or formulas, and, for live quizzes and exams, generate a
+secret and encrypt the file locally. For self-study, ignore the single-file
+checker's missing secret warning and use the [practice check](#several-authors).
 For the command line, run
 
 ```bash
@@ -307,7 +351,8 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
 ```
 
 - `questions`: 1–200 questions. An optional `title` can have up to 500 characters.
-- `secret`: Generate a fresh random string in the authoring tools. It helps
+- `secret`: Omit this from practice quizzes. The practice repository check rejects it.
+  For a live quiz, generate a fresh random string in the authoring tools. It helps
   prevent students from reconstructing the [presenter token](docs/decisions/PRESENTER-TOKEN.md).
   Encrypt the quiz before distributing slides.
 - `text`: Question text, at most 20,000 characters. Rendered as HTML, and
@@ -317,10 +362,35 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
   links are removed, and so are comments. A `<` that does not start a complete
   tag is shown as text, with a warning; write `&lt;` for a literal `<`. Within a
   formula, `<` and `&lt;` both work.
+  Practice quizzes are stricter. Links keep their text but cannot be opened, and
+  `<img>` is removed. Formatting, math, code and inline SVG work, in colour:
+  `<span style='color: #b00020'>red</span>`, `fill='teal'`. An SVG may refer to
+  its own arrowheads, gradients, patterns, masks and clip paths with
+  `url(#id)`; every other `url(...)` is removed. An inline style keeps colours,
+  `text-align`, `font-style`, `font-weight`, `text-decoration` and how lines and
+  areas are drawn, such as `stroke-width` and `opacity`. The rest of it is
+  removed, such as positions and sizes.
 - `options`: Array of 2–26 strings (for multiple-choice), or for ordering 2–10
   distinct strings **in the correct order** — participants get them shuffled.
   Each at most 5,000 characters, rendered as HTML like `text`.
   Omit `options` for estimation and short-answer questions.
+- `mode`: Optional; `"live"` (default) or `"exam"` for a [student-driven exam](#student-driven-exams).
+  Any other value is an error. In an exam
+  - `examMinutes` is required: a whole number from 1 to 480, the time for the whole exam.
+    An error in a live quiz;
+  - `recordResults` is `"all"` and `leaderboard` is `"none"`. Leave them out; any other value is an error;
+  - `showCorrectAnswers` decides whether students see the correct answers once everybody has finished;
+  - a question must not have a `timeLimit` other than 0;
+  - every multiple-choice question needs `"randomOrder": true` and at least one correct option;
+  - every estimation question needs `bands`.
+
+  The authoring check warns about a multiple-choice question with more than 5 options, one whose
+  4 options are all correct, and one with 5 options unless 2 or 3 are correct, because all points
+  or none is then hard to defend. It also warns if the questions can be put in fewer than 120 orders.
+- `number` and `after`: Optional, only in an exam. `number` is a whole number from 1 to 9,999, unique in
+  the quiz. `after` names the `number` of a question that has to come earlier, or an array of several.
+  Everything else about the order stays random. An unknown number and a circle are errors. Students
+  are never sent either of them.
 - `randomOrder`: Optional, for multiple-choice: `true` or `false` (default).
   `true` shuffles options independently for each participant and keeps that
   order on rejoin. With four distinct options, a given pair has a 1 in 24
@@ -340,7 +410,7 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
   description; a formula as its LaTeX source, `$…$`.
 - `correctIndices`: Array of zero-based indices of correct options (for multiple-choice), in the order as written. Single-answer questions use a one-element array, e.g. `[0]`. Multi-select questions use multiple indices, e.g. `[0, 2]`.
 - `correctAnswer`: Numeric value (for estimation)
-- `bands`: Optional, for estimation; required when `recordResults` is `"all"`. 1–5 objects
+- `bands`: Optional, for estimation; required when `recordResults` is `"all"` and in an exam. 1–5 objects
   `{ "within": 5, "points": 100 }`: an estimate at most `within` percent off `correctAnswer` scores
   `points`, and the first band it fits in counts. `within` is a percentage from 0.001 to 1000
   with at most three decimals, and rises from band to band; `points` are whole numbers from 0 to 100 that never rise, and the first band
@@ -387,12 +457,13 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
   letters, digits or spaces. Participants are never sent the list. For code and
   formulas; `[ ]` suits one or two places and compound words.
 - `timeLimit`: 0–3,600 seconds. Omit it or use 0 for no timer. A question
-  also closes once everyone connected has answered.
+  also closes once everyone connected has answered. Not in an exam.
 - `hint` and `comment` are optional question notes. Quizzy does not display
   hints yet. Top-level `description` and `author` document the quiz file.
 - Unknown fields are generally ignored. The validator rejects the obsolete
-  `recordNamedResults` and incorrect capitalization of `recordResults`,
-  `leaderboard` and `showCorrectAnswers`.
+  `recordNamedResults` and incorrect capitalization of `mode`, `examMinutes`,
+  `recordResults`, `leaderboard` and `showCorrectAnswers`. The practice repository
+  also rejects unknown properties and repeated keys.
 - `recordResults`: Optional; what the results CSV says about individual participants. Has no effect
   in practice mode.
   - `"none"` (default): nothing; the CSV is an anonymous per-question summary.
@@ -408,7 +479,9 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
     - a **name can be used only once**: a second participant with the same name (case and spacing
       aside) is refused. The name stays taken for the whole quiz, also while its participant is
       disconnected. Somebody who cannot get back in under their name — a dead phone, a closed tab —
-      asks the lecturer, who removes the old entry in the control view's participant list; that
+      asks the lecturer for help. In a running student-driven exam, approve a
+      device transfer to continue the same attempt. In a live quiz the lecturer
+      removes the old entry in the control view's participant list; that
       frees the name, and what the entry answered so far stays in the CSV, marked as removed;
     - a participant who leaves stays in the results, however long ago they left;
     - every estimation question needs `bands`: ranked by its place among everybody's estimates,
@@ -417,19 +490,22 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
   The server holds results in memory until the room expires. Download the
   CSV when the quiz ends.
 
-- `leaderboard`: Optional; what a **participant** is told about how everybody stands. The lecturer's
-  control view always shows the leaderboard. Has no effect in practice mode.
+- `leaderboard`: Optional; what a **participant** is told about how everybody stands. The live quiz
+  control view shows the leaderboard. Student-driven exams use `"none"`.
+  This setting has no effect in practice mode.
   - `"complete"` (default): the leaderboard, with names and scores.
   - `"rank-only"`: their own score and place, and how many take part. Nobody else's name or score
     is sent to them. Equal scores share a place.
   - `"none"`: their own score only. For small groups, where a place already says how the others did.
 
-  A participant always sees how their own answers were judged. Note that the verdict on a live
+  In live quizzes participants see how their own answers were judged.
+  Student-driven exams show only the final score unless `showCorrectAnswers` is true. Note that the verdict on a live
   estimation question without `bands` includes the estimate’s rank in every mode.
 - `showCorrectAnswers`: Optional, `true` or `false` (default `false`). When `true`, a participant's
   results screen also shows the correct answer to the question that just closed: the correct
   options, the correct number, the accepted answers (optional parts written out), or the correct
   order. It is only ever sent once the question has closed. Also applies in practice mode.
+  In an exam, it adds a review of every question to the results, once everybody has finished.
 
 ### Code blocks
 
@@ -522,7 +598,7 @@ for access controls and storage.
 | Method | Path | Purpose |
 |--------|------|---------|
 | `GET` | `/api/config` | Endpoint discovery and protocol version. See [Service discovery](#service-discovery). |
-| `POST` | `/api/practice/refresh` | Asks the [helper](docs/operations/DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional), if there is one, to look for new practice quizzes. Answers `202`; the body is ignored. |
+| `POST` | `/api/practice/refresh` | Asks the [helper](docs/operations/DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional), if there is one, to look for new practice quizzes. The helper answers `202` and ignores the body. With the supplied Caddyfile and no helper, the response is `502`. |
 | `GET` | `/api/practice` | The practice catalog: `{ quizzes: [{ id, category, title, description, lecturer, lecture, unit, keywords, language, questionCount }], version? }`, in catalog order. No answers. `lecturer`, `lecture` and `keywords` are lists, possibly empty; other missing values are `null`. `version` is the git commit the catalog was copied from, if a `.commit` file next to it says so. |
 
 There is deliberately no endpoint that lists rooms or sessions: the application
@@ -691,6 +767,39 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
 A practice game answers `start_practice` with `joined` (plus `practice: true` and
 `practiceQuizId`) and then the first `question`; `rejoined` carries the same two fields.
 An unknown quiz id is refused with an `error` whose `code` is `practice_unavailable`.
+
+**In a student-driven exam** the messages above apply to joining, rejoining, removing and
+exporting; `submit_answer`, `end_question` and `next_question` do nothing. `room_created`,
+`control_connected`, `room_status`, `joined` and `rejoined` carry `exam: { minutes, showCorrectAnswers }`,
+and the state of a running exam is `exam`. In addition:
+
+- Participant → Server. `position` counts a student's own questions from 0; a message for any other
+  than the current one is ignored or refused, never applied
+  - `exam_answer`: `position`, `answer` (`null` for none) and `revision`, a number the page counts up. Saves the answer
+  - `exam_next`: `position` and `answer`. Saves it and goes on for good
+  - `exam_end`: `position` and `answer`. Saves it and ends this student's exam
+  - `exam_leave`: Leaves for good, without results
+- Presenter → Server
+  - `start_game` starts the exam (refused with `exam_no_participants` in an empty room), `end_game` ends it for everybody
+  - `exam_extra_time`: `participantId` or `null` for everybody, and `minutes`: the extra time **in total**, not what to add
+  - `admit_participant`: `requestId`, and `seat` as the request showed it. Nothing happens if it has changed since
+  - `refuse_participant`: `requestId`
+  - `accept_answer`: as in a live quiz, for any `questionIndex`, after the exam
+  - `export_results`: refused with `exam_running` before the end
+- Server → Participant
+  - `exam_question`: `position`, `totalQuestions`, `question` (as in `question`), `yourAnswer` and `timeRemainingMs`
+  - `exam_saved`: `position` and `revision`
+  - `exam_time`: `minutes` and `timeRemainingMs` (`null` before the start), when the lecturer has changed the time
+  - `exam_waiting`: This student's exam has ended, others have not; `endedBy` is `student`, `time` or `lecturer`
+  - `exam_left`: Reply to `exam_leave`
+  - `admission_pending` / `admission_refused`: Replies to `join_room` after the start; `joined` follows if the lecturer agrees
+  - `game_ended`: `exam: true`, `score`, `maxScore` and, with `showCorrectAnswers`, `review`: one entry per question in this
+    student's order. Sent again with `revised: true` after `accept_answer`. No `score` if the exam never started
+- Server → Presenter
+  - `exam_started`: `timeRemainingMs`, `closesInMs` (when the room expires) and `participantCount`
+  - `exam_progress`: `state`, `minutes`, `extraMinutes`, `totalQuestions`, `timeRemainingMs`, `participants`
+    (`id`, `name`, `connected`, `status`: `waiting`, `working`, `ended`, `left` or `removed`, `extraMinutes`, `position`,
+    `timeRemainingMs`) and `admissions` (`id`, `name`, `seat`: `new`, `away`, `connected` or `ended`). No answers and no scores
 
 **Server → Any Client:**
 - `error`: Error message from the server

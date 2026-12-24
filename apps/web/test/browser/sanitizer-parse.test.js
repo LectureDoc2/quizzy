@@ -41,7 +41,15 @@ const INPUTS = [
   `<a href="&#x6A;avascript:${HANDLER}">x</a>`,
   `<a href=" java\tscript:${HANDLER}">x</a>`,
   `<svg><animate onbegin="${HANDLER}" attributeName="x" dur="1s"/></svg>`,
-  `<details open ontoggle="${HANDLER}">x</details>`
+  `<details open ontoggle="${HANDLER}">x</details>`,
+  // A tag that practice quizzes drop, with the parts of another around it.
+  `<<x>img src=x onerror="${HANDLER}">`,
+  `<<x>a href="https://example.org">x</a>`,
+  `<</x>b style="position:fixed">x</b>`,
+  `<ifr<x>ame src="https://example.org"></iframe>`,
+  // A style and a paint that would fetch something.
+  `<b style="color:red;background:url(https://example.org/x.png)">x</b>`,
+  `<svg><rect fill="url(https://example.org/x.svg#a)" width="9" height="9"/></svg>`
 ];
 
 for (const engine of ['chromium', 'webkit']) {
@@ -90,6 +98,21 @@ for (const engine of ['chromium', 'webkit']) {
           out.innerHTML = '';
           window.hit = 0;
           return problems;
+        }, html);
+        assert.deepStrictEqual(found, [], `sanitized to ${JSON.stringify(html)}`);
+      });
+    }
+
+    for (const input of INPUTS) {
+      it(`leaves nothing in a practice quiz that leads elsewhere: ${JSON.stringify(input)}`, async () => {
+        const { html } = sanitizeHtml(input, true);
+        const found = await page.evaluate(markup => {
+          const { body } = new DOMParser().parseFromString(markup, 'text/html');
+          return [...body.querySelectorAll('*')].flatMap(element => [
+            ...(/^(?:a|b|span|svg|text|rect|path)$/.test(element.localName) ? [] : [`<${element.localName}>`]),
+            ...[...element.attributes].filter(({ name, value }) =>
+              /^on|href$|^src$/i.test(name) || /url\((?!#)|position/i.test(value)).map(({ name }) => name)
+          ]);
         }, html);
         assert.deepStrictEqual(found, [], `sanitized to ${JSON.stringify(html)}`);
       });

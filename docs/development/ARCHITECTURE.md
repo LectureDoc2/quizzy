@@ -103,7 +103,7 @@ Quizzy server is now a *different origin* from the deck.
 ```mermaid
 flowchart LR
     subgraph site["Deck site — e.g. delors.github.io"]
-        deck["Deck HTML<br/>&lt;ld-quiz server-url=…&gt;<br/>component bundled in by LectureDoc2,<br/>or loaded from /component/"]
+        deck["Deck HTML<br/>ld-quiz element with server-url<br/>component bundled in by LectureDoc2,<br/>or loaded from /component/"]
     end
 
     subgraph qs2["Quizzy server"]
@@ -148,7 +148,7 @@ flowchart TB
     end
 
     subgraph out["dist/"]
-        cdir["<b>component/</b><br/>&lt;version&gt;/ld-quiz.js<br/>ld-quiz.js · version.json"]
+        cdir["<b>component/</b><br/>{version}/ld-quiz.js<br/>ld-quiz.js · version.json"]
         adir["<b>app/</b><br/>*.html · styles/ · katex/<br/>js/quiz-client.js · js/quiz-control.js"]
     end
 
@@ -157,7 +157,7 @@ flowchart TB
     comp -->|"esbuild"| cdir
     web -->|"esbuild + copy"| adir
     vendor -->|"copy"| adir
-    themes --> tdir["themes/&lt;name&gt;/ · HTML + assets"]
+    themes --> tdir["themes/{name}/ · HTML + assets"]
     web --> tdir
     core -->|"bundled into js/"| adir
     core --> node3

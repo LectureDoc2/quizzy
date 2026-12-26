@@ -4,9 +4,23 @@ How to run the Quizzy server on your own machine and how to test it. Installing 
 on a production host is described in [DEPLOY.md](../operations/DEPLOY.md), keeping that host up to
 date in [UPDATE.md](../operations/UPDATE.md).
 
-A Quizzy server is two programs, the backend and Caddy
-([ARCHITECTURE.md](ARCHITECTURE.md) explains the division). Development runs both,
-exactly as production does.
+A Quizzy server always runs two programs, and a third one if it takes its practice
+quizzes from a git repository:
+
+| Program | Needed | What it does |
+|---|---|---|
+| **Caddy** | always | Serves the pages, and passes the API and the WebSocket on to the backend |
+| **Backend** (`apps/server/src/server.js`) | always | Runs the live quizzes, the exams and the practice games |
+| **Practice helper** (`packages/cli/src/practice-sync.js`) | only for practice quizzes from a git repository | Downloads and checks the quizzes, and puts them where the backend reads them |
+
+[§3](#3-run-it-over-http-on-localhost) starts the first two, which is enough for most
+work. [§5](#5-try-it-out) shows what to try with and without the helper.
+[ARCHITECTURE.md](ARCHITECTURE.md#the-programs-on-the-server) explains the division.
+
+Development uses the same programs and the same Caddyfile as production. What it leaves
+out are the systemd units around them, and the separate service that renders the quizzes
+([DEPLOY.md §11c](../operations/DEPLOY.md#11c-render-worker-service-recommended)):
+locally, the backend and the helper start a short-lived process for each quiz themselves.
 
 ---
 
@@ -24,7 +38,7 @@ exactly as production does.
 
 ## 2. Install and build
 
-From the repository root, which installs the workspace and both packages at once:
+From the repository root, which installs the dependencies of every package at once:
 
 ```bash
 pnpm install
@@ -85,9 +99,9 @@ Rebuild after editing a file in `apps/web/themes/`, since Caddy serves the copie
 `dist/themes/<name>/`. A name that is not installed and built gives a 404 for
 every page.
 
-The two configurations in `.claude/launch.json` run the same setup, with the
-backend on port 3100 instead (`PORT=3100` for the backend, `BACKEND_PORT=3100` for
-Caddy).
+The two configurations in `.claude/launch.json` run the same setup on other ports, so
+that it can run next to yours: the backend on 3100 (`PORT=3100`, and `BACKEND_PORT=3100`
+for Caddy), Caddy on 8090 and its admin API on 2020 (`CADDY_ADMIN=localhost:2020`).
 
 ---
 
@@ -131,27 +145,137 @@ machine trusts.
 
 ## 5. Try it out
 
+| To try | Run | See |
+|---|---|---|
+| Live quizzes, exams, the authoring tools | Backend and Caddy | [below](#live-quizzes-exams-and-authoring-tools) |
+| Practice quizzes you are editing | Backend and Caddy, with a local catalog | [Without the helper](#practice-quizzes-without-the-helper) |
+| Practice quizzes that follow a git repository | Backend, Caddy and the helper | [With the helper](#practice-quizzes-with-the-helper) |
+| Whether quiz files are correct | Nothing | [Without a server](#check-quiz-files-without-a-server) |
+| The systemd units and the render service | A Linux host set up with [DEPLOY.md](../operations/DEPLOY.md) | [Only on Linux](#only-on-a-linux-host) |
+
+All commands run from the root of the Quizzy checkout.
+
+### Live quizzes, exams and authoring tools
+
+Start the backend and Caddy as in §3 or §4.
+
 - At `/demo.html`, start a quiz and join from a phone or another tab.
   The encrypted demos use `test123`. For the student-driven exam, join from two tabs. Edit the files in [apps/web/demo-quizzes](../../apps/web/demo-quizzes/).
-- At `/practice.html`, choose a [practice quiz](../../README.md#practice-mode).
-  Quizzy comes without any: clone
-  [quizzy-practice](https://github.com/LectureDoc2/quizzy-practice) next to the Quizzy checkout.
-  From the Quizzy checkout root, start the backend with
-  `PRACTICE_CATALOG="$PWD/../quizzy-practice/practice.json" pnpm start`.
-  Use an absolute path because pnpm runs the backend in `apps/server`.
-  After editing the catalog, send the Node process `kill -HUP <pid>` to reload it.
 - At `/documentation.html`, try the [authoring tools](../../README.md#3-validate-and-encrypt-the-quiz).
 
 For a deck on another origin, set [`server-url`](../../packages/ld-quiz/README.md#attributes)
 to the Caddy address from §3 or §4.
 
+### Practice quizzes without the helper
+
+The backend reads the [practice quizzes](../../README.md#practice-mode) from a catalog on
+your disk. Use this to write quizzes, or to work on the practice pages.
+
+Quizzy comes without practice quizzes. Clone
+[quizzy-practice](https://github.com/LectureDoc2/quizzy-practice) next to the Quizzy checkout,
+and start the backend with its catalog. The path has to be absolute, because pnpm runs
+the backend in `apps/server`:
+
+```bash
+git clone https://github.com/LectureDoc2/quizzy-practice.git ../quizzy-practice
+PRACTICE_CATALOG="$PWD/../quizzy-practice/practice.json" pnpm start
+```
+
+Start Caddy as in §3 and open <http://localhost:8080/practice.html>.
+
+After editing a quiz or a catalog, have the backend read them again. Running games go on
+with the version they started with:
+
+```bash
+kill -HUP "$(lsof -ti tcp:3000 -sTCP:LISTEN)"
+```
+
+The backend's log says how many quizzes it loaded, and why it skipped one. Without
+`PRACTICE_CATALOG`, practice mode is off and the page says that there are no quizzes.
+
+### Practice quizzes with the helper
+
+This is how a production server follows a repository
+([DEPLOY.md §11d](../operations/DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional)).
+Use it to work on the helper, or to see a branch of a practice repository as students
+will. It needs `git` and three terminals.
+
+Terminal 1, the helper. It keeps its downloads in a directory of its own, not in a clone:
+
+```bash
+mkdir -p ../quizzy-practice-sync
+PRACTICE_REPO=https://github.com/LectureDoc2/quizzy-practice.git \
+  PRACTICE_SYNC_DIR="$PWD/../quizzy-practice-sync" \
+  PRACTICE_SYNC_LISTEN=localhost:3200 pnpm practice-sync
+```
+
+Terminal 2, the backend. It looks every five seconds whether the helper has switched to
+another version, so the order in which you start the two does not matter:
+
+```bash
+PRACTICE_CATALOG="$PWD/../quizzy-practice-sync/current/practice.json" \
+  PRACTICE_CATALOG_WATCH_SECONDS=5 pnpm start
+```
+
+Terminal 3, Caddy, which also has to know where the helper listens. Over HTTPS, put the
+same variable in front of the command from §4:
+
+```bash
+PRACTICE_SYNC_UPSTREAM=localhost:3200 \
+  CADDY_HOST=http://localhost:8080 HTTP_PORT=8080 caddy run --config deploy/caddy/Caddyfile
+```
+
+The first command shows which commit the backend uses. The second asks the helper to look
+for a new one now, as a webhook does, and prints `202`:
+
+```bash
+curl -s http://localhost:8080/api/practice | grep -o '"version":"[^"]*"'
+curl -sX POST -o /dev/null -w '%{http_code}\n' http://localhost:8080/api/practice/refresh
+```
+
+| To see | Do this |
+|---|---|
+| A branch, for example of a pull request | Start the helper with `PRACTICE_REPO_REF=<branch>` as well. For a fork, change `PRACTICE_REPO` |
+| One fixed version | Set `PRACTICE_REPO_REF` to the full id of a commit |
+| A single look, as cron would do it | `pnpm practice-sync --once` with the same variables. It exits with 0 if all is well, otherwise with 1 |
+| A version with an error | Follow a branch with a broken quiz. The helper says what is wrong, and the version in use stays |
+| Life without the helper | Stop it. The quizzes stay available, and the refresh address answers `502` |
+| A first start | Stop the helper and delete `../quizzy-practice-sync` |
+
+The helper only follows `https://` addresses that need no password. For quizzes you have
+not pushed yet, use the setup without it. After a refresh request it waits until a minute has
+passed since its last look; `PRACTICE_SYNC_MIN_SECONDS=5` shortens that.
+
+### Check quiz files without a server
+
+```bash
+pnpm validate path/to/quiz.json             # one quiz
+pnpm validate-practice ../quizzy-practice   # a whole practice repository
+```
+
+The second runs the checks that the helper runs before it publishes a version.
+
+### Only on a Linux host
+
+The units in DEPLOY.md need systemd: the hardening, the render service (§11c) and the
+sockets the services share. The automated tests cover the code on both ends of these
+sockets, but not the units. Try a change to them on a test host, with the
+[verification checklist](../operations/DEPLOY.md#verification-checklist).
+
 ---
 
 ## 6. Tests
 
-Every package uses Node's built-in test runner. The tests are next to what they
-test: `apps/server/test/`, `packages/quiz-core/test/`, and `apps/web/test/` for
-the pages, with the browser tests in `apps/web/test/browser/`.
+The unit and integration tests use Node's built-in test runner, the browser tests
+Playwright. They are next to what they test:
+
+| Directory | What it tests |
+|---|---|
+| `apps/server/test/` | The backend: rooms, exams, practice games, rendering, the API and the WebSocket |
+| `packages/quiz-core/test/` | The quiz logic that the backend, the pages and the tools share |
+| `packages/cli/test/` | The command-line tools and the practice helper |
+| `apps/web/test/` | The pages' files, texts, themes, demos and documentation |
+| `apps/web/test/browser/` | The pages in a browser |
 
 ```bash
 pnpm test                                   # unit and integration tests, coverage gate
@@ -164,7 +288,14 @@ The unit and integration tests cover room state (participant lifecycle, game flo
 scoring), math rendering, syntax highlighting and the order the two run in, name
 validation, network address discovery, the server's HTTP API, CORS headers and
 WebSocket message flow, and the integration contract (`/api/config` and the
-protocol handshake). Encryption is tested in
+protocol handshake).
+
+Practice quizzes are tested both ways: `apps/server/test/practice-catalog.test.js` and
+`server-process.test.js` load a local catalog and switch to another one, as after an
+update by the helper. `packages/cli/test/practice-sync.test.js` runs the helper against
+small git repositories that it creates itself, so it needs `git` but no network.
+
+The encryption itself is tested in
 [`@lecturedoc2/libcrypto`](https://github.com/LectureDoc2/ld-libcrypto), where it
 is implemented.
 
@@ -187,7 +318,7 @@ PLAYWRIGHT_CHROMIUM_PATH=/path/to/chrome PLAYWRIGHT_WEBKIT_PATH=/path/to/webkit 
 HTML parser: it sanitizes markup known to be read one way by the sanitizer's
 regular expressions and another way by a browser, inserts the result into a
 page in Chromium and WebKit, and fails if an event handler, a `javascript:` link
-or a script survives. When you change `src/quiz-sanitizer.js`, add each way
+or a script survives. When you change `apps/server/src/quiz-sanitizer.js`, add each way
 around it you know of to that list.
 
 Quiz markup may carry any `id`, class or data attribute, including those a
@@ -237,7 +368,7 @@ phone in Chromium. It fails if anything is wider than the screen or a code
 block needs scrolling, and saves every question as a screenshot in
 `apps/web/test-results/demo-quizzes/` or `demo-quizzes-<theme>/`.
 
-Neither suite needs Caddy or a running backend; the tests start their own servers.
+Neither suite needs Caddy, a running backend or the helper; the tests start what they need.
 CI (`.github/workflows/ci.yml`) runs both suites and the build on every push to
 `main` and on every pull request.
 
@@ -320,8 +451,8 @@ small example of every failure as a routine test.
 `pnpm test` runs the unit and integration tests of every package with Node's
 built-in coverage (`scripts/coverage.js`). It fails unless every line of the server
 (`apps/server/src`), of the shared quiz code (`packages/quiz-core/src`), of
-`packages/ld-quiz/src/protocol.js` and of the two
-command-line tools in `tools/` was run. The summary at the end lists the lines
+`packages/ld-quiz/src/protocol.js`, and of the command-line tools and the practice
+helper (`packages/cli/src`) was run. The summary at the end lists the lines
 no test reached, and every line that is marked as an exception, with its reason
 (see AGENTS.md, "Keep statement coverage at 100 %"). The browser tests do not
 count towards it.
@@ -344,7 +475,8 @@ genhtml coverage/lcov.info -o coverage/html
 
 Development and production read the same variables. The complete lists are in
 DEPLOY.md: Caddy's in [§10c](../operations/DEPLOY.md#10c-create-the-environment-file), the
-backend's in [§13](../operations/DEPLOY.md#13-backend-configuration).
+backend's in [§13](../operations/DEPLOY.md#13-backend-configuration), the practice helper's
+in [§11d](../operations/DEPLOY.md#11d-practice-quizzes-from-a-git-repository-optional).
 
 ---
 

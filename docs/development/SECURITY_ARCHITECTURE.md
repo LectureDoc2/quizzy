@@ -3,7 +3,7 @@
 What Quizzy protects, against whom, and how. This document is the overview: it
 says which mechanism answers which threat and why it is shaped the way it is,
 and links to the documents that hold the details. Terms such as *Quizzy server*,
-*API server*, *deck* and *`server-url`* are used as defined in
+*API server*, *practice helper*, *deck* and *`server-url`* are used as defined in
 [ARCHITECTURE.md](ARCHITECTURE.md#terminology).
 
 ---
@@ -26,6 +26,7 @@ and links to the documents that hold the details. Terms such as *Quizzy server*,
 | **Participant** | A student in the room | The room id, and a resume token for their own seat |
 | **Practice student** | Someone playing a catalog quiz alone | A practice game nobody else can see |
 | **Anonymous client** | Anyone who can reach the Quizzy server — which includes every student | Nothing. But `create_room` needs no account, so this role can open rooms (§2) |
+| **Practice author** | Whoever can change the practice repository, if the server follows one | What students see on the practice page (§9a) |
 | **Operator** | Whoever administers the host | root; out of scope as an adversary |
 
 ---
@@ -36,7 +37,7 @@ and links to the documents that hold the details. Terms such as *Quizzy server*,
 flowchart LR
     subgraph browsers["Browsers"]
         deck["Deck<br/>(its own origin)"]
-        pages["join · practice · control · tools<br/>(Quizzy origin)"]
+        pages["join · practice · control · documentation<br/>(Quizzy origin)"]
     end
 
     subgraph host["Quizzy server host"]
@@ -48,14 +49,15 @@ flowchart LR
     end
     repo["Practice repository<br/>(GitHub)"]
 
-    deck -->|"WSS /ws · GET /api/*"| caddy
-    pages -->|"WSS /ws · static files"| caddy
+    deck -->|"WSS /ws · GET /api/config"| caddy
+    pages -->|"WSS /ws · GET /api/practice · static files"| caddy
     caddy -->|"loopback only"| api
     api -->|"quiz JSON → strings"| worker
     caddy --- admin
     caddy -->|"look now (socket)"| sync
     repo -->|"quiz files"| sync
     sync -->|"files, read-only"| api
+    sync -->|"quiz JSON → strings"| worker
 ```
 
 | Boundary | What crosses it | Treated as |
@@ -63,7 +65,7 @@ flowchart LR
 | Browser → Caddy | HTTP, WebSocket upgrades | Untrusted. TLS ends here |
 | Caddy → API server | Proxied `/api/*` and `/ws`, plus `X-Forwarded-For` | The header is believed only from loopback (§8) |
 | Client → API server (messages) | Every WebSocket message, **including whole quizzes** | Untrusted, always. See below |
-| API server → render worker | One quiz; back come rendered strings | The worker's reply is untrusted (§6) |
+| API server or helper → render worker | One quiz; back come rendered strings | The worker's reply is untrusted (§6) |
 | Practice repository → helper → API server | Catalogs and quizzes several people write | Untrusted: checked by the helper, then again like any uploaded quiz (§9a) |
 | Anyone → helper, through Caddy | "Look for new quizzes now" | Its content is ignored; acted on at most once a minute (§9a) |
 | Quizzy server → browsers | Rendered quiz HTML | Author markup, scrubbed but not escaped (§5, §7) |
@@ -82,7 +84,7 @@ before anything else, renders in a separate process (§6), and bounds everything
 **In scope:** an anonymous network attacker (denial of service, probing for
 rooms, malicious quizzes); a malicious participant (crafted answers and names);
 a curious participant (reconstructing the quiz or the presenter token from what
-the projector shows); a compromised dependency; and limiting the damage of a
+the projector shows); a practice author's account in the wrong hands (§9a); a compromised dependency; and limiting the damage of a
 compromised API server.
 
 **Out of scope:** a malicious operator; a compromised Caddy or Node binary; the
@@ -153,8 +155,8 @@ The backend strips the field when loading a catalog directly.
 
 **On the server**, every message is bounded before it is understood:
 
-- 1 MB per message (`ws` `maxPayload`, checked again in the handler), a per-socket
-  message rate, `JSON.parse` inside `try`, and a protocol-version gate on every
+- 1 MB per message (`maxPayload` of `ws`, which refuses a larger frame before it
+  becomes a message), a per-socket message rate, `JSON.parse` inside `try`, and a protocol-version gate on every
   handshake message.
 - **Quiz shape first.** `quiz-validator.js` rejects anything not shaped like a quiz
   — question count, option count and string lengths are bounded — before a room
@@ -406,9 +408,11 @@ The design assumes that one of their accounts may be taken over.
 
 ## 10. Supply chain
 
-The dependency surface is deliberately small. The API server runs on express,
-`ws`, KaTeX, highlight.js and `@lecturedoc2/libcrypto`; the build uses esbuild;
-the browser tests use Playwright.
+The dependency surface is deliberately small. The API server runs on express and
+`ws`, its render workers on KaTeX and highlight.js. The practice helper needs no
+further package, only `git` on the host. The component, the authoring tools and the command
+line encrypt and decrypt with `@lecturedoc2/libcrypto`, and the component draws its QR code with
+`qrcode-generator`. The build uses esbuild, the tests fast-check and Playwright.
 
 - **The lockfile is the tested tree.** Deployment and CI install with
   `--frozen-lockfile`, and pnpm checks the lockfile against the policies below
@@ -498,7 +502,8 @@ runs. Students are never sent a question's place in the quiz file, its `number` 
 student in every test, also while students send random messages. A new message or field has
 to be added to its list (`KNOWN_FIELDS`), after making sure that it says nothing about a correct answer.
 
-The export contains no order, no times, no connection losses and no extra time.
+The export contains no order, no times, no connection losses, and not which student had
+extra time. Its number of minutes includes extra time that everybody was given.
 The threats and countermeasures are listed in
 [EXAM-MODE.md](../decisions/EXAM-MODE.md#5-security).
 
@@ -510,14 +515,14 @@ The threats and countermeasures are listed in
 |---|---|---|
 | Anyone can open rooms | Rooms and render capacity can be occupied up to the per-address limits; a flood from many addresses can make room creation answer "busy" (running lectures are unaffected) | Needs lecturer identities: a product decision |
 | Presenter token in the control window's URL | Visible on a shared screen and in browser history | [Proposed cookie](../decisions/PRESENTER-TOKEN.md#3-proposed-change) |
-| Child mode is not a hard boundary | A worker exploit that defeats Node's permission model has the backend's (hardened) privileges, including loopback access and read access to the quiz files | Socket mode (DEPLOY.md §11c) closes it |
+| Child mode is not a hard boundary | A worker exploit that defeats Node's permission model has the (hardened) privileges of the process that started it. The backend's include loopback access and read access to the quiz files; the helper's include outgoing network access and its copy of the practice quizzes | Socket mode (DEPLOY.md §11c) closes it |
 | An exam is only in memory | A restart or crash loses all answers of a running exam | Accepted: storing them would keep names and graded answers on the server. Do not restart during exams ([UPDATE.md](../operations/UPDATE.md)); have a plan B |
 | A name is only typed | In a graded quiz or an exam, somebody can join under another name, or twice before the start | Needs supervision; the lecturer sees all names, and lets in whoever comes after the start |
 | Students talk | Orders of their own make copying harder, not impossible; a group that takes an exam first can tell the next | Supervision; different questions per group |
 | Decks on other origins | The component renders quiz markup under the deck's own policy | Outside Quizzy's control |
 | One process holds every room | A bug in Quizzy's own code can still affect every lecture | Mitigated by validation and the stay-up policy (§8) |
 | Loopback is trusted for `X-Forwarded-For` | Any local process can choose its rate-limit bucket | Accepted; it buys nothing beyond the limits |
-| Known advisories | None (`pnpm audit`, 2026-12-03) | CI fails on new high or critical ones (§10) |
+| Known advisories | None (`pnpm audit`, 2026-12-26) | CI fails on new high or critical ones (§10) |
 
 ---
 

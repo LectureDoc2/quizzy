@@ -317,7 +317,7 @@ sequenceDiagram
 
     opt changed while others are still answering
     P->>A: submit_answer
-    Note over A: replaces the earlier answer;<br/>the count stays as it is
+    Note over A: replaces the earlier answer,<br/>the count stays as it is
     A-->>P: answer_accepted { replaced }
     end
 

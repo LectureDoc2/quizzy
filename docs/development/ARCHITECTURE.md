@@ -4,7 +4,9 @@
 
 | Term | What it means |
 |---|---|
-| **Quizzy server** | The deployment described by `DEPLOY.md`: **Caddy** in front, the **API server** (Node, Express + `ws`) behind it. Together they serve the application pages and answer `/api/config` and `/ws`. |
+| **Quizzy server** | The deployment described by `DEPLOY.md`: **Caddy** in front, the **API server** (Node, Express + `ws`) behind it. Together they serve the application pages and answer `/api/config` and `/ws`. A server may also run the practice helper and a render service; see [the programs on the server](#the-programs-on-the-server). |
+| **practice helper** | An optional program that keeps the practice quizzes up to date with a git repository. |
+| **render worker** | A process that turns the math and code of one quiz into HTML, and then exits. |
 | **deck** | The presentation carrying `<ld-quiz>` — a page on the Quizzy server or a slide set published elsewhere. |
 | **`server-url`** | The attribute on `<ld-quiz>` naming the Quizzy server the deck talks to. Defaults to the origin the deck itself was served from. |
 | **participant** / **presenter** | The two human roles. The presenter has the deck plus a control window; participants have their phones. |
@@ -27,7 +29,8 @@ the quiz protocol or requires a configuration request from the browser.
 
 ## The simple case: one server, nothing else
 
-This is the whole system for most users, and it is what `DEPLOY.md` produces.
+This is the whole system for most users: without its optional sections, it is what
+`DEPLOY.md` produces.
 
 ```mermaid
 flowchart TB
@@ -52,6 +55,45 @@ flowchart TB
 Choose a JSON quiz on the home page. The component and API share an origin,
 so you can omit `server-url`.
 
+## The programs on the server
+
+| Program | Runs | What it does | Talks to |
+|---|---|---|---|
+| **Caddy** | always | TLS, static files, reverse proxy | the API server; the practice helper, if there is one |
+| **API server**, "the backend" (`apps/server/src/server.js`) | always | Every room, exam and practice game, all in its memory | Caddy, the render workers |
+| **Render worker** (`apps/server/src/render-worker.js`) | briefly, one per quiz | Renders the formulas and the code of one quiz | whoever started it |
+| **Practice helper** (`packages/cli/src/practice-sync.js`) | optional | Downloads practice quizzes from a git repository, checks them and switches to the new version | the repository, the render workers, Caddy |
+
+```mermaid
+flowchart LR
+    repo["Practice repository"]
+    subgraph host["Quizzy server"]
+        caddy5["<b>Caddy</b>"]
+        api5["<b>API server</b>"]
+        helper5["<b>Practice helper</b><br/>optional"]
+        files5[("practice quizzes<br/>on disk")]
+        worker5["<b>Render worker</b><br/>one per quiz"]
+    end
+    caddy5 -->|"/api/* · /ws"| api5
+    caddy5 -->|"/api/practice/refresh"| helper5
+    helper5 -->|"git, https"| repo
+    helper5 -->|"writes"| files5
+    api5 -->|"reads"| files5
+    api5 --> worker5
+    helper5 --> worker5
+```
+
+The helper is not part of the backend, and the two never talk to each other: the
+helper writes files, the backend notices that they changed. The helper needs the network
+and a directory to write to, and the process that holds every running lecture should have
+as little of both as possible. Without the helper, the backend reads a catalog that
+somebody put on the server, or practice mode is off.
+
+By default the backend and the helper start the render workers themselves, as child processes.
+[DEPLOY.md §11c](../operations/DEPLOY.md#11c-render-worker-service-recommended) has systemd
+start them instead, better isolated. [SECURITY_ARCHITECTURE.md §6](SECURITY_ARCHITECTURE.md#6-render-sandbox)
+explains why rendering has a process of its own.
+
 ## The second case: the deck lives somewhere else
 
 A LectureDoc2 slide set is published to its own site. The deck bundles the
@@ -71,7 +113,7 @@ flowchart LR
     end
 
     phone2["Participants<br/>join page"]
-    deck -->|"GET /api/config · /api/practice<br/>WSS /ws"| caddy2
+    deck -->|"GET /api/config<br/>WSS /ws"| caddy2
     phone2 <--> caddy2
 ```
 
@@ -102,6 +144,7 @@ flowchart TB
         themes["<b>apps/web/themes/</b><br/>dhbw/ · installed.json"]
         core["<b>packages/quiz-core/</b><br/>quiz-validator.js · short-answer.js<br/>quiz-encryption.js · …"]
         srv["<b>apps/server/src/</b><br/>server.js · rooms.js<br/>exam.js · questions.js<br/>render-sandbox.js"]
+        cli["<b>packages/cli/src/</b><br/>practice-sync.js<br/>validate-quiz.js · encrypt-quiz.js · …"]
     end
 
     subgraph out["dist/"]
@@ -123,6 +166,9 @@ flowchart TB
     cdir --> caddy3["Caddy · /component/*"]
     adir --> caddy4["Caddy · /*"]
     srv --> node3["API server"]
+    core --> helper3["Practice helper (optional)<br/>and command-line tools"]
+    srv --> helper3
+    cli --> helper3
 
     classDef pkg fill:transparent,stroke-dasharray:4 3
     class npmpkg pkg
@@ -160,7 +206,7 @@ prefers neither; `?lang=de` or `?lang=en` overrides that and is carried along on
 the pages' own links. Nothing is stored on the device to remember the choice.
 
 The texts live in one resource file per language, `apps/web/src/locales/`,
-which esbuild inlines into the page bundles; `web/js/i18n.js` picks the language
+which esbuild inlines into the page bundles; `apps/web/src/js/i18n.js` picks the language
 and fills them in. The lecturer's pages, the `<ld-quiz>` component and the
 authoring tools are still English only.
 
@@ -196,8 +242,8 @@ What that costs is one constraint and one duplication risk:
 - **Secure context.** `crypto.subtle` is undefined outside HTTPS and
   `localhost`, so encryption is unavailable on a plain-HTTP deployment. The page
   detects this and says so; validation is pure JavaScript and keeps working.
-- **Two front ends, one implementation.** The page and the `tools/` CLI scripts
-  both import `@quizzy/core` (`packages/quiz-core/`): `quiz-validator.js` (the
+- **Two front ends, one implementation.** The page and the command-line tools in
+  `packages/cli/` both import `@quizzy/core` (`packages/quiz-core/`): `quiz-validator.js` (the
   very function the server runs before it will create a room),
   `quiz-authoring-advice.js`, `quiz-secret-advice.js` and `quiz-encryption.js`. The PBKDF2 iteration count in particular lives in one
   place on purpose: a browser path that quietly used a smaller number would
@@ -308,7 +354,7 @@ backoff and jitter and presents the resume token it received in `joined`
 A live quiz has one open question for the whole room. In a student-driven exam every
 student has a *lane*: their own order, position, answers and deadline
 (`apps/server/src/exam.js`). The room is in the state `exam` from start to
-end, and the lecturer only watches.
+end. The lecturer watches, lets latecomers in, and can give extra time or end the exam.
 
 ```mermaid
 sequenceDiagram

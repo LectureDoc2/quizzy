@@ -163,8 +163,9 @@ What remains:
 
 The results file contains what a graded quiz's does: name, answers and points. It
 deliberately contains neither the student's order, nor when somebody answered, nor
-connection losses, nor extra time: grading does not need them, and extra time may say something about a
-student's health. The control window shows progress, connection and extra time while the room exists.
+connection losses, nor which student had extra time: grading does not need them, and extra time may say
+something about a student's health. The number of minutes in the file includes extra time that everybody
+was given. The control window shows progress, connection and extra time while the room exists.
 
 A finished exam is kept for at least 90 minutes after the last connection has closed
 (`ENDED_ROOM_RETENTION_MINUTES` if that is longer), so that a closed laptop does not

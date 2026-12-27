@@ -61,7 +61,7 @@ so you can omit `server-url`.
 |---|---|---|---|
 | **Caddy** | always | TLS, static files, reverse proxy | the API server; the practice helper, if there is one |
 | **API server**, "the backend" (`apps/server/src/server.js`) | always | Every room, exam and practice game, all in its memory | Caddy, the render workers |
-| **Render worker** (`apps/server/src/render-worker.js`) | briefly, one per quiz | Renders the formulas and the code of one quiz | whoever started it |
+| **Render worker** (`apps/server/src/render-worker.js`) | briefly, one per quiz | Renders the formulas and the code of one quiz | the API server or practice helper that requested the render |
 | **Practice helper** (`packages/cli/src/practice-sync.js`) | optional | Downloads practice quizzes from a git repository, checks them and switches to the new version | the repository, the render workers, Caddy |
 
 ```mermaid
@@ -224,33 +224,19 @@ yet. Both fields are additive, so the protocol version did not change.
 The tools section of `/documentation.html` (the documentation for quiz
 authors; `/tools.html` redirects there) validates a quiz, encrypts one,
 generates a `secret`, and turns source code and formulas into a quiz string and
-back. All five run in the author's tab. The API server gained no route for any of them,
-and that is the design rather than an omission.
+back. All five run in the author's tab, and the password stays there. The API server
+has no route for any of them.
 
-Validation needs only the file. Encryption needs the file **and the password** —
-and that password is the one thing in this system that must not travel: it gates
-the encrypted quiz that every participant already holds a copy of, and via the
-quiz's `secret` it gates the presenter token as well (see
-[PRESENTER-TOKEN.md](../decisions/PRESENTER-TOKEN.md)). A `POST /api/encrypt` would have been
-a new route accepting an arbitrary body, holding lecturers' passwords in memory,
-and passing them through Caddy's request buffers and anything that logs. There
-is nothing it could compute that `crypto.subtle` in the author's own browser
-cannot, so the attack surface would have bought nothing.
-
-What that costs is one constraint and one duplication risk:
+The page and the command-line tools in `packages/cli/` share `@quizzy/core`
+(`packages/quiz-core/`): the validator, which the server also runs before it creates a
+room, the authoring advice and the encryption
+([SECURITY_ARCHITECTURE.md §4](SECURITY_ARCHITECTURE.md#4-quiz-confidentiality)).
 
 - **Secure context.** `crypto.subtle` is undefined outside HTTPS and
   `localhost`, so encryption is unavailable on a plain-HTTP deployment. The page
   detects this and says so; validation is pure JavaScript and keeps working.
-- **Two front ends, one implementation.** The page and the command-line tools in
-  `packages/cli/` both import `@quizzy/core` (`packages/quiz-core/`): `quiz-validator.js` (the
-  very function the server runs before it will create a room),
-  `quiz-authoring-advice.js`, `quiz-secret-advice.js` and `quiz-encryption.js`. The PBKDF2 iteration count in particular lives in one
-  place on purpose: a browser path that quietly used a smaller number would
-  produce files indistinguishable from the CLI's and cheaper to break.
-
-The page also carries `connect-src 'none'` in its CSP, which makes "nothing is
-uploaded" enforced by the browser rather than merely intended.
+- **Nothing is uploaded.** The page's CSP carries `connect-src 'none'`, so the browser
+  enforces it.
 
 ---
 
@@ -321,7 +307,7 @@ sequenceDiagram
     A-->>P: answer_accepted { replaced }
     end
 
-    Note over A: ends on the time limit, or once<br/>every present participant has answered
+    Note over A: ends on the time limit, once every<br/>present participant has answered, or when<br/>the presenter selects End Question (end_question)
     A-->>D: question_results
     A-->>K: question_results
     A-->>P: results
@@ -355,6 +341,9 @@ A live quiz has one open question for the whole room. In a student-driven exam e
 student has a *lane*: their own order, position, answers and deadline
 (`apps/server/src/exam.js`). The room is in the state `exam` from start to
 end. The lecturer watches, lets latecomers in, and can give extra time or end the exam.
+They can also approve a change of device, which continues the same attempt, or remove a
+student, which ends the attempt and keeps its answers, marked as removed
+([EXAM-MODE.md §4](../decisions/EXAM-MODE.md#4-joining-coming-back-leaving)).
 
 ```mermaid
 sequenceDiagram
@@ -371,7 +360,7 @@ sequenceDiagram
     A-->>P: exam_question { position 0, timeRemainingMs }
     Note over A,K: exam_progress, at most twice a second:<br/>who is where, no answers, no scores
 
-    P->>A: exam_answer (on every change)
+    P->>A: exam_answer (half a second after the last change)
     A-->>P: exam_saved
     P->>A: exam_next { answer }
     A-->>P: exam_question { position 1 }

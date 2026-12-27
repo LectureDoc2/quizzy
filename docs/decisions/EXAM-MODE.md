@@ -44,7 +44,7 @@ the neighbour's screen helps. A student-driven exam takes that away.
   locked phone or a reload is not leaving: the student comes back to the same exam.
 - **What students see at the end** follows the quiz file: always their own score, and
   with `"showCorrectAnswers": true` also their answers and the correct ones.
-- **Strict settings.** An exam rejects what it would otherwise ignore: a `timeLimit`, a leaderboard,
+- **Strict settings.** An exam rejects what it would otherwise ignore: a `timeLimit` above 0, a leaderboard,
   another `recordResults`. An author who writes `"leaderboard": "complete"` expects
   one, and finds out before the exam that there is none.
 - **Multiple choice has to be defensible.** A question scores all points or none. So
@@ -132,7 +132,7 @@ has ended.** It does not depend on the page hiding something:
 | Threat | Countermeasure |
 |---|---|
 | A finished student tells the others what was right | They do not know: no verdict, score, rank or correct answer before the end |
-| "What did you pick for question 7?" | Everybody's question 7 is another one. The page counts in the student's own order and is never sent the authored index, `number` or `after` |
+| "What did you pick for question 7?" | Question numbers follow each student's own order, so the same number can be a different question. The page is never sent the authored index, `number` or `after` |
 | "Take answer B" | Options and items are in an order of each student's own, without letters |
 | Working out somebody else's order | `crypto.randomInt`; the page only ever holds the open question |
 | Ending early to see the answers, and passing them on | Answers wait for the last student, extra time included |
@@ -164,8 +164,8 @@ What remains:
 The results file contains what a graded quiz's does: name, answers and points. It
 deliberately contains neither the student's order, nor when somebody answered, nor
 connection losses, nor which student had extra time: grading does not need them, and extra time may say
-something about a student's health. The number of minutes in the file includes extra time that everybody
-was given. The control window shows progress, connection and extra time while the room exists.
+something about a student's health. The file does say when the exam started, and its number of minutes
+includes extra time that everybody was given. The control window shows progress, connection and extra time while the room exists.
 
 A finished exam is kept for at least 90 minutes after the last connection has closed
 (`ENDED_ROOM_RETENTION_MINUTES` if that is longer), so that a closed laptop does not

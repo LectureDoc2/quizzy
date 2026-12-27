@@ -246,7 +246,7 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           <dt><code>type</code></dt><dd><code>"multiple-choice"</code>, <code>"short-answer"</code>, <code>"estimation"</code> or <code>"ordering"</code>; see <a href="#types">question types</a>.</dd>
           <dt><code>text</code></dt><dd>The question. It may contain formatting, math, code and simple SVG-based pictures.</dd>
           <dt><code>options</code></dt><dd>List the choices for multiple-choice questions or the items for ordering questions. Leave this out for estimation and short-answer questions.</dd>
-          <dt><code>timeLimit</code></dt><dd>Up to 3,600 seconds. Omit it or use 0 for no timer. A question also closes when everyone connected has answered. Not for a student-driven exam.</dd>
+          <dt><code>timeLimit</code></dt><dd>Up to 3,600 seconds. Omit it or use 0 for no timer. A question also closes when everyone connected has answered, or when you end it. Leave it out in a student-driven exam.</dd>
           <dt><code>number</code>, <code>after</code></dt><dd>Only for a student-driven exam: which questions come <a href="#exam-order">after which others</a>.</dd>
           <dt><code>hint</code></dt><dd>A short reminder of what to revisit. Quizzy does not display hints yet.</dd>
           <dt><code>comment</code></dt><dd>Notes for yourself, for example why an answer is right or which slide it comes from. Never shown to students.</dd>
@@ -881,8 +881,10 @@ My name, for the author note: [Prof. Jane Doe]</pre>
         </p>
         <p>
           Show the QR code or join link on the quiz page. Start the first
-          question from the control window. Students can change their answers
-          until the question closes. The last submission received counts.
+          question from the control window. A question closes when its time is
+          up, when everyone connected has answered, or when you select
+          <b>End Question</b>. Until then, students can change their answers.
+          The last submission received counts.
         </p>
         <p>
           <b>Download the results when the quiz ends.</b> Starting a finished
@@ -1001,7 +1003,8 @@ My name, for the author note: [Prof. Jane Doe]</pre>
             is left.
           </li>
           <li>
-            <b>Students answer.</b> Every change is saved at once. The control
+            <b>Students answer.</b> Answers are saved automatically. Students see
+            “Answer saved ✓” once the server has received their answer. The control
             window shows who is at which question, but neither answers nor scores.
           </li>
           <li>
@@ -1158,8 +1161,10 @@ My name, for the author note: [Prof. Jane Doe]</pre>
           <li>
             <b>In a student-driven exam</b>, students see nothing of each other. The
             control window shows every student's name, progress and extra time, so
-            do not show it on the projector. The results file says neither who had
-            extra time nor when somebody answered.
+            do not show it on the projector. The minutes in the results file include
+            extra time you gave to everybody, so they can be more than
+            <code>examMinutes</code>. The file says neither which student had extra
+            time of their own nor when somebody answered.
           </li>
           <li>
             <b>On the practice page</b> students play anonymously. What they

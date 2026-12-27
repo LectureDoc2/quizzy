@@ -1092,8 +1092,9 @@ responsible for keeping and deleting it.
 A quiz that sets `"recordResults": "all"` is a **graded quiz**: it records every
 participant's name or matriculation number, each answer they gave and the points
 it scored, and puts all of it into the results CSV. Participants are not asked;
-the join page tells them above the name field before they join, and for the
-whole quiz. Consent is therefore not the legal basis, and the privacy notice —
+the join page tells them above the name field before they join, and again
+afterwards: throughout a live quiz, and in a student-driven exam whenever no
+question is open. Consent is therefore not the legal basis, and the privacy notice —
 and whatever your examination regulations require — has to name the one that
 applies. As everywhere else, the server writes none of this to disk: it is held
 in RAM until the room is discarded (`ENDED_ROOM_RETENTION_MINUTES` after the

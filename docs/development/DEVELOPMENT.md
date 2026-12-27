@@ -4,18 +4,10 @@ How to run the Quizzy server on your own machine and how to test it. Installing 
 on a production host is described in [DEPLOY.md](../operations/DEPLOY.md), keeping that host up to
 date in [UPDATE.md](../operations/UPDATE.md).
 
-A Quizzy server always runs two programs, and a third one if it takes its practice
-quizzes from a git repository:
-
-| Program | Needed | What it does |
-|---|---|---|
-| **Caddy** | always | Serves the pages, and passes the API and the WebSocket on to the backend |
-| **Backend** (`apps/server/src/server.js`) | always | Runs the live quizzes, the exams and the practice games |
-| **Practice helper** (`packages/cli/src/practice-sync.js`) | only for practice quizzes from a git repository | Downloads and checks the quizzes, and puts them where the backend reads them |
-
-[§3](#3-run-it-over-http-on-localhost) starts the first two, which is enough for most
-work. [§5](#5-try-it-out) shows what to try with and without the helper.
-[ARCHITECTURE.md](ARCHITECTURE.md#the-programs-on-the-server) explains the division.
+Start Caddy and the backend ([§3](#3-run-it-over-http-on-localhost)). Add the practice
+helper only if you want Quizzy to follow a git repository automatically
+([§5](#practice-quizzes-with-the-helper)).
+[ARCHITECTURE.md](ARCHITECTURE.md#the-programs-on-the-server) describes the three programs.
 
 Development uses the same programs and the same Caddyfile as production. What it leaves
 out are the systemd units around them, and the separate service that renders the quizzes
@@ -160,7 +152,11 @@ All commands run from the root of the Quizzy checkout.
 Start the backend and Caddy as in §3 or §4.
 
 - At `/demo.html`, start a quiz and join from a phone or another tab.
-  The encrypted demos use `test123`. For the student-driven exam, join from two tabs. Edit the files in [apps/web/demo-quizzes](../../apps/web/demo-quizzes/).
+  The encrypted demos use `test123`. For the student-driven exam, join from two tabs.
+- To change a demo, edit its JSON file in [apps/web/demo-quizzes](../../apps/web/demo-quizzes/).
+  The bonus-points demo and both exam demos play the encrypted copy next to it, so
+  [encrypt them again](../../AGENTS.md#keep-the-demo-page-current). Then run `pnpm build`, or
+  restart watch mode, so that Caddy serves the new files.
 - At `/documentation.html`, try the [authoring tools](../../README.md#3-validate-and-encrypt-the-quiz).
 
 For a deck on another origin, set [`server-url`](../../packages/ld-quiz/README.md#attributes)
@@ -173,8 +169,8 @@ your disk. Use this to write quizzes, or to work on the practice pages.
 
 Quizzy comes without practice quizzes. Clone
 [quizzy-practice](https://github.com/LectureDoc2/quizzy-practice) next to the Quizzy checkout,
-and start the backend with its catalog. The path has to be absolute, because pnpm runs
-the backend in `apps/server`:
+and start the backend with its catalog. The example uses `$PWD` because `pnpm start` runs the
+backend in `apps/server`, where a relative path would begin:
 
 ```bash
 git clone https://github.com/LectureDoc2/quizzy-practice.git ../quizzy-practice
@@ -191,7 +187,8 @@ kill -HUP "$(lsof -ti tcp:3000 -sTCP:LISTEN)"
 ```
 
 The backend's log says how many quizzes it loaded, and why it skipped one. Without
-`PRACTICE_CATALOG`, practice mode is off and the page says that there are no quizzes.
+`PRACTICE_CATALOG`, it looks for `quizzes/practice.json` in the checkout. A fresh checkout
+has no such file, so the page says that there are no quizzes.
 
 ### Practice quizzes with the helper
 
@@ -225,22 +222,26 @@ PRACTICE_SYNC_UPSTREAM=localhost:3200 \
   CADDY_HOST=http://localhost:8080 HTTP_PORT=8080 caddy run --config deploy/caddy/Caddyfile
 ```
 
-The first command shows which commit the backend uses. The second asks the helper to look
-for a new one now, as a webhook does, and prints `202`:
+The first command shows which commit the backend uses, and nothing until it has loaded one.
+The second asks the helper to look for a new one now, as a webhook does, and prints `202`:
 
 ```bash
 curl -s http://localhost:8080/api/practice | grep -o '"version":"[^"]*"'
 curl -sX POST -o /dev/null -w '%{http_code}\n' http://localhost:8080/api/practice/refresh
 ```
 
+`202` only confirms the request: the look may have to wait, and the helper may refuse what it
+finds. An update has reached the students once the first command prints its commit. Without a
+request, the helper looks every ten minutes (`PRACTICE_SYNC_INTERVAL_MINUTES`).
+
 | To see | Do this |
 |---|---|
 | A branch, for example of a pull request | Start the helper with `PRACTICE_REPO_REF=<branch>` as well. For a fork, change `PRACTICE_REPO` |
 | One fixed version | Set `PRACTICE_REPO_REF` to the full id of a commit |
-| A single look, as cron would do it | `pnpm practice-sync --once` with the same variables. It exits with 0 if all is well, otherwise with 1 |
+| A single look, as cron would do it | `pnpm practice-sync --once` with the same variables. It exits with 0 if it switched to a new version or found none, with 1 if the update failed, and with 2 if a setting is wrong. It does not check the version in use again, so 0 says nothing about those quizzes |
 | A version with an error | Follow a branch with a broken quiz. The helper says what is wrong, and the version in use stays |
 | Life without the helper | Stop it. The quizzes stay available, and the refresh address answers `502` |
-| A first start | Stop the helper and delete `../quizzy-practice-sync` |
+| A first start | Stop the helper and the backend: a running backend keeps its quizzes in memory. Point both at a new, empty directory, and start the backend first. Its list is empty until the helper has published a version |
 
 The helper only follows `https://` addresses that need no password. For quizzes you have
 not pushed yet, use the setup without it. After a refresh request it waits until a minute has

@@ -165,10 +165,11 @@ The backend strips the field when loading a catalog directly.
 - **Answers are rejected, not coerced**, if they are not the shape the current
   question accepts (`checkAnswer` in `questions.js`). A short answer longer than four
   times the limit for its question is refused before it is normalized.
-- **Names** must match a letters-only pattern of 2–120 characters, a letter
-  with its accents counting as one, and pass a blocklist (`name-rules.js`,
-  `name-validator.js`). A name longer than 1,200 UTF-16 code units is refused
-  before it is normalized.
+- **Names** are either a name of 2–120 characters or a matriculation number of
+  6–16 digits. A name consists of letters, with spaces, hyphens and apostrophes
+  between them; a letter with its accents counts as one character. Both must pass a
+  blocklist (`name-rules.js`, `name-validator.js`). Anything longer than 1,200 UTF-16
+  code units is refused before it is normalized.
 - Every handler sits inside a catch-all that logs and answers "Invalid message".
 - **The practice catalog** may be written by several people, so its files count as
   input too. Each must be an ordinary file of at most 1 MB inside the directory of
@@ -410,9 +411,9 @@ The design assumes that one of their accounts may be taken over.
 
 The dependency surface is deliberately small. The API server runs on express and
 `ws`, its render workers on KaTeX and highlight.js. The practice helper needs no
-further package, only `git` on the host. The component, the authoring tools and the command
-line encrypt and decrypt with `@lecturedoc2/libcrypto`, and the component draws its QR code with
-`qrcode-generator`. The build uses esbuild, the tests fast-check and Playwright.
+further package, only `git` on the host. The authoring page and the command line encrypt
+quizzes with `@lecturedoc2/libcrypto`. The component decrypts them with the same library, and
+draws its QR code with `qrcode-generator`. The build uses esbuild, the tests fast-check and Playwright.
 
 - **The lockfile is the tested tree.** Deployment and CI install with
   `--frozen-lockfile`, and pnpm checks the lockfile against the policies below
@@ -468,8 +469,9 @@ answers, even when the export is aggregate.
 
 A quiz that sets `recordResults` to `"all"` is a graded one, and records
 without asking: every participant's name, each answer they gave and the points
-it scored. The join page says so above the name field, before anybody joins,
-and repeats it for the whole quiz. The records are kept per room
+it scored. The join page says so above the name field, before anybody joins. In a
+live quiz the reminder then stays on the page. In a student-driven exam it is hidden while a
+question is open, and is back while the student waits for the results. The records are kept per room
 (`Room.resultRecords`), apart from the participants, because a participant
 whose connection dropped is purged after `DETACHED_RETENTION_MINUTES` and must
 not vanish from a grade sheet; they are capped relative to the room's peak
@@ -502,8 +504,9 @@ runs. Students are never sent a question's place in the quiz file, its `number` 
 student in every test, also while students send random messages. A new message or field has
 to be added to its list (`KNOWN_FIELDS`), after making sure that it says nothing about a correct answer.
 
-The export contains no order, no times, no connection losses, and not which student had
-extra time. Its number of minutes includes extra time that everybody was given.
+The results file (CSV) contains the date and time the exam started, and its number of minutes,
+including extra time that everybody was given. It leaves out each student's order, when they
+answered, connection losses, and extra time given to single students.
 The threats and countermeasures are listed in
 [EXAM-MODE.md](../decisions/EXAM-MODE.md#5-security).
 

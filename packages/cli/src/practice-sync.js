@@ -15,7 +15,8 @@
  * nothing and is told nothing. It only makes the next look at the repository
  * happen sooner, at most once every PRACTICE_SYNC_MIN_SECONDS, however many arrive.
  *
- * With --once it looks a single time and exits: 0 if all is well, 1 if not.
+ * With --once it looks a single time and exits: 0 if it switched to a new version
+ * or found none, 1 if the update failed. Wrong settings end it with 2 in either case.
  */
 import { lstatSync, realpathSync, unlinkSync } from 'node:fs';
 import { createServer } from 'node:http';

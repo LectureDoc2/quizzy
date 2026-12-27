@@ -560,6 +560,9 @@ Once a question has closed, the server waits a moment (750 ms by default) for
 answers still on the way. That is a server setting, not a quiz property: do not
 write it into the quiz, and do not count on it when you choose a `timeLimit`.
 
+In a live quiz, the lecturer selects **Next Question** once from the results.
+The button stays disabled until the next question starts, even if scores change.
+
 ## 7. Check before you answer
 
 The lecturer will run Quizzy's check on your file. Besides errors, it warns

@@ -226,6 +226,14 @@ describe('Control view rendering (browser)', () => {
     assert.strictEqual(await sent(), 1);
     assert.strictEqual(await page.$eval('#btn-next', (el) => el.disabled), true);
 
+    // A re-score can arrive before the server starts the next question.
+    await page.evaluate(() => {
+      window.__push({ type: 'question_results', questionIndex: 0, answers: [], leaderboard: [] });
+      document.getElementById('btn-next').click();
+    });
+    assert.strictEqual(await sent(), 1, 'refreshed results allowed another advance');
+    assert.strictEqual(await page.$eval('#btn-next', (el) => el.disabled), true);
+
     await page.evaluate(() => {
       window.__push({
         type: 'question_started', questionIndex: 1, question: { type: 'estimation', text: 'Next?', correctAnswer: 1 },

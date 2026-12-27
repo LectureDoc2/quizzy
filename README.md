@@ -466,6 +466,8 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
   [`ANSWER_GRACE_PERIOD_MS`](docs/operations/DEPLOY.md#13d-grace-period-for-live-answers)
   controls this delay for all live quizzes, including lecturer-driven exams.
   Practice and student-driven exams have no such wait.
+  When the presenter selects **Next Question** from the results, the button
+  stays disabled until the next question starts, even if the scores change.
 - `hint` and `comment` are optional question notes. Quizzy does not display
   hints yet. Top-level `description` and `author` document the quiz file.
 - Unknown fields are generally ignored. The validator rejects the obsolete

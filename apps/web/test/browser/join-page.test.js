@@ -238,7 +238,7 @@ describe('Join page (browser, full stack)', () => {
       await presenter.take('question_started');
     }
     await endAndGoOn(); // ends the quiz
-    await page.waitForSelector('.results');
+    await page.waitForSelector('.results > h2');
 
     const seen = await view(page);
     assert.strictEqual(seen.heading, 'Networking Basics');

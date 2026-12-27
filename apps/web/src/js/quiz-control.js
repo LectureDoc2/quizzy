@@ -15,6 +15,7 @@ class QuizControl {
     this.roomId = null;
     this.roomState = null;
     this.currentQuestion = null;
+    this.advancePending = false;
     this.statistics = null;
     // Ids of participants whose connection dropped and who may still come
     // back. They keep their place on the leaderboard, marked as reconnecting.
@@ -162,6 +163,7 @@ class QuizControl {
 
       case "game_started":
       case "question_started":
+        this.advancePending = false;
         this.roomState.state = "question";
         this.roomState.closing = false;
         this.roomState.currentQuestionIndex = msg.questionIndex;
@@ -368,10 +370,12 @@ class QuizControl {
     // Event listeners
     pageElement("btn-start").addEventListener("click", () => send(this.ws, { type: "start_game" }));
     pageElement("btn-end").addEventListener("click", () => send(this.ws, { type: "end_question" }));
-    // Once per results screen; updateControlUI() makes it available again.
+    // Re-scoring can refresh the results before the next question starts.
     const next = pageElement("btn-next");
     next.addEventListener("click", () => {
-      if (send(this.ws, { type: "next_question" })) next.disabled = true;
+      if (this.advancePending || !send(this.ws, { type: "next_question" })) return;
+      this.advancePending = true;
+      next.disabled = true;
     });
     pageElement("btn-end-game").addEventListener("click", () => this.endGame());
   }
@@ -537,7 +541,7 @@ class QuizControl {
 
     // There is no next question after the last.
     pageElement("btn-next").disabled =
-      this.roomState.currentQuestionIndex + 1 >= this.roomState.totalQuestions;
+      this.advancePending || this.roomState.currentQuestionIndex + 1 >= this.roomState.totalQuestions;
   }
 
   /**

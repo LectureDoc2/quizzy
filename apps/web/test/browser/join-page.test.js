@@ -8,7 +8,7 @@
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert';
 import { createQuizServer } from '@quizzy/server/server.js';
-import { startStaticServer, launchBrowser, openPage, tokenFor, connectSocket } from './harness.js';
+import { startStaticServer, launchBrowser, openPage, setClockOff, tokenFor, connectSocket } from './harness.js';
 import { loopbackHost, originFor } from '@quizzy/server/test/loopback.js';
 import { NAME_MAX_LENGTH } from '@quizzy/core/name-rules.js';
 import { pageIds, collidingMarkup, strayPictures, accessibleText } from './colliding-ids.js';
@@ -244,10 +244,7 @@ describe('Join page (browser, full stack)', () => {
       const joinWithWrongClock = async (name) => {
         const page = await openPage(browser);
         pages.push(page);
-        await page.addInitScript((ms) => {
-          const now = Date.now;
-          Date.now = () => now() + ms;
-        }, offset);
+        await setClockOff(page, offset);
         await page.goto(`${statics.origin}/join.html?room=${roomId}`);
         await page.fill('#name', name);
         await page.click('#join-btn');

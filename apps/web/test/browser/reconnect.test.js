@@ -11,7 +11,9 @@
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert';
 import { createQuizServer } from '@quizzy/server/server.js';
-import { startStaticServer, launchBrowser, openPage, tokenFor, connectSocket } from './harness.js';
+import {
+  startStaticServer, launchBrowser, openPage, setClockOff, sleepPhone, tokenFor, connectSocket
+} from './harness.js';
 import { loopbackHost, originFor } from '@quizzy/server/test/loopback.js';
 
 const QUIZ = {
@@ -181,11 +183,7 @@ describe('Participant reattach (browser, full stack)', () => {
       roomId = (await presenter.take('room_created')).roomId;
 
       const page = await newPage();
-      await page.addInitScript(() => {
-        window.clockOffset = -3_600_000; // an hour slow
-        const now = Date.now;
-        Date.now = () => now() + window.clockOffset;
-      });
+      await setClockOff(page, -3_600_000);
       await joinInPage('Alice Adams', page);
       await startGame();
       await page.waitForSelector('.submit__time');
@@ -245,14 +243,7 @@ describe('Participant reattach (browser, full stack)', () => {
     it('goes on while the phone sleeps, although the monotonic clock then stops', async () => {
       const page = await onTimedQuestion();
       const before = await secondsLeft(page);
-      const turnScreen = (off) => page.evaluate((hidden) => {
-        Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
-        document.dispatchEvent(new Event('visibilitychange'));
-      }, off);
-
-      await turnScreen(true);
-      await page.evaluate(() => { window.clockOffset += 20_000; }); // 20 s that performance.now() misses
-      await turnScreen(false);
+      await sleepPhone(page, 20_000);
       await shows(page, { least: before - 25, most: before - 20 });
     });
   });

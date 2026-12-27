@@ -15,6 +15,7 @@ import { answerFields } from './answer-fields.js';
 import { button, confirmDialog, dismissDialog } from './confirm-dialog.js';
 import { el } from './dom.js';
 import { pageElement, quizMarkupSlots } from './quiz-markup.js';
+import { steadyNow } from './steady-clock.js';
 
 /** How long after the last change an answer is saved. */
 const SAVE_DELAY_MS = 500;
@@ -59,9 +60,9 @@ export class ExamPage {
     return this.view !== null;
   }
 
-  /** The time left, as the server says; by this device's clock from here on. */
+  /** The time left, as the server says; by steadyNow() from here on. */
   setTime(timeRemainingMs) {
-    this.deadline = Date.now() + timeRemainingMs;
+    this.deadline = steadyNow() + timeRemainingMs;
   }
 
   /** No question is open any more. */
@@ -258,7 +259,7 @@ export class ExamPage {
 
     let shownRemaining = Infinity;
     const tick = () => {
-      const remaining = Math.max(0, this.deadline - Date.now());
+      const remaining = Math.max(0, this.deadline - steadyNow());
       time.textContent = this.timeText(remaining);
       time.classList.toggle('exam-bar__time--urgent', remaining <= LAST_MINUTE_MS);
       for (const mark of [LAST_MINUTES_MS, LAST_MINUTE_MS]) {

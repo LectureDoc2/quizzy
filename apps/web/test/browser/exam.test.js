@@ -6,7 +6,9 @@
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert';
 import { createQuizServer } from '@quizzy/server/server.js';
-import { startStaticServer, launchBrowser, openPage, tokenFor, connectSocket } from './harness.js';
+import {
+  startStaticServer, launchBrowser, openPage, setClockOff, sleepPhone, tokenFor, connectSocket
+} from './harness.js';
 import { loopbackHost, originFor } from '@quizzy/server/test/loopback.js';
 import { pageIds, collidingMarkup, strayPictures } from './colliding-ids.js';
 
@@ -77,8 +79,9 @@ describe('Student-driven exam (browser, full stack)', () => {
       idOf: (name) => room().participantIdFor(name),
       laneOf: (name) => room().exam.lanes.get(room().participantIdFor(name)),
       socketOf: (name) => [...room().participants].find(([, p]) => p.name === name)[0],
-      async join(name, options) {
+      async join(name, { clockOffset, ...options } = {}) {
         const page = await newPage(options);
+        if (clockOffset !== undefined) await setClockOff(page, clockOffset);
         await page.goto(`${statics.origin}/join.html?room=${roomId}`);
         await page.waitForSelector('#join-form');
         await page.fill('#name', name);
@@ -357,6 +360,44 @@ describe('Student-driven exam (browser, full stack)', () => {
     await confirm(control);
     await says(alice, '.exam-score', '200 of 400');
     await says(bob, '.exam-score', '0 of 400');
+  });
+
+  describe('the time left, on a phone whose clock is off', () => {
+    /** Alice in an exam of 60 minutes; her phone is two hours slow. */
+    async function onFirstQuestion() {
+      const exam = await open();
+      const alice = await exam.join('Alice Adams', { clockOffset: -120 * MINUTE });
+      await exam.start();
+      await onQuestion(alice, 1);
+      assert.match(await text(alice, '#exam-time'), /^(60|59) min left$/);
+      return { exam, alice };
+    }
+
+    /** The time the page shows once it has drawn it again. */
+    async function nextTime(page) {
+      await page.evaluate(() => { document.getElementById('exam-time').textContent = 'old'; });
+      await page.waitForFunction(() => document.getElementById('exam-time').textContent !== 'old');
+      return text(page, '#exam-time');
+    }
+
+    it('stays right, and the question open, when the phone corrects its clock', async () => {
+      const { exam, alice } = await onFirstQuestion();
+      await alice.evaluate(() => { window.clockOffset = 0; });
+      assert.match(await nextTime(alice), /^(60|59) min left$/);
+      assert.strictEqual(await alice.evaluate(() => document.getElementById('content').inert), false);
+      await alice.click('.option:text-is("TCP")');
+      await saved(alice);
+      await press(alice, '#exam-next');
+      await onQuestion(alice, 2);
+      assert.ok(exam.laneOf('Alice Adams').answers.has(0));
+      assert.deepStrictEqual(alice.errors, []);
+    });
+
+    it('goes on while the phone sleeps, although the monotonic clock then stops', async () => {
+      const { alice } = await onFirstQuestion();
+      await sleepPhone(alice, 20 * MINUTE);
+      assert.match(await nextTime(alice), /^(40|39) min left$/);
+    });
   });
 
   it('says so when the lecturer ends an exam, or removes somebody', async () => {

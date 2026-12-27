@@ -394,8 +394,9 @@ sequenceDiagram
 
 On the page, `exam-page.js` draws the student's screens and `exam-control.js` the
 lecturer's panel. `quiz-client.js` and `quiz-control.js` keep the connection.
-`answer-fields.js` holds the fields for answering a question, and `confirm-dialog.js`
-the question before something final; live quizzes use both as well. The
+`answer-fields.js` holds the fields for answering a question, `confirm-dialog.js`
+the question before something final, and `steady-clock.js` the clock the student's
+countdown runs by; live quizzes use all three as well. The
 reasons for the design are in [EXAM-MODE.md](../decisions/EXAM-MODE.md).
 
 ## Practice: a round with nobody presenting

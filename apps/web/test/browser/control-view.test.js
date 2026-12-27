@@ -24,6 +24,7 @@ const CONNECTED = {
   currentQuestionIndex: 0,
   question: null,
   timeRemainingMs: null,
+  closing: false,
   answerCount: 0,
   closesInMs: 12 * 60 * 60_000,
   participantCount: 1,
@@ -179,6 +180,69 @@ describe('Control view rendering (browser)', () => {
       });
       assert.deepStrictEqual(layout, { nextAtLeft: true, endAtRight: true, apart: true }, `at ${width}px`);
     }
+    await page.close();
+  });
+
+  it('says that a question is closing, and takes End Question away until the next one', async () => {
+    const question = { type: 'estimation', text: 'How many?', correctAnswer: 3, timeLimit: 30 };
+    const shown = (page) => page.evaluate(() => ({
+      state: document.getElementById('state').textContent,
+      end: document.getElementById('btn-end').offsetParent === null ? 'hidden'
+        : document.getElementById('btn-end').disabled ? 'disabled' : 'enabled',
+      time: document.getElementById('question-time').textContent
+    }));
+    const { page } = await openControlPage({ state: 'question', question, timeRemainingMs: 20_000 });
+    assert.deepStrictEqual(await shown(page), {
+      state: 'question', end: 'enabled', time: '(Time limit: 30 sec \u2013 Maximum remaining time: 20 sec)'
+    });
+
+    const closing = { state: 'closing', end: 'disabled', time: '(Time limit: 30 sec)' };
+    await page.evaluate(() => window.__push({ type: 'question_closing', questionIndex: 0 }));
+    assert.deepStrictEqual(await shown(page), closing);
+    // An answer that was still on its way is counted, and changes nothing else.
+    await page.evaluate(() => window.__push({ type: 'answer_count', count: 1, totalParticipants: 1 }));
+    assert.deepStrictEqual(await shown(page), closing);
+    assert.strictEqual(await page.$eval('#answers', (el) => el.textContent), '1 / 1');
+
+    await page.evaluate(() => window.__push({ type: 'question_results', questionIndex: 0, answers: [], leaderboard: [] }));
+    assert.deepStrictEqual(await shown(page), { state: 'results', end: 'hidden', time: '(Time limit: 30 sec)' });
+
+    await page.evaluate((question) => window.__push({
+      type: 'question_started', questionIndex: 1, question: { ...question, timeLimit: undefined }, timeRemainingMs: null
+    }), question);
+    assert.deepStrictEqual(await shown(page), { state: 'question', end: 'enabled', time: '(No time limit)' });
+    await page.close();
+
+    // Opened in that moment, the window learns it from the first message.
+    const late = await openControlPage({ state: 'question', question, closing: true });
+    assert.deepStrictEqual(await shown(late.page), closing);
+    await late.page.close();
+  });
+
+  it('sends Next Question once per results screen, however often it is clicked', async () => {
+    const { page } = await openControlPage({ totalQuestions: 3 });
+    const sent = () => page.evaluate(() => window.__sent.filter((m) => m.type === 'next_question').length);
+    await page.dblclick('#btn-next');
+    assert.strictEqual(await sent(), 1);
+    assert.strictEqual(await page.$eval('#btn-next', (el) => el.disabled), true);
+
+    // A re-score can arrive before the server starts the next question.
+    await page.evaluate(() => {
+      window.__push({ type: 'question_results', questionIndex: 0, answers: [], leaderboard: [] });
+      document.getElementById('btn-next').click();
+    });
+    assert.strictEqual(await sent(), 1, 'refreshed results allowed another advance');
+    assert.strictEqual(await page.$eval('#btn-next', (el) => el.disabled), true);
+
+    await page.evaluate(() => {
+      window.__push({
+        type: 'question_started', questionIndex: 1, question: { type: 'estimation', text: 'Next?', correctAnswer: 1 },
+        timeRemainingMs: null
+      });
+      window.__push({ type: 'question_results', questionIndex: 1, answers: [], leaderboard: [] });
+    });
+    await page.click('#btn-next'); // waits until it is enabled
+    assert.strictEqual(await sent(), 2);
     await page.close();
   });
 

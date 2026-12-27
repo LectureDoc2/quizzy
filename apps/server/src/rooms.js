@@ -282,6 +282,10 @@ class Room {
     this.startedAt = null;
     this.sessionName = '';
     this.questionTimer = null;
+    // The server enables grace for live rooms only. While closing, the room
+    // stays in 'question' to collect messages already on their way.
+    this.answerGracePeriodMs = 0;
+    this.answerCutoff = null;
     this.onAutoEnd = null; // callback(results) -> void
     // Timestamp at which the room last became connectionless, or null while
     // anybody is still connected. Drives expiry; see RoomManager.sweep().
@@ -1036,19 +1040,7 @@ class Room {
     const question = this.getCurrentQuestion();
     this.currentOrder = question.type === 'ordering' ? shuffledOrder(question.options.length) : null;
     if (question.timeLimit > 0 && this.onAutoEnd) {
-      this.questionTimer = setTimeout(() => {
-        /* This callback runs on the event loop with no caller to catch it, so
-           anything thrown here reaches the process and Node exits -- taking
-           every other room on the host with it. Quizzes are validated before a
-           room is created (see quiz-validator.js), which should make a throw
-           here impossible; this is the guard that keeps "should" from being
-           load-bearing. */
-        try {
-          this.autoEndQuestion();
-        } catch (err) {
-          console.error(`auto-ending a question in room ${this.roomId} failed:`, err);
-        }
-      }, question.timeLimit * 1000);
+      this.scheduleQuestionTimer(question.timeLimit * 1000, () => this.closeQuestion());
     }
   }
 
@@ -1062,10 +1054,11 @@ class Room {
    * @param {*} answer
    * @param {string} [participantId] whose answer it is; decides the order the
    *   options of a multiple-choice question were shown in (optionOrderFor())
+   * @param {number} [receivedAt] server time when the answer arrived
    * @returns {{valid: boolean, error?: string, code?: string, answer?: number|number[]|string}}
    */
-  validateAnswer(answer, participantId) {
-    if (this.state !== 'question') {
+  validateAnswer(answer, participantId, receivedAt = Date.now()) {
+    if (this.state !== 'question' || (this.answerCutoff !== null && receivedAt >= this.answerCutoff)) {
       return { valid: false, code: 'no_open_question', error: 'No question is currently accepting answers' };
     }
     return checkAnswer(this.getCurrentQuestion(), this.shownOrderFor(participantId), answer);
@@ -1084,28 +1077,23 @@ class Room {
    * Take a participant's answer to the open question, or replace the one they
    * gave before.
    *
-   * A second answer replaces the first for as long as the question is open.
-   * Students do press Submit by accident, and a question stays open only while
-   * somebody who is still in the room has not answered (or until the timer or
-   * the presenter closes it): the last answer to come in closes the question,
-   * so nobody waits any longer for a correction than they would have anyway.
-   * Nothing is lost by the replacement -- scoring never looks at the time of an
-   * answer, and the statistics are taken when the question closes.
+   * The last valid answer received before the cutoff wins. Scoring and
+   * statistics wait for the grace period, even when everybody has answered.
    *
    * @returns {false|true|'replaced'} false if refused; 'replaced' if an
    *   earlier answer was replaced, which leaves the count of answers as it was
    */
-  submitAnswer(participantId, answer) {
+  submitAnswer(participantId, answer, receivedAt = Date.now()) {
     if (this.state !== 'question') return false;
 
     // Validated here as well as at the transport layer, so that no caller can
     // place an unvalidated value into currentAnswers.
-    const validation = this.validateAnswer(answer, participantId);
+    const validation = this.validateAnswer(answer, participantId, receivedAt);
     if (!validation.valid) return false;
     answer = validation.answer;
 
     const replaced = this.currentAnswers.has(participantId);
-    const record = { answer, timestamp: Date.now() };
+    const record = { answer, timestamp: receivedAt };
     // Matched now rather than when the question closes: closing can happen in
     // a timer callback, and should not have to match a whole hall's answers.
     const question = this.getCurrentQuestion();
@@ -1131,8 +1119,7 @@ class Room {
     // close itself, or a stray answer -- or a room whose last participant
     // dropped -- would silently advance the quiz behind the presenter's back.
     if (this.participants.size > 0 && this.countAwaitedAnswers() === 0) {
-      this.clearQuestionTimer();
-      this.autoEndQuestion();
+      this.closeQuestion();
     }
 
     return true;
@@ -1506,19 +1493,33 @@ class Room {
   /**
    * How long the open question can still take, in milliseconds: until its
    * time limit closes it. It may close sooner, when everybody has answered or
-   * the presenter ends it. Null when no question is open or it has no limit.
+   * the presenter ends it. Null when no question is open, when it is already
+   * closing (see closeQuestion()) or when it has no limit.
    *
    * A duration rather than the start time, so that the control window, which
    * counts it down, does not depend on its clock agreeing with the server's.
    */
   timeRemainingMs() {
     const question = this.getCurrentQuestion();
-    if (this.state !== 'question' || !(question?.timeLimit > 0)) return null;
+    if (this.state !== 'question' || this.answerCutoff !== null || !(question?.timeLimit > 0)) return null;
     const elapsed = Date.now() - this.currentQuestionStartTime;
     return Math.max(0, question.timeLimit * 1000 - elapsed);
   }
 
+  // Both the time limit and the grace period run outside the message
+  // handler. An uncaught exception here would stop every room on the server.
+  scheduleQuestionTimer(delay, callback) {
+    this.questionTimer = setTimeout(() => {
+      try {
+        callback();
+      } catch (err) {
+        console.error(`auto-ending a question in room ${this.roomId} failed:`, err);
+      }
+    }, delay);
+  }
+
   clearQuestionTimer() {
+    this.answerCutoff = null;
     if (this.questionTimer) {
       clearTimeout(this.questionTimer);
       this.questionTimer = null;
@@ -1533,10 +1534,29 @@ class Room {
     this.advanceAt = null;
   }
 
-  autoEndQuestion() {
-    if (this.state !== 'question') return;
-    const results = this.endQuestion();
-    this.onAutoEnd?.(results);
+  // Time limit, last answer and End Question all take this path. A second
+  // trigger must neither restart the grace period nor score a second time.
+  closeQuestion() {
+    if (this.state !== 'question' || this.answerCutoff !== null) return;
+    this.clearQuestionTimer();
+    const finish = () => {
+      const results = this.endQuestion();
+      this.onAutoEnd?.(results);
+    };
+    if (this.answerGracePeriodMs === 0) {
+      finish();
+      return;
+    }
+    this.answerCutoff = Date.now() + this.answerGracePeriodMs;
+    this.scheduleQuestionTimer(this.answerGracePeriodMs, finish);
+    this.broadcastToParticipants(this.closingMessage());
+    // The control window too: until the results come, nothing else would tell
+    // the lecturer that End Question has worked.
+    this.sendToPresenter(this.closingMessage());
+  }
+
+  closingMessage() {
+    return { type: 'question_closing', questionIndex: this.currentQuestionIndex };
   }
 
   /**

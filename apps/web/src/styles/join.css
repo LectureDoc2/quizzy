@@ -234,6 +234,15 @@
     cursor: default;
   }
 
+  /* The label is a status now. Keep it legible even during a short wait. */
+  .btn.submit--closed:disabled {
+    transition: none;
+    opacity: 1;
+    color: var(--quiz-text);
+    background: var(--quiz-surface-alt);
+    cursor: default;
+  }
+
   /* Changed, and not sent yet. */
   .btn.submit--resubmit:not(:disabled) {
     background: var(--quiz-resubmit);

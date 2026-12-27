@@ -72,6 +72,13 @@ describe('Join page (browser, full stack)', () => {
     return page;
   }
 
+  /** End the open question and go on from its results, the only place to do so. */
+  async function endAndGoOn() {
+    presenter.sendJson({ type: 'end_question' });
+    await presenter.take('question_results');
+    presenter.sendJson({ type: 'next_question' });
+  }
+
   /** Replace the room from beforeEach with one whose quiz asks for consent. */
   async function openNamedRoom() {
     const quiz = { ...QUIZ, recordResults: 'named' };
@@ -146,7 +153,7 @@ describe('Join page (browser, full stack)', () => {
   it('says the quiz is running, and how much was missed', async () => {
     presenter.sendJson({ type: 'start_game' });
     await presenter.take('game_started');
-    presenter.sendJson({ type: 'next_question' }); // now on question 2 of 3
+    await endAndGoOn(); // now on question 2 of 3
     await presenter.take('question_started');
 
     const page = await openJoinPage();
@@ -163,7 +170,7 @@ describe('Join page (browser, full stack)', () => {
   it('counts the question whose results are up as missed', async () => {
     presenter.sendJson({ type: 'start_game' });
     await presenter.take('game_started');
-    presenter.sendJson({ type: 'next_question' }); // question 2 of 3
+    await endAndGoOn(); // question 2 of 3
     await presenter.take('question_started');
     presenter.sendJson({ type: 'end_question' }); // its results are up
     await presenter.take('question_results');
@@ -227,11 +234,11 @@ describe('Join page (browser, full stack)', () => {
     presenter.sendJson({ type: 'start_game' });
     await page.waitForSelector('.question__text');
     for (let i = 0; i < 2; i++) {
-      presenter.sendJson({ type: 'next_question' });
+      await endAndGoOn();
       await presenter.take('question_started');
     }
-    presenter.sendJson({ type: 'next_question' }); // ends the quiz
-    await page.waitForSelector('.results');
+    await endAndGoOn(); // ends the quiz
+    await page.waitForSelector('.results > h2');
 
     const seen = await view(page);
     assert.strictEqual(seen.heading, 'Networking Basics');
@@ -574,11 +581,11 @@ describe('Join page (browser, full stack)', () => {
     presenter.sendJson({ type: 'start_game' });
     await presenter.take('game_started');
     for (let i = 0; i < 2; i++) {
-      presenter.sendJson({ type: 'next_question' });
+      await endAndGoOn();
       await presenter.take('question_started');
     }
     const ended = presenter.take('game_ended');
-    presenter.sendJson({ type: 'next_question' });
+    await endAndGoOn();
     await ended;
 
     const page = await openJoinPage();
@@ -948,7 +955,7 @@ describe('Join page (browser, full stack)', () => {
     it('says how much a latecomer has missed, in German', async () => {
       presenter.sendJson({ type: 'start_game' });
       await presenter.take('game_started');
-      presenter.sendJson({ type: 'next_question' });
+      await endAndGoOn();
       await presenter.take('question_started');
       const page = await openJoinPage(roomId, { locale: 'de-DE' });
       await page.waitForSelector('.room-state__detail--live');

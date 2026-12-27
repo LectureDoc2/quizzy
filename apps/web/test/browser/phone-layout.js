@@ -404,7 +404,17 @@ export function definePhoneLayoutTests(engine) {
           await page.click('.option[data-index="6"]');
           await page.waitForSelector('#submit-btn.submit--resubmit:not(:disabled)');
           await check('multiple choice, answer changed');
+          // Give both screenshots and the reload time on slower CI phones.
+          // The remaining questions need only a brief wait for results.
+          const room = quizServer.roomManager.getRoom(roomId);
+          room.answerGracePeriodMs = 3000;
           presenter.sendJson({ type: 'end_question' });
+          await page.waitForSelector('#submit-btn.submit--closed:disabled');
+          await check('round closed, awaiting results');
+          await page.reload();
+          await page.waitForSelector('.waiting:has-text("Round closed")');
+          await check('reloaded while the round is closing');
+          room.answerGracePeriodMs = 50;
           await page.waitForSelector('.feedback');
           await check('results: multiple choice, right');
 

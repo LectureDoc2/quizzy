@@ -267,6 +267,17 @@ function resolveTrustProxy(value) {
   return 'loopback';
 }
 
+// Zero explicitly opts out. Empty or invalid settings keep the default.
+// Node treats delays beyond a signed 32-bit integer as a one millisecond timer.
+function answerGracePeriodFromEnv(env = process.env) {
+  const raw = env.ANSWER_GRACE_PERIOD_MS;
+  if (raw === undefined) return 750;
+  const ms = Number(raw);
+  if (/^\d+$/.test(raw.trim()) && ms <= 2 ** 31 - 1) return ms;
+  console.warn(`Ignoring ANSWER_GRACE_PERIOD_MS=${JSON.stringify(raw)}: expected whole milliseconds from 0 to 2147483647.`);
+  return 750;
+}
+
 function createQuizServer(options = {}) {
   const {
     roomManager = new RoomManager(),
@@ -276,6 +287,7 @@ function createQuizServer(options = {}) {
     ipv6PrefixBits = Number(process.env.IPV6_PREFIX_BITS) || DEFAULT_IPV6_PREFIX_BITS,
     heartbeatIntervalMs = HEARTBEAT_INTERVAL_MS,
     examProgressMs = EXAM_PROGRESS_INTERVAL_MS,
+    answerGracePeriodMs = answerGracePeriodFromEnv(),
     prepareQuiz = createRenderSandbox().prepareQuiz
   } = options;
 
@@ -719,6 +731,7 @@ function createQuizServer(options = {}) {
     ws.roomId = room.roomId;
     ws.role = 'presenter';
 
+    room.answerGracePeriodMs = answerGracePeriodMs;
     room.onAutoEnd = (results) => announceResults(room, results);
     room.onExamTime = () => settleExam(room);
 
@@ -1001,8 +1014,10 @@ function createQuizServer(options = {}) {
             totalQuestions: room.quiz.questions.length,
             currentQuestionIndex: room.currentQuestionIndex,
             question: room.getCurrentQuestion(),
-            // Matters to a control window reopened while a question is open.
+            // Matter to a control window reopened while a question is open, or
+            // in the moment it closes: `question_closing` is not sent again.
             timeRemainingMs: room.timeRemainingMs(),
+            closing: room.answerCutoff !== null,
             answerCount: room.state === 'question' ? room.currentAnswers.size : 0,
             closesInMs: room.closesInMs(),
             participantCount: room.getParticipantCount(),
@@ -1024,7 +1039,7 @@ function createQuizServer(options = {}) {
 
         case 'start_game': {
           const room = getRoomForPresenter(ws);
-          if (!room) return;
+          if (!room || room.answerCutoff !== null) return;
           if (room.exam) {
             startExam(ws, room);
             return;
@@ -1048,13 +1063,17 @@ function createQuizServer(options = {}) {
           // In an exam there is no question of the whole room to end.
           if (!room || room.exam) return;
 
-          announceResults(room, room.endQuestion());
+          room.closeQuestion();
           break;
         }
 
         case 'next_question': {
           const room = getRoomForPresenter(ws);
-          if (!room || room.exam) return;
+          // Only from the results, like advancePractice(). The second message
+          // of a double click finds the next question open already; it must
+          // not skip that question, or end the quiz on the last one. The same
+          // goes for a question that is still closing.
+          if (!room || room.state !== 'results') return;
 
           if (room.nextQuestion()) {
             broadcastQuestion(room);
@@ -1364,7 +1383,11 @@ function createQuizServer(options = {}) {
           // Participants are untrusted; reject anything that is not a well-formed
           // answer for the current question rather than storing it and letting it
           // reach the presenter's results view.
-          const validation = room.validateAnswer(msg.answer, ws.participantId);
+          // A delayed answer must never land on the next question. Older
+          // pages omit the index. Use one receipt time for both checks.
+          if (msg.questionIndex !== undefined && msg.questionIndex !== room.currentQuestionIndex) return;
+          const receivedAt = Date.now();
+          const validation = room.validateAnswer(msg.answer, ws.participantId, receivedAt);
           if (!validation.valid) {
             safeSend(ws, { type: 'error', code: validation.code, message: validation.error });
             return;
@@ -1372,7 +1395,7 @@ function createQuizServer(options = {}) {
 
           // A second answer replaces the first while the question is open; see
           // Room.submitAnswer().
-          const outcome = room.submitAnswer(ws.participantId, msg.answer);
+          const outcome = room.submitAnswer(ws.participantId, msg.answer, receivedAt);
           if (outcome === 'replaced') {
             // The page says "Resubmitted" only once this arrives, so a
             // replacement lost on a dying connection is not shown as counted.
@@ -1809,7 +1832,9 @@ function createQuizServer(options = {}) {
    * answer sent just before the drop never arrived.
    */
   function sendRoomState(ws, room, participantId) {
-    if (room.state === 'question') {
+    if (room.answerCutoff !== null) {
+      safeSend(ws, room.closingMessage());
+    } else if (room.state === 'question') {
       const alreadyAnswered = room.currentAnswers.has(participantId);
       safeSend(ws, {
         type: 'question',
@@ -2315,6 +2340,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 export {
   createQuizServer,
   limitsFromEnv,
+  answerGracePeriodFromEnv,
   GENERIC_REJECTION,
   QUIZ_FINISHED,
   REJOIN_FAILED,

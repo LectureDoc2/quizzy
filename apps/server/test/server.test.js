@@ -13,7 +13,7 @@ import { WebSocket } from 'ws';
 import { createHash } from 'crypto';
 import { once } from 'events';
 import {
-  createQuizServer, limitsFromEnv, DEFAULT_LIMITS, GENERIC_REJECTION, QUIZ_FINISHED,
+  createQuizServer, limitsFromEnv, answerGracePeriodFromEnv, DEFAULT_LIMITS, GENERIC_REJECTION, QUIZ_FINISHED,
   REJOIN_FAILED, SUPERSEDED_CLOSE_CODE
 } from '../src/server.js';
 import { ABSOLUTE_ROOM_TTL_MS } from '../src/rooms.js';
@@ -66,6 +66,8 @@ describe('Server integration', () => {
 
   before(async () => {
     quizServer = createQuizServer({
+      // Keep the many rounds in this suite short. The room tests cover exact timing.
+      answerGracePeriodMs: 200,
       // Tightened so the limiter can be observed without sending 60 messages.
       limits: { maxMessagesPerWindow: 12, maxFailedAttemptsPerWindow: 3, maxRoomsPerIp: 2 },
       heartbeatIntervalMs: 60_000
@@ -159,6 +161,13 @@ describe('Server integration', () => {
     const ws = await connect();
     send(ws, { type: 'join_room', roomId, name });
     return { ws, reply: await next(ws) };
+  }
+
+  /** End the open question and go on from its results, the only place to do so. */
+  async function endAndGoOn(presenter) {
+    send(presenter.ws, { type: 'end_question' });
+    await waitFor(presenter.ws, 'question_results');
+    send(presenter.ws, { type: 'next_question' });
   }
 
   describe('opening a session', () => {
@@ -309,10 +318,10 @@ describe('Server integration', () => {
       const presenter = await openRoom();
       send(presenter.ws, { type: 'start_game' });
       await waitFor(presenter.ws, 'game_started');
-      send(presenter.ws, { type: 'next_question' });
+      await endAndGoOn(presenter);
       await waitFor(presenter.ws, 'question_started');
       const ended = waitFor(presenter.ws, 'game_ended');
-      send(presenter.ws, { type: 'next_question' });
+      await endAndGoOn(presenter);
       await ended;
 
       const ws = await connect();
@@ -325,10 +334,10 @@ describe('Server integration', () => {
       const presenter = await openRoom();
       send(presenter.ws, { type: 'start_game' });
       await waitFor(presenter.ws, 'game_started');
-      send(presenter.ws, { type: 'next_question' });
+      await endAndGoOn(presenter);
       await waitFor(presenter.ws, 'question_started');
       const ended = waitFor(presenter.ws, 'game_ended');
-      send(presenter.ws, { type: 'next_question' });
+      await endAndGoOn(presenter);
       await ended;
 
       const { reply } = await joinRoom(presenter.created.roomId, 'Late Arrival');
@@ -405,11 +414,11 @@ describe('Server integration', () => {
 
     it('refuses markup where a number is expected', async () => {
       const { presenter, player } = await startedGame();
-      send(presenter.ws, { type: 'next_question' }); // on to the estimation question
+      await endAndGoOn(presenter); // on to the estimation question
       await waitFor(player.ws, 'question');
 
       send(player.ws, { type: 'submit_answer', answer: '<img src=x onerror=alert(1)>' });
-      assert.strictEqual((await next(player.ws)).type, 'error');
+      assert.strictEqual((await waitFor(player.ws, 'error')).code, 'invalid_answer');
     });
 
     it('refuses option indices that are strings', async () => {
@@ -498,6 +507,62 @@ describe('Server integration', () => {
       await waitFor(bob.ws, 'question');
       return { presenter, roomId, alice, bob };
     }
+
+    it('closes the controls before scoring and keeps one cutoff across reconnects', async () => {
+      const { presenter, alice, bob, roomId } = await twoPlayers();
+      const room = quizServer.roomManager.getRoom(roomId);
+      assert.strictEqual(room.answerGracePeriodMs, 200);
+      room.answerGracePeriodMs = 1000; // allow a real socket to reconnect on a busy runner
+      send(alice.ws, { type: 'submit_answer', answer: [1] });
+      await waitFor(alice.ws, 'answer_accepted');
+      send(presenter.ws, { type: 'end_question' });
+      const closing = await waitFor(alice.ws, 'question_closing');
+      assert.strictEqual(closing.questionIndex, 0);
+      assert.deepStrictEqual(await waitFor(presenter.ws, 'question_closing'), closing);
+      send(presenter.ws, { type: 'end_question' });
+      send(presenter.ws, { type: 'next_question' });
+      send(presenter.ws, { type: 'start_game' });
+      const back = await connect();
+      send(back, { type: 'rejoin_room', roomId, resumeToken: bob.reply.resumeToken });
+      await waitFor(back, 'rejoined');
+      assert.deepStrictEqual(await next(back), closing);
+      send(alice.ws, { type: 'submit_answer', questionIndex: 0, answer: [0, 2] });
+      send(back, { type: 'submit_answer', questionIndex: 0, answer: [0, 2] });
+      assert.strictEqual((await waitFor(alice.ws, 'answer_accepted')).replaced, true);
+      assert.strictEqual((await waitFor(back, 'results')).feedback.isCorrect, true);
+      assert.strictEqual((await waitFor(alice.ws, 'results')).feedback.isCorrect, true);
+      assert.ok(!alice.ws.inbox.some(m => m.type === 'question_closing' || m.type === 'question'));
+      send(presenter.ws, { type: 'next_question' });
+      await waitFor(alice.ws, 'question');
+      send(alice.ws, { type: 'submit_answer', questionIndex: 0, answer: 42 });
+      send(alice.ws, { type: 'submit_answer', questionIndex: 1, answer: 128 });
+      assert.strictEqual((await waitFor(alice.ws, 'answer_accepted')).replaced, undefined);
+      assert.strictEqual(room.currentAnswers.get(alice.reply.participantId).answer, 128);
+    });
+
+    it('goes on only from the results, so that a double click skips nothing', async () => {
+      const { presenter, roomId, alice } = await twoPlayers();
+      const room = quizServer.roomManager.getRoom(roomId);
+      const where = () => [room.currentQuestionIndex, room.state, room.questionStats.length];
+      // Messages of one socket are taken in order: the reply says that those before it are through.
+      const settled = async () => {
+        send(presenter.ws, { type: 'get_participants' });
+        await waitFor(presenter.ws, 'participants_list');
+      };
+
+      send(presenter.ws, { type: 'next_question' });
+      await settled();
+      assert.deepStrictEqual(where(), [0, 'question', 0], 'an open question was skipped');
+
+      send(presenter.ws, { type: 'end_question' });
+      await waitFor(presenter.ws, 'question_results');
+      send(presenter.ws, { type: 'next_question' });
+      send(presenter.ws, { type: 'next_question' });
+      await settled();
+      assert.deepStrictEqual(where(), [1, 'question', 1], 'the second click ended the quiz on its last question');
+      assert.strictEqual((await waitFor(alice.ws, 'question')).questionIndex, 1);
+      assert.ok(!alice.ws.inbox.some((m) => m.type === 'game_ended'));
+    });
 
     async function onEstimationQuestion() {
       const game = await twoPlayers();
@@ -1159,9 +1224,21 @@ describe('Server integration', () => {
       assert.strictEqual(midQuestion.answerCount, 1, 'the count is not lost with the old window');
       assert.ok(midQuestion.closesInMs <= inLobby.closesInMs);
 
+      assert.strictEqual(midQuestion.closing, false);
+
+      // Everybody has answered. Long enough to open a window before the results.
+      const room = quizServer.roomManager.getRoom(roomId);
+      room.answerGracePeriodMs = 1000;
       send(bob.ws, { type: 'submit_answer', answer: [1] });
-      await waitFor(presenter.ws, 'question_results'); // everybody has answered
-      assert.strictEqual((await reopen()).answerCount, 0, 'no question open, nothing to count');
+      await waitFor(presenter.ws, 'question_closing');
+      const whileClosing = await reopen();
+      assert.strictEqual(whileClosing.closing, true, 'a new window is not sent question_closing');
+      assert.strictEqual(whileClosing.timeRemainingMs, null);
+      assert.strictEqual(whileClosing.answerCount, 2);
+      await waitFor(presenter.ws, 'question_results');
+      const onResults = await reopen();
+      assert.strictEqual(onResults.answerCount, 0, 'no question open, nothing to count');
+      assert.strictEqual(onResults.closing, false);
 
       send(presenter.ws, { type: 'next_question' });
       const second = await waitFor(presenter.ws, 'question_started');
@@ -1171,6 +1248,22 @@ describe('Server integration', () => {
   });
 
   describe('ending the quiz on purpose', () => {
+    it('cancels pending scoring when the game is stopped during grace', async () => {
+      const presenter = await openRoom();
+      const { roomId } = presenter.created;
+      const player = await joinRoom(roomId, 'Alice Adams');
+      send(presenter.ws, { type: 'start_game' });
+      await waitFor(player.ws, 'question');
+      send(player.ws, { type: 'submit_answer', answer: [0, 2] });
+      await waitFor(player.ws, 'question_closing');
+      send(presenter.ws, { type: 'end_game' });
+      await waitFor(player.ws, 'game_ended');
+      const room = quizServer.roomManager.getRoom(roomId);
+      assert.strictEqual(room.questionTimer, null);
+      assert.strictEqual(room.answerCutoff, null);
+      assert.strictEqual(room.questionStats.length, 0);
+    });
+
     it('ends the game where it stands instead of advancing', async () => {
       const presenter = await openRoom();
       const { roomId } = presenter.created;
@@ -1241,10 +1334,10 @@ describe('Server integration', () => {
       const { roomId } = presenter.created;
       send(presenter.ws, { type: 'start_game' });
       await waitFor(presenter.ws, 'game_started');
-      send(presenter.ws, { type: 'next_question' });
+      await endAndGoOn(presenter);
       await waitFor(presenter.ws, 'question_started');
       const ended = waitFor(presenter.ws, 'game_ended');
-      send(presenter.ws, { type: 'next_question' }); // ends the quiz
+      await endAndGoOn(presenter); // ends the quiz
       await ended;
 
       const reopened = await connect();
@@ -1933,6 +2026,17 @@ describe('Bucketing behind a local reverse proxy', () => {
     assert.ok(!again.created, 'the same forwarded address must not get a second room');
     assert.ok(again.error, 'and should be told why');
   });
+});
+
+it('reads the live answer grace period in whole milliseconds, including zero', t => {
+  const warnings = t.mock.method(console, 'warn', () => {});
+  assert.strictEqual(answerGracePeriodFromEnv({}), 750);
+  assert.strictEqual(answerGracePeriodFromEnv({ ANSWER_GRACE_PERIOD_MS: '0' }), 0);
+  assert.strictEqual(answerGracePeriodFromEnv({ ANSWER_GRACE_PERIOD_MS: ' 500 ' }), 500);
+  for (const raw of ['', ' ', '-1', '1.5', '100ms', '2147483648']) {
+    assert.strictEqual(answerGracePeriodFromEnv({ ANSWER_GRACE_PERIOD_MS: raw }), 750);
+  }
+  assert.strictEqual(warnings.mock.callCount(), 6);
 });
 
 describe('limitsFromEnv', () => {

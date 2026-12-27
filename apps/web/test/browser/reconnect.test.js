@@ -195,21 +195,38 @@ describe('Participant reattach (browser, full stack)', () => {
     assert.strictEqual(await text(page, '#notice'), '', 'nothing was lost, so nothing to say');
   });
 
+  // Hold the next socket until the room reaches the state under test.
+  // The first retry can otherwise land on either side of the grace period.
+  async function reconnectAfter(page, whileAway) {
+    const ready = Promise.withResolvers();
+    await page.routeWebSocket(/\/ws$/, async ws => {
+      await ready.promise;
+      ws.connectToServer();
+    });
+    dropConnection();
+    try {
+      await bannerShown(page);
+      await whileAway();
+    } finally {
+      ready.resolve();
+    }
+    await reconnected(page);
+  }
+
   it('says which question closed while it was away', async () => {
     await joinBob();
     const page = await joinInPage();
     await startGame();
     await page.waitForSelector('.option');
 
-    // The quiz moves on before the page's first reconnect attempt, which the
-    // backoff puts at least half a second out.
-    dropConnection();
-    presenter.sendJson({ type: 'end_question' });
-    await presenter.take('question_results');
-    presenter.sendJson({ type: 'next_question' });
-    await presenter.take('question_started');
+    room().answerGracePeriodMs = 0;
+    await reconnectAfter(page, async () => {
+      presenter.sendJson({ type: 'end_question' });
+      await presenter.take('question_results');
+      presenter.sendJson({ type: 'next_question' });
+      await presenter.take('question_started');
+    });
 
-    await reconnected(page);
     await page.waitForFunction(() => /Pick UDP/.test(document.getElementById('content').textContent));
     assert.match(await text(page, '#notice'), /Question 1 closed while you were reconnecting/);
     assert.match(await text(page, '#question-progress'), /Question 2 of 3/);
@@ -229,6 +246,23 @@ describe('Participant reattach (browser, full stack)', () => {
     await presenter.take('question_results');
   }
 
+  it('locks submission on reconnect during grace and waits for the verdict', async () => {
+    await joinBob();
+    const page = await joinInPage();
+    await startGame();
+    await page.waitForSelector('.option');
+
+    await reconnectAfter(page, async () => {
+      closeQuestion();
+      await presenter.take('question_closing');
+    });
+    await page.waitForSelector('#submit-btn.submit--closed:disabled');
+    assert.strictEqual(await text(page, '#notice'), '', 'the server is still accepting answers');
+    await scoreNow();
+    await page.waitForSelector('.feedback__verdict--none');
+    assert.match(await text(page, '.feedback'), /You did not answer this question/);
+  });
+
   it('says so too if the connection dropped while the question was closing', async () => {
     await joinBob();
     const page = await joinInPage();
@@ -237,13 +271,12 @@ describe('Participant reattach (browser, full stack)', () => {
     closeQuestion();
     await page.waitForSelector('#submit-btn.submit--closed');
 
-    // As above, all before the page's first attempt to come back.
-    dropConnection();
-    await scoreNow();
-    presenter.sendJson({ type: 'next_question' });
-    await presenter.take('question_started');
+    await reconnectAfter(page, async () => {
+      await scoreNow();
+      presenter.sendJson({ type: 'next_question' });
+      await presenter.take('question_started');
+    });
 
-    await reconnected(page);
     await page.waitForFunction(() => /Pick UDP/.test(document.getElementById('content').textContent));
     assert.match(await text(page, '#notice'), /Question 1 closed while you were reconnecting/);
   });
@@ -263,9 +296,7 @@ describe('Participant reattach (browser, full stack)', () => {
     const page = await joinInPage();
     await page.waitForFunction(() => /Round closed/.test(document.getElementById('content').textContent));
 
-    dropConnection();
-    await scoreNow();
-    await reconnected(page);
+    await reconnectAfter(page, scoreNow);
     await page.waitForSelector('.results');
     assert.strictEqual(await text(page, '#notice'), '', 'nothing closed that this student could have answered');
   });

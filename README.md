@@ -715,8 +715,9 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
 - `control_connected`: Initial state after connecting; includes `roomId`, `state`, `quizTitle`, `totalQuestions`, `currentQuestionIndex`, `question`, `closing` (whether the question is in its grace period), `participantCount`, `reconnectingCount`, `leaderboard`, and `options` — the quiz's `recordResults`, `leaderboard` and `showCorrectAnswers` as the room applies them
 - `game_started`: Quiz started; includes `questionIndex` and `question`
 - `question_started`: Next question is active; includes `questionIndex` and `question`
-- `question_closing`: The question `questionIndex` takes no more submissions; `question_results`
-  follows after the grace period. Omitted when the delay is zero
+- `question_closing`: Clients stop submitting for `questionIndex`. The server still accepts
+  valid answers and revisions until the grace period expires, then sends `question_results`.
+  Omitted when the delay is zero
 - `question_results`: Question ended; includes `questionIndex`, `answers`, and `leaderboard`. Sent
   again after `accept_answer`; an answer the presenter accepted carries `acceptedByPresenter: true`
 - `answer_count`: Live count of submitted answers during a question. A changed answer does not

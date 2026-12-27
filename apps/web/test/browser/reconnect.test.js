@@ -11,7 +11,9 @@
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert';
 import { createQuizServer } from '@quizzy/server/server.js';
-import { startStaticServer, launchBrowser, openPage, tokenFor, connectSocket } from './harness.js';
+import {
+  startStaticServer, launchBrowser, openPage, setClockOff, sleepPhone, tokenFor, connectSocket
+} from './harness.js';
 import { loopbackHost, originFor } from '@quizzy/server/test/loopback.js';
 
 const QUIZ = {
@@ -170,6 +172,80 @@ describe('Participant reattach (browser, full stack)', () => {
     bob.sendJson({ type: 'submit_answer', answer: [1] });
     await page.waitForSelector('.results');
     assert.match(await text(page, '.my-stats'), /Score: 100/);
+  });
+
+  describe('the time left of a question that stays on screen', () => {
+    /** Alice on a question of 60 s, on a phone whose clock a test can move. */
+    async function onTimedQuestion() {
+      const quiz = { ...QUIZ, questions: [{ ...QUIZ.questions[0], timeLimit: 60 }, ...QUIZ.questions.slice(1)] };
+      presenter = await socket();
+      presenter.sendJson({ type: 'create_room', presenterToken: tokenFor(`reconnect-${roomCounter++}`, quiz), quiz });
+      roomId = (await presenter.take('room_created')).roomId;
+
+      const page = await newPage();
+      await setClockOff(page, -3_600_000);
+      await joinInPage('Alice Adams', page);
+      await startGame();
+      await page.waitForSelector('.submit__time');
+      await page.click('.option[data-index="0"]');
+      return page;
+    }
+
+    const secondsLeft = async (page) => Number((await text(page, '.submit__time')).match(/\d+/)[0]);
+
+    /** Wait until the page shows at most `most` seconds, or at least `least`. */
+    const shows = (page, { least = 0, most = 60 }) => page.waitForFunction(
+      ([from, to]) => {
+        const seconds = Number(document.querySelector('.submit__time').textContent.match(/\d+/)[0]);
+        return seconds >= from && seconds <= to;
+      },
+      [least, most], { timeout: 3000 }
+    );
+
+    async function dropAndReturn(page) {
+      dropConnection();
+      await bannerShown(page);
+      await reconnected(page);
+    }
+
+    it('is taken from the server again after a reconnect', async () => {
+      const page = await onTimedQuestion();
+      assert.ok(await secondsLeft(page) > 50);
+
+      // The server has less time left than the phone has counted down.
+      room().currentQuestionStartTime -= 30_000;
+      await dropAndReturn(page);
+      await shows(page, { least: 10, most: 30 });
+      assert.strictEqual(await page.$$eval('.option--selected', (all) => all.length), 1, 'the question was drawn anew');
+    });
+
+    it('starts again after a reconnect if it had run out', async () => {
+      const page = await onTimedQuestion();
+      room().currentQuestionStartTime -= 60_000;
+      await dropAndReturn(page);
+      await shows(page, { most: 0 });
+
+      room().currentQuestionStartTime += 40_000;
+      await dropAndReturn(page);
+      await shows(page, { least: 20, most: 40 });
+      const before = await secondsLeft(page);
+      await shows(page, { least: 20, most: before - 1 });
+      assert.strictEqual(await page.$$eval('.option--selected', (all) => all.length), 1);
+    });
+
+    it('does not jump when the phone corrects its clock', async () => {
+      const page = await onTimedQuestion();
+      const before = await secondsLeft(page);
+      await page.evaluate(() => { window.clockOffset = 0; });
+      await shows(page, { least: before - 5, most: before - 1 });
+    });
+
+    it('goes on while the phone sleeps, although the monotonic clock then stops', async () => {
+      const page = await onTimedQuestion();
+      const before = await secondsLeft(page);
+      await sleepPhone(page, 20_000);
+      await shows(page, { least: before - 25, most: before - 20 });
+    });
   });
 
   it('keeps an answered-then-dropped student on the question, answered and still changeable', async () => {

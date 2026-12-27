@@ -205,6 +205,37 @@ export function openPage(browser, { locale = 'en-US', ...options } = {}) {
 }
 
 /**
+ * Give a page a clock that is off, before it is opened. A test corrects it, as
+ * a phone does, by setting `window.clockOffset` in the page.
+ *
+ * @param {import('playwright').Page} page
+ * @param {number} offsetMs How far ahead the clock is; negative if it is slow.
+ */
+export async function setClockOff(page, offsetMs) {
+  await page.addInitScript((ms) => {
+    window.clockOffset = ms;
+    const now = Date.now;
+    Date.now = () => now() + window.clockOffset;
+  }, offsetMs);
+}
+
+/**
+ * What a page notices of a phone that was locked for `ms`: it was hidden, and
+ * `performance.now()` stood still meanwhile. Needs setClockOff().
+ */
+export async function sleepPhone(page, ms) {
+  await page.evaluate((slept) => {
+    const turnScreen = (hidden) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    turnScreen(true);
+    window.clockOffset += slept;
+    turnScreen(false);
+  }, ms);
+}
+
+/**
  * Phones the layout tests run on, as Playwright context options. Sizes are CSS
  * pixels of the browser's viewport.
  */

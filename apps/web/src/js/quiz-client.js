@@ -1,6 +1,7 @@
 import { PROTOCOL_VERSION, PROTOCOL_MISMATCH } from '@lecturedoc2/quizzy/protocol';
 import { createI18n, detectLocale, escapeHtml, translatePage } from './i18n.js';
 import { send, socketUrl } from './dom.js';
+import { steadyNow } from './steady-clock.js';
 import { checkName } from '@quizzy/core/name-rules.js';
 import { answerFields } from './answer-fields.js';
 import { dismissDialog } from './confirm-dialog.js';
@@ -101,6 +102,8 @@ class QuizClient {
     // for it: { answer, confirmed, replaced }, or null before Submit.
     this.questionView = null;
     this.submission = null;
+    // When its time is up, or null without a limit; see setQuestionDeadline().
+    this.questionDeadline = null;
     this.rejoinContext = null;
     // A practice game: one student, no presenter, the server moves it on.
     // practiceQuizId comes from `?practice=` and names the catalog entry.
@@ -703,13 +706,16 @@ class QuizClient {
         const sent = sameQuestion ? this.submission : null;
         this.state = 'question';
         this.questionIndex = msg.questionIndex;
+        // Also for a question that stays on screen: after a reconnect, this is
+        // the time left as the server sees it now.
+        this.setQuestionDeadline(msg);
 
         if (msg.alreadyAnswered) {
           // Answered, dropped, came back: the answer arrived, and may still be
           // changed. What the server holds is what counts.
           this.answerSubmitted = true;
           if (!onScreen) {
-            this.renderQuestion(msg.question, msg.questionIndex, msg.totalQuestions, msg.startTime, msg.yourAnswer);
+            this.renderQuestion(msg.question, msg.questionIndex, msg.totalQuestions, msg.yourAnswer);
             break;
           }
           // Whatever the student has on screen stays there; if it is not what
@@ -728,13 +734,14 @@ class QuizClient {
         if (onScreen && !this.answerSubmitted) {
           // Not answered yet: keep the question, and whatever the student had
           // already selected.
+          this.questionView.showTime();
           break;
         }
         if (answerWasLost) {
           this.showNotice(t('connection.answerLost'));
         }
         this.answerSubmitted = false;
-        this.renderQuestion(msg.question, msg.questionIndex, msg.totalQuestions, msg.startTime);
+        this.renderQuestion(msg.question, msg.questionIndex, msg.totalQuestions);
         // The answer that never arrived, back on screen to be sent again.
         if (answerWasLost && sent) {
           this.questionView.setAnswer(sent.answer);
@@ -973,7 +980,27 @@ class QuizClient {
   }
 
   /**
-   * Show a question, ready to be answered.
+   * Until when the open question can be answered, by steadyNow().
+   *
+   * The server says how much time is left (`timeRemainingMs`, null without a
+   * time limit), because a phone's clock may be minutes off. A server from
+   * before that field only says when the question started, by its own clock:
+   * then the phone's has to do.
+   *
+   * @param {object} msg A `question` message.
+   */
+  setQuestionDeadline({ timeRemainingMs, startTime, question }) {
+    if (timeRemainingMs === undefined) {
+      timeRemainingMs = question.timeLimit > 0
+        ? question.timeLimit * 1000 - (Date.now() - startTime)
+        : null;
+    }
+    this.questionDeadline = timeRemainingMs === null ? null : steadyNow() + timeRemainingMs;
+  }
+
+  /**
+   * Show a question, ready to be answered. Its time left is counted down to
+   * the deadline set before; see setQuestionDeadline().
    *
    * The question stays on screen once it is answered: until everybody has
    * answered (or the timer or the presenter closes it), the student may change
@@ -981,17 +1008,17 @@ class QuizClient {
    * Room.submitAnswer(). `submitted`, if given, is an answer the server already
    * holds -- a reload after answering -- shown again in that state.
    */
-  renderQuestion(question, index, total, startTime, submitted) {
+  renderQuestion(question, index, total, submitted) {
     // The question's markup goes into slots, apart from the page's own; see
     // quiz-markup.js.
     const markup = quizMarkupSlots();
-    const { timeLimit } = question; // none: undefined
+    const timed = this.questionDeadline !== null;
     // The time left sits in Submit itself, where the student looks when
     // answering, rather than in a line of its own above the question. Hidden
     // from screen readers, which would otherwise hear the button renamed
     // every second; its name stays "Submit".
     const submitLabel = html('question.submit') +
-      (timeLimit > 0 ? ' <span class="submit__time" aria-hidden="true"></span>' : '');
+      (timed ? ' <span class="submit__time" aria-hidden="true"></span>' : '');
     // Directly above the button, once there is an answer that may be changed.
     const resubmitNote = `<p class="callout callout--resubmit resubmit-note" id="resubmit-note" role="status" hidden>${html('question.resubmitNote')}</p>`;
     // A typed answer sits in a form, so that Enter sends it too.
@@ -1014,24 +1041,22 @@ class QuizClient {
     const submitBtn = pageElement('submit-btn');
     const note = pageElement('resubmit-note');
 
-    if (timeLimit > 0) {
-      const time = submitBtn.querySelector('.submit__time');
-      // False once there is nothing more to count: the time is up, the
-      // question has been replaced, or it has been answered -- which takes the
-      // time out of the button (see refresh() below).
-      const tick = () => {
-        if (!time.isConnected) return false;
-        const elapsed = Math.floor((Date.now() - startTime) / 1000);
-        const remaining = Math.max(0, timeLimit - elapsed);
-        time.textContent = t('question.timeLeft', { seconds: remaining });
-        submitBtn.classList.toggle('submit--urgent', remaining <= 5);
-        return remaining > 0;
-      };
-      if (tick()) {
-        const interval = setInterval(() => {
-          if (!tick()) clearInterval(interval);
-        }, 1000);
-      }
+    const time = submitBtn.querySelector('.submit__time'); // null without a limit
+    const showTime = () => {
+      if (!time?.isConnected) return;
+      const remaining = Math.max(0, Math.ceil((this.questionDeadline - steadyNow()) / 1000));
+      time.textContent = t('question.timeLeft', { seconds: remaining });
+      submitBtn.classList.toggle('submit--urgent', remaining <= 5);
+    };
+    if (timed) {
+      showTime();
+      // Until the question has been replaced, or answered -- which takes the
+      // time out of the button (see refresh() below). Not until the time is
+      // up: a reconnect may bring a later deadline.
+      const interval = setInterval(() => {
+        if (time.isConnected) showTime();
+        else clearInterval(interval);
+      }, 1000);
     }
 
     // null until this question is answered; then the last answer sent, and
@@ -1108,7 +1133,8 @@ class QuizClient {
         submitBtn.textContent = t('status.roundClosed');
       },
       refresh,
-      setAnswer
+      setAnswer,
+      showTime
     };
 
     if (submitted !== undefined) {

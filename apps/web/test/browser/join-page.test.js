@@ -8,7 +8,7 @@
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert';
 import { createQuizServer } from '@quizzy/server/server.js';
-import { startStaticServer, launchBrowser, openPage, tokenFor, connectSocket } from './harness.js';
+import { startStaticServer, launchBrowser, openPage, setClockOff, tokenFor, connectSocket } from './harness.js';
 import { loopbackHost, originFor } from '@quizzy/server/test/loopback.js';
 import { NAME_MAX_LENGTH } from '@quizzy/core/name-rules.js';
 import { pageIds, collidingMarkup, strayPictures, accessibleText } from './colliding-ids.js';
@@ -200,6 +200,81 @@ describe('Join page (browser, full stack)', () => {
     assert.match(question.text, /Pick one/);
     assert.deepStrictEqual(question.options, ['TCP', 'UDP']);
   });
+
+  it('still counts down, by its own clock, with a server from before timeRemainingMs', async () => {
+    const quiz = { ...QUIZ, questions: [{ ...QUIZ.questions[0], timeLimit: 60 }, QUIZ.questions[1]] };
+    presenter = connectSocket(`${originFor('ws', loopbackHost(), backendPort)}/ws`);
+    sockets.push(presenter);
+    await presenter.opened;
+    presenter.sendJson({ type: 'create_room', presenterToken: tokenFor(`old-server-${sockets.length}`, quiz), quiz });
+    roomId = (await presenter.take('room_created')).roomId;
+
+    const page = await openPage(browser);
+    pages.push(page);
+    await page.routeWebSocket(/\/ws$/, (ws) => {
+      const server = ws.connectToServer();
+      server.onMessage((data) => {
+        const { timeRemainingMs, ...old } = JSON.parse(data);
+        ws.send(JSON.stringify(old));
+      });
+    });
+    await page.goto(`${statics.origin}/join.html?room=${roomId}`);
+    await page.fill('#name', 'Alice Adams');
+    await page.click('#join-btn');
+    await page.waitForFunction(() => !document.getElementById('join-form'));
+    presenter.sendJson({ type: 'start_game' });
+    await page.waitForSelector('.submit__time');
+    const seconds = Number((await page.textContent('.submit__time')).match(/\d+/)?.[0]);
+    assert.ok(seconds > 50 && seconds <= 60, `shows ${await page.textContent('.submit__time')}`);
+
+    await endAndGoOn();
+    await page.waitForFunction(() => /IPv6/.test(document.getElementById('content').textContent));
+    assert.strictEqual((await page.textContent('#submit-btn')).trim(), 'Submit', 'no limit, no time left');
+  });
+
+  for (const [clock, offset] of [['fast', 3_600_000], ['slow', -3_600_000]]) {
+    it(`counts down the time left as the server has it on a phone whose clock is an hour ${clock}`, async () => {
+      const quiz = { ...QUIZ, questions: [{ ...QUIZ.questions[0], timeLimit: 60 }, QUIZ.questions[1]] };
+      presenter = connectSocket(`${originFor('ws', loopbackHost(), backendPort)}/ws`);
+      sockets.push(presenter);
+      await presenter.opened;
+      presenter.sendJson({ type: 'create_room', presenterToken: tokenFor(`clock-${sockets.length}`, quiz), quiz });
+      roomId = (await presenter.take('room_created')).roomId;
+
+      const joinWithWrongClock = async (name) => {
+        const page = await openPage(browser);
+        pages.push(page);
+        await setClockOff(page, offset);
+        await page.goto(`${statics.origin}/join.html?room=${roomId}`);
+        await page.fill('#name', name);
+        await page.click('#join-btn');
+        await page.waitForFunction(() => !document.getElementById('join-form'));
+        return page;
+      };
+      const timeLeft = async (page) => {
+        await page.waitForSelector('.submit__time');
+        return page.$eval('#submit-btn', (el) => ({
+          seconds: Number(el.querySelector('.submit__time').textContent.match(/\d+/)[0]),
+          urgent: el.classList.contains('submit--urgent')
+        }));
+      };
+
+      const page = await joinWithWrongClock('Alice Adams');
+      presenter.sendJson({ type: 'start_game' });
+      const { seconds, urgent } = await timeLeft(page);
+      assert.ok(seconds > 50 && seconds <= 60, `shows ${seconds} s of 60`);
+      assert.strictEqual(urgent, false);
+      await page.waitForFunction(
+        (before) => Number(document.querySelector('.submit__time').textContent.match(/\d+/)[0]) < before,
+        seconds, { timeout: 5000 }
+      );
+
+      // Whoever joins later sees only what is left.
+      quizServer.roomManager.getRoom(roomId).currentQuestionStartTime -= 30_000;
+      const late = await timeLeft(await joinWithWrongClock('Bob Brown'));
+      assert.ok(late.seconds > 10 && late.seconds <= 30, `shows ${late.seconds} s of at most 30`);
+    });
+  }
 
   it('stops saying "Join Quiz" once the student is actually in the quiz', async () => {
     // The heading lives outside #content, so no render* method touches it; it

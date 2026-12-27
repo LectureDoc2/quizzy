@@ -1749,6 +1749,15 @@ function createQuizServer(options = {}) {
   }
 
   /**
+   * How a student's page learns the time left. Pages count down
+   * `timeRemainingMs`; `startTime` is for those loaded before it existed,
+   * which speak the same protocol version and compare it with their own clock.
+   */
+  function questionTiming(room) {
+    return { startTime: room.currentQuestionStartTime, timeRemainingMs: room.timeRemainingMs() };
+  }
+
+  /**
    * Send the room's current question to every participant. One message each,
    * not a broadcast: each participant sees the options of a multiple-choice
    * question in an order of their own (see Room.optionOrderFor()).
@@ -1760,7 +1769,7 @@ function createQuizServer(options = {}) {
         questionIndex: room.currentQuestionIndex,
         totalQuestions: room.quiz.questions.length,
         question: room.getPublicQuestion(participant.id),
-        startTime: room.currentQuestionStartTime
+        ...questionTiming(room)
       });
     }
   }
@@ -1841,7 +1850,7 @@ function createQuizServer(options = {}) {
         questionIndex: room.currentQuestionIndex,
         totalQuestions: room.quiz.questions.length,
         question: room.getPublicQuestion(participantId),
-        startTime: room.currentQuestionStartTime,
+        ...questionTiming(room),
         alreadyAnswered,
         ...(alreadyAnswered ? { yourAnswer: room.getShownAnswer(participantId) } : {})
       });

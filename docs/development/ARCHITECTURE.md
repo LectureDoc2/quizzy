@@ -342,6 +342,11 @@ backoff and jitter and presents the resume token it received in `joined`
 `sessionStorage`. Detached participants are forgotten after
 `DETACHED_RETENTION_MINUTES`. See `PARTICIPANT-REATTACH.md`.
 
+`question` says how much time is left (`timeRemainingMs`), because a phone's clock
+may be wrong. The page counts down from there by `steady-clock.js`, which neither
+jumps when the phone corrects its clock nor stands still while the phone sleeps. The
+message also keeps `startTime`, for pages loaded before `timeRemainingMs` existed.
+
 ## An exam: one lane per student
 
 A live quiz has one open question for the whole room. In a student-driven exam every

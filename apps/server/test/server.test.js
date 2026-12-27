@@ -1217,15 +1217,18 @@ describe('Server integration', () => {
       const started = await waitFor(presenter.ws, 'game_started');
       assert.ok(started.timeRemainingMs > 59_000 && started.timeRemainingMs <= 60_000, started.timeRemainingMs);
 
-      // The students' phones get the time left as well, and never the server's
-      // clock time: theirs may be minutes off.
+      // The students' phones count down the time left as well: their clocks
+      // may be minutes off. A page loaded before that field existed still
+      // needs the start time.
+      const opened = quizServer.roomManager.getRoom(roomId);
       const asked = await waitFor(alice.ws, 'question');
       assert.ok(asked.timeRemainingMs > 59_000 && asked.timeRemainingMs <= 60_000, asked.timeRemainingMs);
-      assert.ok(!('startTime' in asked));
-      quizServer.roomManager.getRoom(roomId).currentQuestionStartTime -= 20_000;
+      assert.strictEqual(asked.startTime, opened.currentQuestionStartTime);
+      opened.currentQuestionStartTime -= 20_000;
       const late = await joinRoom(roomId, 'Carol Clark');
       const askedLate = await waitFor(late.ws, 'question');
       assert.ok(askedLate.timeRemainingMs > 30_000 && askedLate.timeRemainingMs <= 40_000, askedLate.timeRemainingMs);
+      assert.strictEqual(askedLate.startTime, opened.currentQuestionStartTime);
       send(late.ws, { type: 'submit_answer', answer: [0] });
       await waitFor(presenter.ws, 'answer_count');
 

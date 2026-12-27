@@ -201,6 +201,37 @@ describe('Join page (browser, full stack)', () => {
     assert.deepStrictEqual(question.options, ['TCP', 'UDP']);
   });
 
+  it('still counts down, by its own clock, with a server from before timeRemainingMs', async () => {
+    const quiz = { ...QUIZ, questions: [{ ...QUIZ.questions[0], timeLimit: 60 }, QUIZ.questions[1]] };
+    presenter = connectSocket(`${originFor('ws', loopbackHost(), backendPort)}/ws`);
+    sockets.push(presenter);
+    await presenter.opened;
+    presenter.sendJson({ type: 'create_room', presenterToken: tokenFor(`old-server-${sockets.length}`, quiz), quiz });
+    roomId = (await presenter.take('room_created')).roomId;
+
+    const page = await openPage(browser);
+    pages.push(page);
+    await page.routeWebSocket(/\/ws$/, (ws) => {
+      const server = ws.connectToServer();
+      server.onMessage((data) => {
+        const { timeRemainingMs, ...old } = JSON.parse(data);
+        ws.send(JSON.stringify(old));
+      });
+    });
+    await page.goto(`${statics.origin}/join.html?room=${roomId}`);
+    await page.fill('#name', 'Alice Adams');
+    await page.click('#join-btn');
+    await page.waitForFunction(() => !document.getElementById('join-form'));
+    presenter.sendJson({ type: 'start_game' });
+    await page.waitForSelector('.submit__time');
+    const seconds = Number((await page.textContent('.submit__time')).match(/\d+/)?.[0]);
+    assert.ok(seconds > 50 && seconds <= 60, `shows ${await page.textContent('.submit__time')}`);
+
+    await endAndGoOn();
+    await page.waitForFunction(() => /IPv6/.test(document.getElementById('content').textContent));
+    assert.strictEqual((await page.textContent('#submit-btn')).trim(), 'Submit', 'no limit, no time left');
+  });
+
   for (const [clock, offset] of [['fast', 3_600_000], ['slow', -3_600_000]]) {
     it(`counts down the time left as the server has it on a phone whose clock is an hour ${clock}`, async () => {
       const quiz = { ...QUIZ, questions: [{ ...QUIZ.questions[0], timeLimit: 60 }, QUIZ.questions[1]] };

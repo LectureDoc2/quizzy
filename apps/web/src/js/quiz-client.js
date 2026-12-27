@@ -1,6 +1,7 @@
 import { PROTOCOL_VERSION, PROTOCOL_MISMATCH } from '@lecturedoc2/quizzy/protocol';
 import { createI18n, detectLocale, escapeHtml, translatePage } from './i18n.js';
 import { send, socketUrl } from './dom.js';
+import { steadyNow } from './steady-clock.js';
 import { checkName } from '@quizzy/core/name-rules.js';
 import { answerFields } from './answer-fields.js';
 import { dismissDialog } from './confirm-dialog.js';
@@ -707,7 +708,7 @@ class QuizClient {
         this.questionIndex = msg.questionIndex;
         // Also for a question that stays on screen: after a reconnect, this is
         // the time left as the server sees it now.
-        this.setQuestionDeadline(msg.timeRemainingMs);
+        this.setQuestionDeadline(msg);
 
         if (msg.alreadyAnswered) {
           // Answered, dropped, came back: the answer arrived, and may still be
@@ -733,6 +734,7 @@ class QuizClient {
         if (onScreen && !this.answerSubmitted) {
           // Not answered yet: keep the question, and whatever the student had
           // already selected.
+          this.questionView.showTime();
           break;
         }
         if (answerWasLost) {
@@ -978,15 +980,22 @@ class QuizClient {
   }
 
   /**
-   * Until when the open question can be answered, by this device's clock.
+   * Until when the open question can be answered, by steadyNow().
    *
-   * The server says how much time is left, never when the question started:
-   * a phone's clock may be minutes off, and the time shown with it.
+   * The server says how much time is left (`timeRemainingMs`, null without a
+   * time limit), because a phone's clock may be minutes off. A server from
+   * before that field only says when the question started, by its own clock:
+   * then the phone's has to do.
    *
-   * @param {number|null} remainingMs null if the question has no time limit
+   * @param {object} msg A `question` message.
    */
-  setQuestionDeadline(remainingMs) {
-    this.questionDeadline = remainingMs === null ? null : Date.now() + remainingMs;
+  setQuestionDeadline({ timeRemainingMs, startTime, question }) {
+    if (timeRemainingMs === undefined) {
+      timeRemainingMs = question.timeLimit > 0
+        ? question.timeLimit * 1000 - (Date.now() - startTime)
+        : null;
+    }
+    this.questionDeadline = timeRemainingMs === null ? null : steadyNow() + timeRemainingMs;
   }
 
   /**
@@ -1032,23 +1041,22 @@ class QuizClient {
     const submitBtn = pageElement('submit-btn');
     const note = pageElement('resubmit-note');
 
+    const time = submitBtn.querySelector('.submit__time'); // null without a limit
+    const showTime = () => {
+      if (!time?.isConnected) return;
+      const remaining = Math.max(0, Math.ceil((this.questionDeadline - steadyNow()) / 1000));
+      time.textContent = t('question.timeLeft', { seconds: remaining });
+      submitBtn.classList.toggle('submit--urgent', remaining <= 5);
+    };
     if (timed) {
-      const time = submitBtn.querySelector('.submit__time');
-      // False once there is nothing more to count: the time is up, the
-      // question has been replaced, or it has been answered -- which takes the
-      // time out of the button (see refresh() below).
-      const tick = () => {
-        if (!time.isConnected) return false;
-        const remaining = Math.max(0, Math.ceil((this.questionDeadline - Date.now()) / 1000));
-        time.textContent = t('question.timeLeft', { seconds: remaining });
-        submitBtn.classList.toggle('submit--urgent', remaining <= 5);
-        return remaining > 0;
-      };
-      if (tick()) {
-        const interval = setInterval(() => {
-          if (!tick()) clearInterval(interval);
-        }, 1000);
-      }
+      showTime();
+      // Until the question has been replaced, or answered -- which takes the
+      // time out of the button (see refresh() below). Not until the time is
+      // up: a reconnect may bring a later deadline.
+      const interval = setInterval(() => {
+        if (time.isConnected) showTime();
+        else clearInterval(interval);
+      }, 1000);
     }
 
     // null until this question is answered; then the last answer sent, and
@@ -1125,7 +1133,8 @@ class QuizClient {
         submitBtn.textContent = t('status.roundClosed');
       },
       refresh,
-      setAnswer
+      setAnswer,
+      showTime
     };
 
     if (submitted !== undefined) {

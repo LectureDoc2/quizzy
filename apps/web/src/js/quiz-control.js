@@ -368,7 +368,11 @@ class QuizControl {
     // Event listeners
     pageElement("btn-start").addEventListener("click", () => send(this.ws, { type: "start_game" }));
     pageElement("btn-end").addEventListener("click", () => send(this.ws, { type: "end_question" }));
-    pageElement("btn-next").addEventListener("click", () => send(this.ws, { type: "next_question" }));
+    // Once per results screen; updateControlUI() makes it available again.
+    const next = pageElement("btn-next");
+    next.addEventListener("click", () => {
+      if (send(this.ws, { type: "next_question" })) next.disabled = true;
+    });
     pageElement("btn-end-game").addEventListener("click", () => this.endGame());
   }
 

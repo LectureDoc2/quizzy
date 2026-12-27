@@ -668,7 +668,8 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
 - `end_game`: End the quiz immediately
 - `start_game`: Begin the quiz
 - `end_question`: Close the current question and show results after the grace period
-- `next_question`: Advance to the next question or end the game
+- `next_question`: From a question's results, advance to the next question or end the game. Ignored
+  at any other time, so that sending it twice cannot skip a question
 - `accept_answer`: While a short-answer question's results are shown, count an answer as correct after
   all. Every answer in the same normalized form is re-scored, and `results` and `question_results` are
   sent again. Ignored, without an error, once the quiz has moved on

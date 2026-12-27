@@ -219,6 +219,25 @@ describe('Control view rendering (browser)', () => {
     await late.page.close();
   });
 
+  it('sends Next Question once per results screen, however often it is clicked', async () => {
+    const { page } = await openControlPage({ totalQuestions: 3 });
+    const sent = () => page.evaluate(() => window.__sent.filter((m) => m.type === 'next_question').length);
+    await page.dblclick('#btn-next');
+    assert.strictEqual(await sent(), 1);
+    assert.strictEqual(await page.$eval('#btn-next', (el) => el.disabled), true);
+
+    await page.evaluate(() => {
+      window.__push({
+        type: 'question_started', questionIndex: 1, question: { type: 'estimation', text: 'Next?', correctAnswer: 1 },
+        timeRemainingMs: null
+      });
+      window.__push({ type: 'question_results', questionIndex: 1, answers: [], leaderboard: [] });
+    });
+    await page.click('#btn-next'); // waits until it is enabled
+    assert.strictEqual(await sent(), 2);
+    await page.close();
+  });
+
   it('keeps working when the question markup uses the ids of the page', async () => {
     // Selectors below name the tag, so that they never pick one of the
     // pictures: those carry the same ids.

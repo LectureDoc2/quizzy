@@ -1069,7 +1069,11 @@ function createQuizServer(options = {}) {
 
         case 'next_question': {
           const room = getRoomForPresenter(ws);
-          if (!room || room.exam || room.answerCutoff !== null) return;
+          // Only from the results, like advancePractice(). The second message
+          // of a double click finds the next question open already; it must
+          // not skip that question, or end the quiz on the last one. The same
+          // goes for a question that is still closing.
+          if (!room || room.state !== 'results') return;
 
           if (room.nextQuestion()) {
             broadcastQuestion(room);

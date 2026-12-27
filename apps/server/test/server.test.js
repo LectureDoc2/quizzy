@@ -163,6 +163,13 @@ describe('Server integration', () => {
     return { ws, reply: await next(ws) };
   }
 
+  /** End the open question and go on from its results, the only place to do so. */
+  async function endAndGoOn(presenter) {
+    send(presenter.ws, { type: 'end_question' });
+    await waitFor(presenter.ws, 'question_results');
+    send(presenter.ws, { type: 'next_question' });
+  }
+
   describe('opening a session', () => {
     it('creates a room and reports it as new', async () => {
       const { created } = await openRoom();
@@ -311,10 +318,10 @@ describe('Server integration', () => {
       const presenter = await openRoom();
       send(presenter.ws, { type: 'start_game' });
       await waitFor(presenter.ws, 'game_started');
-      send(presenter.ws, { type: 'next_question' });
+      await endAndGoOn(presenter);
       await waitFor(presenter.ws, 'question_started');
       const ended = waitFor(presenter.ws, 'game_ended');
-      send(presenter.ws, { type: 'next_question' });
+      await endAndGoOn(presenter);
       await ended;
 
       const ws = await connect();
@@ -327,10 +334,10 @@ describe('Server integration', () => {
       const presenter = await openRoom();
       send(presenter.ws, { type: 'start_game' });
       await waitFor(presenter.ws, 'game_started');
-      send(presenter.ws, { type: 'next_question' });
+      await endAndGoOn(presenter);
       await waitFor(presenter.ws, 'question_started');
       const ended = waitFor(presenter.ws, 'game_ended');
-      send(presenter.ws, { type: 'next_question' });
+      await endAndGoOn(presenter);
       await ended;
 
       const { reply } = await joinRoom(presenter.created.roomId, 'Late Arrival');
@@ -407,11 +414,11 @@ describe('Server integration', () => {
 
     it('refuses markup where a number is expected', async () => {
       const { presenter, player } = await startedGame();
-      send(presenter.ws, { type: 'next_question' }); // on to the estimation question
+      await endAndGoOn(presenter); // on to the estimation question
       await waitFor(player.ws, 'question');
 
       send(player.ws, { type: 'submit_answer', answer: '<img src=x onerror=alert(1)>' });
-      assert.strictEqual((await next(player.ws)).type, 'error');
+      assert.strictEqual((await waitFor(player.ws, 'error')).code, 'invalid_answer');
     });
 
     it('refuses option indices that are strings', async () => {
@@ -531,6 +538,30 @@ describe('Server integration', () => {
       send(alice.ws, { type: 'submit_answer', questionIndex: 1, answer: 128 });
       assert.strictEqual((await waitFor(alice.ws, 'answer_accepted')).replaced, undefined);
       assert.strictEqual(room.currentAnswers.get(alice.reply.participantId).answer, 128);
+    });
+
+    it('goes on only from the results, so that a double click skips nothing', async () => {
+      const { presenter, roomId, alice } = await twoPlayers();
+      const room = quizServer.roomManager.getRoom(roomId);
+      const where = () => [room.currentQuestionIndex, room.state, room.questionStats.length];
+      // Messages of one socket are taken in order: the reply says that those before it are through.
+      const settled = async () => {
+        send(presenter.ws, { type: 'get_participants' });
+        await waitFor(presenter.ws, 'participants_list');
+      };
+
+      send(presenter.ws, { type: 'next_question' });
+      await settled();
+      assert.deepStrictEqual(where(), [0, 'question', 0], 'an open question was skipped');
+
+      send(presenter.ws, { type: 'end_question' });
+      await waitFor(presenter.ws, 'question_results');
+      send(presenter.ws, { type: 'next_question' });
+      send(presenter.ws, { type: 'next_question' });
+      await settled();
+      assert.deepStrictEqual(where(), [1, 'question', 1], 'the second click ended the quiz on its last question');
+      assert.strictEqual((await waitFor(alice.ws, 'question')).questionIndex, 1);
+      assert.ok(!alice.ws.inbox.some((m) => m.type === 'game_ended'));
     });
 
     async function onEstimationQuestion() {
@@ -1303,10 +1334,10 @@ describe('Server integration', () => {
       const { roomId } = presenter.created;
       send(presenter.ws, { type: 'start_game' });
       await waitFor(presenter.ws, 'game_started');
-      send(presenter.ws, { type: 'next_question' });
+      await endAndGoOn(presenter);
       await waitFor(presenter.ws, 'question_started');
       const ended = waitFor(presenter.ws, 'game_ended');
-      send(presenter.ws, { type: 'next_question' }); // ends the quiz
+      await endAndGoOn(presenter); // ends the quiz
       await ended;
 
       const reopened = await connect();

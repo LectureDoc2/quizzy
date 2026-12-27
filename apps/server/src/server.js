@@ -1014,8 +1014,10 @@ function createQuizServer(options = {}) {
             totalQuestions: room.quiz.questions.length,
             currentQuestionIndex: room.currentQuestionIndex,
             question: room.getCurrentQuestion(),
-            // Matters to a control window reopened while a question is open.
+            // Matter to a control window reopened while a question is open, or
+            // in the moment it closes: `question_closing` is not sent again.
             timeRemainingMs: room.timeRemainingMs(),
+            closing: room.answerCutoff !== null,
             answerCount: room.state === 'question' ? room.currentAnswers.size : 0,
             closesInMs: room.closesInMs(),
             participantCount: room.getParticipantCount(),

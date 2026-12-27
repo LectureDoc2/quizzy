@@ -1493,14 +1493,15 @@ class Room {
   /**
    * How long the open question can still take, in milliseconds: until its
    * time limit closes it. It may close sooner, when everybody has answered or
-   * the presenter ends it. Null when no question is open or it has no limit.
+   * the presenter ends it. Null when no question is open, when it is already
+   * closing (see closeQuestion()) or when it has no limit.
    *
    * A duration rather than the start time, so that the control window, which
    * counts it down, does not depend on its clock agreeing with the server's.
    */
   timeRemainingMs() {
     const question = this.getCurrentQuestion();
-    if (this.state !== 'question' || !(question?.timeLimit > 0)) return null;
+    if (this.state !== 'question' || this.answerCutoff !== null || !(question?.timeLimit > 0)) return null;
     const elapsed = Date.now() - this.currentQuestionStartTime;
     return Math.max(0, question.timeLimit * 1000 - elapsed);
   }
@@ -1549,6 +1550,9 @@ class Room {
     this.answerCutoff = Date.now() + this.answerGracePeriodMs;
     this.scheduleQuestionTimer(this.answerGracePeriodMs, finish);
     this.broadcastToParticipants(this.closingMessage());
+    // The control window too: until the results come, nothing else would tell
+    // the lecturer that End Question has worked.
+    this.sendToPresenter(this.closingMessage());
   }
 
   closingMessage() {

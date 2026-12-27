@@ -459,8 +459,9 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
 - `timeLimit`: 0–3,600 seconds. Omit it or use 0 for no timer. A question
   also closes once everyone connected has answered, or when the presenter ends it.
   Leave it out in a student-driven exam, where a value above 0 is an error.
-  When a live question closes, phones disable Submit and Resubmit. Before
-  scoring, the server allows 750 ms by default for answers still on the way.
+  When a live question closes, phones disable Submit and Resubmit, and the control
+  window disables End Question. Before scoring, the server allows 750 ms by
+  default for answers still on the way.
   The last valid answer received before the cutoff counts. The server setting
   `ANSWER_GRACE_PERIOD_MS` controls this delay for all live quizzes, including
   lecturer-driven exams. Practice and student-driven exams are unchanged.
@@ -710,9 +711,11 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
   and who may still come back. `participant_left` carries `detached: true` for a dropped
   connection, `participant_joined` carries `rejoined: true` for a return.
 
-- `control_connected`: Initial state after connecting; includes `roomId`, `state`, `quizTitle`, `totalQuestions`, `currentQuestionIndex`, `question`, `participantCount`, `reconnectingCount`, `leaderboard`, and `options` — the quiz's `recordResults`, `leaderboard` and `showCorrectAnswers` as the room applies them
+- `control_connected`: Initial state after connecting; includes `roomId`, `state`, `quizTitle`, `totalQuestions`, `currentQuestionIndex`, `question`, `closing` (whether the question is in its grace period), `participantCount`, `reconnectingCount`, `leaderboard`, and `options` — the quiz's `recordResults`, `leaderboard` and `showCorrectAnswers` as the room applies them
 - `game_started`: Quiz started; includes `questionIndex` and `question`
 - `question_started`: Next question is active; includes `questionIndex` and `question`
+- `question_closing`: The question `questionIndex` takes no more submissions; `question_results`
+  follows after the grace period. Omitted when the delay is zero
 - `question_results`: Question ended; includes `questionIndex`, `answers`, and `leaderboard`. Sent
   again after `accept_answer`; an answer the presenter accepted carries `acceptedByPresenter: true`
 - `answer_count`: Live count of submitted answers during a question. A changed answer does not

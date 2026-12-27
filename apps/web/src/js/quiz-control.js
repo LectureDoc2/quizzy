@@ -163,6 +163,7 @@ class QuizControl {
       case "game_started":
       case "question_started":
         this.roomState.state = "question";
+        this.roomState.closing = false;
         this.roomState.currentQuestionIndex = msg.questionIndex;
         this.currentQuestion = msg.question;
         this.setDeadline(msg.timeRemainingMs);
@@ -171,6 +172,14 @@ class QuizControl {
         this.updateAnswerCount(0, this.roomState.participantCount);
         this.updateControlUI();
         this.renderCurrentQuestion();
+        break;
+
+      // The question takes no more submissions, but the server still waits for
+      // answers on their way; `question_results` follows.
+      case "question_closing":
+        this.roomState.closing = true;
+        this.setDeadline(null);
+        this.updateControlUI();
         break;
 
       case "question_results":
@@ -489,6 +498,9 @@ class QuizControl {
 
   updateControlUI() {
     const state = this.roomState.state;
+    // Between End Question (or the time limit, or the last answer) and the
+    // results; only a question can be closing.
+    const closing = state === "question" && this.roomState.closing;
 
     // Whatever went wrong before, the quiz has moved on.
     pageElement("control-error").hidden = true;
@@ -497,8 +509,11 @@ class QuizControl {
     pageElement("leaderboard-panel").hidden = this.isExam && state !== "ended";
     pageElement("lobby-actions").hidden = state !== "lobby";
     pageElement("question-actions").hidden = state !== "question";
+    // Says that the click has worked. Without it a lecturer clicks again -- and
+    // by then End Game may be in this place.
+    pageElement("btn-end").disabled = closing;
     pageElement("results-actions").hidden = state !== "results";
-    pageElement("state").textContent = state;
+    pageElement("state").textContent = closing ? "closing" : state;
     pageElement("question").textContent =
       `${this.roomState.currentQuestionIndex + 1} / ${this.roomState.totalQuestions}`;
     pageElement("answer-count-panel").hidden = state !== "question";

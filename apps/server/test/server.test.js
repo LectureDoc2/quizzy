@@ -511,6 +511,7 @@ describe('Server integration', () => {
       send(presenter.ws, { type: 'end_question' });
       const closing = await waitFor(alice.ws, 'question_closing');
       assert.strictEqual(closing.questionIndex, 0);
+      assert.deepStrictEqual(await waitFor(presenter.ws, 'question_closing'), closing);
       send(presenter.ws, { type: 'end_question' });
       send(presenter.ws, { type: 'next_question' });
       send(presenter.ws, { type: 'start_game' });
@@ -1192,9 +1193,21 @@ describe('Server integration', () => {
       assert.strictEqual(midQuestion.answerCount, 1, 'the count is not lost with the old window');
       assert.ok(midQuestion.closesInMs <= inLobby.closesInMs);
 
+      assert.strictEqual(midQuestion.closing, false);
+
+      // Everybody has answered. Long enough to open a window before the results.
+      const room = quizServer.roomManager.getRoom(roomId);
+      room.answerGracePeriodMs = 1000;
       send(bob.ws, { type: 'submit_answer', answer: [1] });
-      await waitFor(presenter.ws, 'question_results'); // everybody has answered
-      assert.strictEqual((await reopen()).answerCount, 0, 'no question open, nothing to count');
+      await waitFor(presenter.ws, 'question_closing');
+      const whileClosing = await reopen();
+      assert.strictEqual(whileClosing.closing, true, 'a new window is not sent question_closing');
+      assert.strictEqual(whileClosing.timeRemainingMs, null);
+      assert.strictEqual(whileClosing.answerCount, 2);
+      await waitFor(presenter.ws, 'question_results');
+      const onResults = await reopen();
+      assert.strictEqual(onResults.answerCount, 0, 'no question open, nothing to count');
+      assert.strictEqual(onResults.closing, false);
 
       send(presenter.ws, { type: 'next_question' });
       const second = await waitFor(presenter.ws, 'question_started');

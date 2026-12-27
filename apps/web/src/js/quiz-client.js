@@ -642,7 +642,10 @@ class QuizClient {
         this.setHeading(this.quizTitle || t('quiz.fallbackTitle'));
         this.rejoinContext = {
           previousIndex: this.questionIndex,
-          previousOpen: this.state === 'question',
+          // Also while it was closing with the question still on screen: the
+          // student has not seen yet whether an answer of theirs counted.
+          previousOpen: this.state === 'question' ||
+            (this.state === 'closing' && this.questionView?.isOnScreen() === true),
           answered: new Set(msg.answeredQuestions)
         };
         this.enterExam(msg);
@@ -748,6 +751,10 @@ class QuizClient {
         if (this.rejoinContext) {
           this.showNotice(null);
           this.noteMissedQuestions(msg.questionIndex, true);
+        } else {
+          // Somebody who joins only now has not missed the questions so far by
+          // a connection that drops later; `joined` left the index at -1.
+          this.questionIndex = msg.questionIndex;
         }
         this.state = 'closing';
         if (this.questionIndex === msg.questionIndex && this.questionView?.isOnScreen()) {

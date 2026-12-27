@@ -127,6 +127,18 @@ describe('Room', () => {
       assert.strictEqual(alice.score, 100);
     });
 
+    it('tells the control window once, and leaves it nothing to count down', t => {
+      const { room } = start(t);
+      const messages = [];
+      room.addPresenter({ readyState: 1, send: m => messages.push(JSON.parse(m)) });
+      t.mock.timers.tick(2000);
+      assert.strictEqual(room.timeRemainingMs(), 3000);
+      room.closeQuestion();
+      room.closeQuestion();
+      assert.deepStrictEqual(messages, [{ type: 'question_closing', questionIndex: 0 }]);
+      assert.strictEqual(room.timeRemainingMs(), null);
+    });
+
     it('refuses arrivals at or beyond the cutoff even before the callback runs', t => {
       const { room, alice, ended } = start(t, 125);
       room.closeQuestion();

@@ -215,6 +215,61 @@ describe('Participant reattach (browser, full stack)', () => {
     assert.match(await text(page, '#question-progress'), /Question 2 of 3/);
   });
 
+  /** Close the question and keep it closing until scoreNow(), so that no test races the grace period. */
+  function closeQuestion() {
+    room().answerGracePeriodMs = 60_000;
+    presenter.sendJson({ type: 'end_question' });
+  }
+
+  async function scoreNow() {
+    const closing = room();
+    closing.clearQuestionTimer();
+    closing.answerGracePeriodMs = 0;
+    closing.closeQuestion();
+    await presenter.take('question_results');
+  }
+
+  it('says so too if the connection dropped while the question was closing', async () => {
+    await joinBob();
+    const page = await joinInPage();
+    await startGame();
+    await page.waitForSelector('.option');
+    closeQuestion();
+    await page.waitForSelector('#submit-btn.submit--closed');
+
+    // As above, all before the page's first attempt to come back.
+    dropConnection();
+    await scoreNow();
+    presenter.sendJson({ type: 'next_question' });
+    await presenter.take('question_started');
+
+    await reconnected(page);
+    await page.waitForFunction(() => /Pick UDP/.test(document.getElementById('content').textContent));
+    assert.match(await text(page, '#notice'), /Question 1 closed while you were reconnecting/);
+  });
+
+  it('does not count questions from before a latecomer joined as missed', async () => {
+    await joinBob();
+    await startGame();
+    room().answerGracePeriodMs = 0;
+    for (let i = 0; i < 2; i++) {
+      presenter.sendJson({ type: 'end_question' });
+      await presenter.take('question_results');
+      presenter.sendJson({ type: 'next_question' });
+      await presenter.take('question_started');
+    }
+    closeQuestion();
+    await presenter.take('question_closing');
+    const page = await joinInPage();
+    await page.waitForFunction(() => /Round closed/.test(document.getElementById('content').textContent));
+
+    dropConnection();
+    await scoreNow();
+    await reconnected(page);
+    await page.waitForSelector('.results');
+    assert.strictEqual(await text(page, '#notice'), '', 'nothing closed that this student could have answered');
+  });
+
   it('survives the reload button with name and score intact', async () => {
     const bob = await joinBob();
     const page = await joinInPage();

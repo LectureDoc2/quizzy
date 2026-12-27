@@ -172,6 +172,31 @@ describe('Participant reattach (browser, full stack)', () => {
     assert.match(await text(page, '.my-stats'), /Score: 100/);
   });
 
+  it('takes the time left from the server again, for a question that stayed on screen', async () => {
+    const quiz = { ...QUIZ, questions: [{ ...QUIZ.questions[0], timeLimit: 60 }, ...QUIZ.questions.slice(1)] };
+    presenter = await socket();
+    presenter.sendJson({ type: 'create_room', presenterToken: tokenFor(`reconnect-${roomCounter++}`, quiz), quiz });
+    roomId = (await presenter.take('room_created')).roomId;
+
+    const page = await joinInPage();
+    await startGame();
+    const secondsLeft = async () => Number((await text(page, '.submit__time')).match(/\d+/)[0]);
+    await page.waitForSelector('.submit__time');
+    assert.ok(await secondsLeft() > 50);
+    await page.click('.option[data-index="0"]');
+
+    // The server has less time left than the phone has counted down.
+    room().currentQuestionStartTime -= 30_000;
+    dropConnection();
+    await bannerShown(page);
+    await reconnected(page);
+    await page.waitForFunction(
+      () => Number(document.querySelector('.submit__time').textContent.match(/\d+/)[0]) <= 30, null, { timeout: 3000 }
+    );
+    assert.ok(await secondsLeft() > 10);
+    assert.strictEqual(await page.$$eval('.option--selected', (all) => all.length), 1, 'the question was drawn anew');
+  });
+
   it('keeps an answered-then-dropped student on the question, answered and still changeable', async () => {
     await joinBob();
     const page = await joinInPage();

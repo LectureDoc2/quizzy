@@ -201,6 +201,53 @@ describe('Join page (browser, full stack)', () => {
     assert.deepStrictEqual(question.options, ['TCP', 'UDP']);
   });
 
+  for (const [clock, offset] of [['fast', 3_600_000], ['slow', -3_600_000]]) {
+    it(`counts down the time left as the server has it on a phone whose clock is an hour ${clock}`, async () => {
+      const quiz = { ...QUIZ, questions: [{ ...QUIZ.questions[0], timeLimit: 60 }, QUIZ.questions[1]] };
+      presenter = connectSocket(`${originFor('ws', loopbackHost(), backendPort)}/ws`);
+      sockets.push(presenter);
+      await presenter.opened;
+      presenter.sendJson({ type: 'create_room', presenterToken: tokenFor(`clock-${sockets.length}`, quiz), quiz });
+      roomId = (await presenter.take('room_created')).roomId;
+
+      const joinWithWrongClock = async (name) => {
+        const page = await openPage(browser);
+        pages.push(page);
+        await page.addInitScript((ms) => {
+          const now = Date.now;
+          Date.now = () => now() + ms;
+        }, offset);
+        await page.goto(`${statics.origin}/join.html?room=${roomId}`);
+        await page.fill('#name', name);
+        await page.click('#join-btn');
+        await page.waitForFunction(() => !document.getElementById('join-form'));
+        return page;
+      };
+      const timeLeft = async (page) => {
+        await page.waitForSelector('.submit__time');
+        return page.$eval('#submit-btn', (el) => ({
+          seconds: Number(el.querySelector('.submit__time').textContent.match(/\d+/)[0]),
+          urgent: el.classList.contains('submit--urgent')
+        }));
+      };
+
+      const page = await joinWithWrongClock('Alice Adams');
+      presenter.sendJson({ type: 'start_game' });
+      const { seconds, urgent } = await timeLeft(page);
+      assert.ok(seconds > 50 && seconds <= 60, `shows ${seconds} s of 60`);
+      assert.strictEqual(urgent, false);
+      await page.waitForFunction(
+        (before) => Number(document.querySelector('.submit__time').textContent.match(/\d+/)[0]) < before,
+        seconds, { timeout: 5000 }
+      );
+
+      // Whoever joins later sees only what is left.
+      quizServer.roomManager.getRoom(roomId).currentQuestionStartTime -= 30_000;
+      const late = await timeLeft(await joinWithWrongClock('Bob Brown'));
+      assert.ok(late.seconds > 10 && late.seconds <= 30, `shows ${late.seconds} s of at most 30`);
+    });
+  }
+
   it('stops saying "Join Quiz" once the student is actually in the quiz', async () => {
     // The heading lives outside #content, so no render* method touches it; it
     // stayed on "Join Quiz" above the question the student was answering.

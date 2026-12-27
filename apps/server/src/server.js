@@ -1760,7 +1760,7 @@ function createQuizServer(options = {}) {
         questionIndex: room.currentQuestionIndex,
         totalQuestions: room.quiz.questions.length,
         question: room.getPublicQuestion(participant.id),
-        startTime: room.currentQuestionStartTime
+        timeRemainingMs: room.timeRemainingMs()
       });
     }
   }
@@ -1841,7 +1841,7 @@ function createQuizServer(options = {}) {
         questionIndex: room.currentQuestionIndex,
         totalQuestions: room.quiz.questions.length,
         question: room.getPublicQuestion(participantId),
-        startTime: room.currentQuestionStartTime,
+        timeRemainingMs: room.timeRemainingMs(),
         alreadyAnswered,
         ...(alreadyAnswered ? { yourAnswer: room.getShownAnswer(participantId) } : {})
       });

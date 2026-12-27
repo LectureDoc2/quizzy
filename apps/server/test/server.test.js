@@ -1217,11 +1217,23 @@ describe('Server integration', () => {
       const started = await waitFor(presenter.ws, 'game_started');
       assert.ok(started.timeRemainingMs > 59_000 && started.timeRemainingMs <= 60_000, started.timeRemainingMs);
 
+      // The students' phones get the time left as well, and never the server's
+      // clock time: theirs may be minutes off.
+      const asked = await waitFor(alice.ws, 'question');
+      assert.ok(asked.timeRemainingMs > 59_000 && asked.timeRemainingMs <= 60_000, asked.timeRemainingMs);
+      assert.ok(!('startTime' in asked));
+      quizServer.roomManager.getRoom(roomId).currentQuestionStartTime -= 20_000;
+      const late = await joinRoom(roomId, 'Carol Clark');
+      const askedLate = await waitFor(late.ws, 'question');
+      assert.ok(askedLate.timeRemainingMs > 30_000 && askedLate.timeRemainingMs <= 40_000, askedLate.timeRemainingMs);
+      send(late.ws, { type: 'submit_answer', answer: [0] });
+      await waitFor(presenter.ws, 'answer_count');
+
       send(alice.ws, { type: 'submit_answer', answer: [0] });
       await waitFor(presenter.ws, 'answer_count');
       const midQuestion = await reopen();
       assert.ok(midQuestion.timeRemainingMs > 0 && midQuestion.timeRemainingMs <= started.timeRemainingMs);
-      assert.strictEqual(midQuestion.answerCount, 1, 'the count is not lost with the old window');
+      assert.strictEqual(midQuestion.answerCount, 2, 'the count is not lost with the old window');
       assert.ok(midQuestion.closesInMs <= inLobby.closesInMs);
 
       assert.strictEqual(midQuestion.closing, false);
@@ -1234,7 +1246,7 @@ describe('Server integration', () => {
       const whileClosing = await reopen();
       assert.strictEqual(whileClosing.closing, true, 'a new window is not sent question_closing');
       assert.strictEqual(whileClosing.timeRemainingMs, null);
-      assert.strictEqual(whileClosing.answerCount, 2);
+      assert.strictEqual(whileClosing.answerCount, 3);
       await waitFor(presenter.ws, 'question_results');
       const onResults = await reopen();
       assert.strictEqual(onResults.answerCount, 0, 'no question open, nothing to count');
@@ -1243,6 +1255,7 @@ describe('Server integration', () => {
       send(presenter.ws, { type: 'next_question' });
       const second = await waitFor(presenter.ws, 'question_started');
       assert.strictEqual(second.timeRemainingMs, null, 'the second question has no limit');
+      assert.strictEqual((await waitFor(alice.ws, 'question')).timeRemainingMs, null);
       assert.strictEqual((await reopen()).answerCount, 0);
     });
   });

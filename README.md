@@ -748,8 +748,9 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
   `question_closing` during its grace period, `results` or `game_ended`
 - `consent_updated`: Reply to an accepted `set_consent`; includes `consent`
 - `rejoin_failed`: The token is unknown or expired, or the room is gone. Join again as a new participant
-- `question`: New question available; includes `questionIndex`, `totalQuestions`, `question`, `startTime`,
-  and `alreadyAnswered` when it is replayed to somebody who has already answered, with `yourAnswer`,
+- `question`: New question available; includes `questionIndex`, `totalQuestions`, `question`,
+  `timeRemainingMs` (time left as the server sees it, `null` without a time limit; never a clock time,
+  since phones' clocks are wrong), and `alreadyAnswered` when it is replayed to somebody who has already answered, with `yourAnswer`,
   their answer as they gave it (for ordering, in the shown order), so the page can show it again and
   offer to change it. `question` carries
   `type`, `text`, `options` and `timeLimit`, and for a short-answer question `answerLength: { min, max }`

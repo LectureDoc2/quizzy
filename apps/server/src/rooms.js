@@ -1496,8 +1496,9 @@ class Room {
    * the presenter ends it. Null when no question is open, when it is already
    * closing (see closeQuestion()) or when it has no limit.
    *
-   * A duration rather than the start time, so that the control window, which
-   * counts it down, does not depend on its clock agreeing with the server's.
+   * A duration rather than the start time, so that the pages counting it down,
+   * the control window and the students' phones, do not depend on their clocks
+   * agreeing with the server's.
    */
   timeRemainingMs() {
     const question = this.getCurrentQuestion();

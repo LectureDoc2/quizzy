@@ -1058,6 +1058,7 @@ shows how to change them on a running server.
 | `PRACTICE_STATS_DIR` | *(unset: off)* | Directory for the anonymous practice usage statistics; see [usage statistics](../../README.md#usage-statistics) and §13a. The unit in §11a sets `/var/lib/quizzy` |
 | `ENDED_ROOM_RETENTION_MINUTES` | 15 | Retention after the last disconnect. Finished student-driven exams get at least 90 minutes, subject to the 12-hour room limit (§13a) |
 | `DETACHED_RETENTION_MINUTES` | 15 | Reconnect window after a disconnect. Students in a running exam can reconnect throughout the exam (§13a) |
+| `ANSWER_GRACE_PERIOD_MS` | 750 | How long a live quiz waits for answers still on the way once a question has closed; 0 turns the wait off. See 13d |
 | `TRUST_PROXY` | *(unset)* | Whether to believe `X-Forwarded-For`; see 13c |
 | `MAX_…`, `…_WINDOW_MS`, `IPV6_PREFIX_BITS` | see 13b | The abuse limits |
 | `RENDER_SOCKET` | *(unset)* | Socket of the render worker service (§11c). Unset: the backend spawns sandboxed workers itself |
@@ -1205,11 +1206,17 @@ The backend waits **750 ms** after each live question closes before scoring
 and showing results. Phones stop taking submissions when they receive the
 closing message. The server accepts answers and revisions that arrive before
 the cutoff. It uses arrival time because it cannot verify when a student tapped
-Submit. Practice and student-driven exams keep their own timing.
+Submit. Practice and student-driven exams have no such wait.
 
 To change the delay, add `Environment=ANSWER_GRACE_PERIOD_MS=500` (for example)
-to the backend service in §11a. Use whole milliseconds from 0 to 2147483647.
-Zero disables the delay. An invalid value logs a warning and keeps the default.
+to the backend service in §11a. Use whole milliseconds; zero disables the delay.
+An empty or invalid value logs a warning and keeps the default.
+
+**Stay between 500 and 2000**, unless you turn the delay off. If it is shorter, more
+answers sent over a slow connection arrive too late. If it is longer, everybody waits for the
+results of every question, and the lecturer can neither shorten the wait nor go on
+to the next question. The backend accepts any value up to 2147483647 without a
+warning: a slip such as `750000` holds up every question for 12.5 minutes.
 
 ---
 

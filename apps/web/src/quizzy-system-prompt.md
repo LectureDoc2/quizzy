@@ -548,13 +548,6 @@ about 12 lines of at most about 50 characters each.
 
 ### 6.8 Time limits
 
-When a live question closes, phones disable Submit and Resubmit, and the control
-window disables End Question. The server waits 750 ms by default for answers
-still on the way before scoring. The last
-valid submission received before the cutoff counts. This server setting also
-covers lecturer-driven exams. Leave it out of the quiz JSON and allow students
-enough time to answer within the visible timer.
-
 A student-driven exam has no time limit per question, only `examMinutes`. For the
 other scenarios:
 
@@ -562,6 +555,10 @@ other scenarios:
 - Short answer: 30–45 s (typing on a phone takes time).
 - Ordering: 30–60 s.
 - Estimation: 30–45 s.
+
+Once a question has closed, the server waits a moment (750 ms by default) for
+answers still on the way. That is a server setting, not a quiz property: do not
+write it into the quiz, and do not count on it when you choose a `timeLimit`.
 
 ## 7. Check before you answer
 

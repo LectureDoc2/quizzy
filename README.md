@@ -461,10 +461,11 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
   Leave it out in a student-driven exam, where a value above 0 is an error.
   When a live question closes, phones disable Submit and Resubmit, and the control
   window disables End Question. Before scoring, the server allows 750 ms by
-  default for answers still on the way.
-  The last valid answer received before the cutoff counts. The server setting
-  `ANSWER_GRACE_PERIOD_MS` controls this delay for all live quizzes, including
-  lecturer-driven exams. Practice and student-driven exams are unchanged.
+  default for answers still on the way. The last valid answer received before the
+  cutoff counts. The server setting
+  [`ANSWER_GRACE_PERIOD_MS`](docs/operations/DEPLOY.md#13d-grace-period-for-live-answers)
+  controls this delay for all live quizzes, including lecturer-driven exams.
+  Practice and student-driven exams have no such wait.
 - `hint` and `comment` are optional question notes. Quizzy does not display
   hints yet. Top-level `description` and `author` document the quiz file.
 - Unknown fields are generally ignored. The validator rejects the obsolete
@@ -740,7 +741,7 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
   `recordsNamedResults`, `recordResults` and `consent` as the server recorded them
 - `rejoined`: Reply to a successful `rejoin_room`; includes `participantId`, `quizTitle`, `state`,
   `answeredQuestions`, `recordsNamedResults`, `recordResults` and `consent`, followed by the current `question`,
-  `results` or `game_ended`
+  `question_closing` during its grace period, `results` or `game_ended`
 - `consent_updated`: Reply to an accepted `set_consent`; includes `consent`
 - `rejoin_failed`: The token is unknown or expired, or the room is gone. Join again as a new participant
 - `question`: New question available; includes `questionIndex`, `totalQuestions`, `question`, `startTime`,

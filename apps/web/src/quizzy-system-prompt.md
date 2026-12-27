@@ -107,7 +107,7 @@ repository rejects unknown properties and duplicate keys.
 |---|---|---|
 | `type` | yes | `"multiple-choice"`, `"short-answer"`, `"estimation"` or `"ordering"`. |
 | `text` | yes | The question, as HTML (section 4). At most 20,000 characters. |
-| `timeLimit` | recommended; not allowed in a student-driven exam | Seconds until the question closes by itself, 0 to 3600 (section 6.8). Omitting it or setting it to 0 disables the timer. With a timer, students and the lecturer see the time left. |
+| `timeLimit` | recommended; leave it out in a student-driven exam, where a value above 0 is an error | Seconds until the question closes by itself, 0 to 3600 (section 6.8). Omitting it or setting it to 0 disables the timer. With a timer, students and the lecturer see the time left. |
 | `hint` | yes (for you) | One short sentence for students; see section 5. |
 | `number`, `after` | student-driven exam only | Which questions come after which others; see section 3.7. |
 | `comment` | only where useful | A note for the lecturer, never shown to students; see section 5. |

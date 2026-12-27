@@ -457,7 +457,8 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
   letters, digits or spaces. Participants are never sent the list. For code and
   formulas; `[ ]` suits one or two places and compound words.
 - `timeLimit`: 0–3,600 seconds. Omit it or use 0 for no timer. A question
-  also closes once everyone connected has answered. Not in an exam.
+  also closes once everyone connected has answered, or when the presenter ends it.
+  Leave it out in an exam, where a value above 0 is an error.
 - `hint` and `comment` are optional question notes. Quizzy does not display
   hints yet. Top-level `description` and `author` document the quiz file.
 - Unknown fields are generally ignored. The validator rejects the obsolete

@@ -1199,6 +1199,18 @@ a warning once: in that situation every client counts as the same client, so the
 per-address limits from 13b — `MAX_ROOMS_PER_IP` in particular — apply to the whole
 deployment.
 
+### 13d. Grace period for live answers
+
+The backend waits **750 ms** after each live question closes before scoring
+and showing results. Phones stop taking submissions when they receive the
+closing message. The server accepts answers and revisions that arrive before
+the cutoff. It uses arrival time because it cannot verify when a student tapped
+Submit. Practice and student-driven exams keep their own timing.
+
+To change the delay, add `Environment=ANSWER_GRACE_PERIOD_MS=500` (for example)
+to the backend service in §11a. Use whole milliseconds from 0 to 2147483647.
+Zero disables the delay. An invalid value logs a warning and keeps the default.
+
 ---
 
 ## 14. Troubleshooting quick reference

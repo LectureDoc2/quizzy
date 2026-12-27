@@ -10,6 +10,7 @@
   "status.startingPractice": "Starting the practice quiz...",
   "status.starting": "Starting...",
   "status.waitingForStart": "Waiting for the quiz to start...",
+  "status.roundClosed": "Round closed",
   "status.answerSubmitted": "Answer submitted!",
   "status.answerSubmittedWaiting": "Answer submitted! Waiting for results...",
 

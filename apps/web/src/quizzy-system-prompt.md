@@ -548,6 +548,12 @@ about 12 lines of at most about 50 characters each.
 
 ### 6.8 Time limits
 
+When a live question closes, phones disable Submit and Resubmit. The server
+waits 750 ms by default for answers still on the way before scoring. The last
+valid submission received before the cutoff counts. This server setting also
+covers lecturer-driven exams. Leave it out of the quiz JSON and allow students
+enough time to answer within the visible timer.
+
 A student-driven exam has no time limit per question, only `examMinutes`. For the
 other scenarios:
 

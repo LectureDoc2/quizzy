@@ -87,7 +87,7 @@ describe('Resubmitting a changed answer (browser, full stack)', () => {
 
     const room = quizServer.roomManager.getRoom(roomId);
     const alice = [...room.participants.values()].find((p) => p.name === 'Alice Adams');
-    return { page, bob, room, aliceId: alice.id };
+    return { page, presenter, bob, room, aliceId: alice.id };
   }
 
   const button = (page) => page.$eval('#submit-btn', (el) => ({
@@ -186,6 +186,37 @@ describe('Resubmitting a changed answer (browser, full stack)', () => {
       [1],
       'the results show the answer that counted'
     );
+  });
+
+  it('locks Submit, including Enter, while an answer can still arrive', async () => {
+    const { page, presenter, room, aliceId } = await onQuestion(QUESTIONS.estimation);
+    await page.fill('#answer', '30');
+    presenter.sendJson({ type: 'end_question' });
+    await labelled(page, 'Round closed');
+    assert.ok((await button(page)).disabled);
+    await page.fill('#answer', '32');
+    await page.press('#answer', 'Enter');
+    await page.evaluate(() => document.getElementById('answer-form').requestSubmit());
+    assert.ok((await button(page)).disabled);
+    await page.waitForSelector('.results');
+    assert.ok(!room.currentAnswers.has(aliceId));
+  });
+
+  it('locks Resubmit and ignores a late acknowledgement while waiting for results', async () => {
+    const { page, bob, room, aliceId } = await onQuestion(QUESTIONS.estimation);
+    await page.fill('#answer', '30');
+    await page.click('#submit-btn');
+    await labelled(page, 'Submitted ✓');
+    await page.fill('#answer', '32');
+    await labelled(page, 'Resubmit');
+    bob.sendJson({ type: 'submit_answer', answer: 31 });
+    await labelled(page, 'Round closed');
+    assert.ok((await button(page)).disabled);
+    assert.ok(await page.isHidden('#resubmit-note'));
+    room.broadcastToParticipants({ type: 'answer_accepted', replaced: true });
+    await page.press('#answer', 'Enter');
+    await page.waitForSelector('.results');
+    assert.strictEqual(room.getShownAnswer(aliceId), 30);
   });
 
   it('takes a changed estimate, by Enter as well', async () => {

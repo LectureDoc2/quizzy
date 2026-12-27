@@ -458,7 +458,12 @@ branding in the [site theme](docs/operations/THEMING.md) or slide deck, outside 
   formulas; `[ ]` suits one or two places and compound words.
 - `timeLimit`: 0–3,600 seconds. Omit it or use 0 for no timer. A question
   also closes once everyone connected has answered, or when the presenter ends it.
-  Leave it out in an exam, where a value above 0 is an error.
+  Leave it out in a student-driven exam, where a value above 0 is an error.
+  When a live question closes, phones disable Submit and Resubmit. Before
+  scoring, the server allows 750 ms by default for answers still on the way.
+  The last valid answer received before the cutoff counts. The server setting
+  `ANSWER_GRACE_PERIOD_MS` controls this delay for all live quizzes, including
+  lecturer-driven exams. Practice and student-driven exams are unchanged.
 - `hint` and `comment` are optional question notes. Quizzy does not display
   hints yet. Top-level `description` and `author` document the quiz file.
 - Unknown fields are generally ignored. The validator rejects the obsolete
@@ -660,7 +665,7 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
 - `export_results`: Request the current statistics
 - `end_game`: End the quiz immediately
 - `start_game`: Begin the quiz
-- `end_question`: End the current question and show results
+- `end_question`: Close the current question and show results after the grace period
 - `next_question`: Advance to the next question or end the game
 - `accept_answer`: While a short-answer question's results are shown, count an answer as correct after
   all. Every answer in the same normalized form is re-scored, and `results` and `question_results` are
@@ -684,9 +689,10 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
 - `rejoin_room`: Come back as an existing participant after a dropped connection or a reload
   - `roomId`: Room to rejoin
   - `resumeToken`: The token received in `joined`
-- `submit_answer`: Submit an answer, or a changed one: while the question is open, a second
-  answer replaces the first. The question closes once every connected participant has answered,
-  so a change made before that counts; one that arrives later is refused with `no_open_question`
+- `submit_answer`: Submit an answer or replace it. The server accepts valid submissions
+  until the grace period expires. Later submissions for that round get `no_open_question`.
+  - `questionIndex`: The index from `question`. The server ignores a mismatched index so a delayed
+    answer cannot carry over to another question. Older clients may omit it.
   - `answer`: Array of indices into the options as received (multiple-choice), a number (estimation), a string
     (short-answer; no longer than the question's `maxLength`, spacing collapsed and umlauts written out),
     or for ordering every index of the question's `options` as received, once each, in the
@@ -744,8 +750,10 @@ Messages that open a conversation (`create_room`, `join_room`, `rejoin_room`,
   this participant's own, the same again for a rejoin. An ordering
   question's `options` are shuffled, the same for everybody in the room and never in the correct
   order
-- `answer_accepted`: The answer arrived while the question was open; `replaced: true` if it replaced
-  an earlier one. Not sent for the answer that closes the question: `results` follows instead
+- `question_closing`: Stop submitting for this `questionIndex`. Sent when the grace period
+  starts and to anyone joining or reconnecting during it. Omitted when the delay is zero.
+- `answer_accepted`: The server accepted the answer. A revision carries `replaced: true`.
+  If an answer triggers immediate scoring, `results` follows instead.
 - `results`: Round results with `leaderboard`, `questionIndex`, and `waiting`. In a practice game
   also `practice: true`, `totalQuestions` and `advanceInMs` (time left on the countdown). An estimate
   scored in bands (a question with `bands`, or any in a practice game) has `feedback` with `band` (the

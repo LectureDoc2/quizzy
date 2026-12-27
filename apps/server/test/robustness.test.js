@@ -317,7 +317,7 @@ describe('The server survives hostile input', () => {
     await waitForMessage(ws, 'room_created', 'setup: the room should exist');
 
     ws.send(JSON.stringify({ type: 'start_game' }));
-    await settle(1400); // let the timer fire
+    await waitForMessage(ws, 'question_results', 'the timer should close and score the question');
 
     await assertServerStillWorks('an auto-ended question');
   });
@@ -366,7 +366,7 @@ describe('The server survives hostile input', () => {
       }
       await settle(200);
       presenter.send(JSON.stringify({ type: 'end_question' }));
-      await settle(50);
+      await waitForMessage(students[3], 'results', `question ${q + 1} should close`);
       presenter.send(JSON.stringify({ type: 'next_question' }));
     }
     await settle(200);

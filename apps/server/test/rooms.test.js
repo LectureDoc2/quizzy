@@ -88,6 +88,87 @@ describe('Room', () => {
     assert.strictEqual(room.submitAnswer(p.id, [0]), false);
   });
 
+  describe('live answer grace period', () => {
+    function start(t, grace = 750) {
+      t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10000 });
+      const room = new Room('ABC123', 'token', { title: 'Test', questions: [
+        { type: 'multiple-choice', text: 'Q', options: ['A', 'B'], correctIndices: [0], timeLimit: 5 }
+      ] });
+      const messages = [];
+      const alice = room.addParticipant({ readyState: 1, send: m => messages.push(JSON.parse(m)) }, 'Alice');
+      const ended = [];
+      room.onAutoEnd = results => ended.push(results);
+      room.answerGracePeriodMs = grace;
+      room.startGame();
+      return { room, alice, messages, ended };
+    }
+
+    it('takes a first answer and a revision after timeout without moving the cutoff', t => {
+      const { room, alice, messages, ended } = start(t);
+      t.mock.timers.tick(5000);
+      assert.strictEqual(room.answerCutoff, 15750);
+      t.mock.timers.tick(300);
+      assert.strictEqual(room.submitAnswer(alice.id, [1]), true);
+      room.closeQuestion();
+      t.mock.timers.tick(449);
+      assert.strictEqual(room.submitAnswer(alice.id, [0]), 'replaced');
+      assert.strictEqual(room.submitAnswer(alice.id, [7]), false);
+      assert.deepStrictEqual(messages, [{ type: 'question_closing', questionIndex: 0 }]);
+      assert.strictEqual(room.questionStats.length, 0);
+      assert.strictEqual(alice.score, 0);
+      assert.strictEqual(ended.length, 0);
+      t.mock.timers.tick(1);
+      assert.strictEqual(room.state, 'results');
+      assert.strictEqual(room.submitAnswer(alice.id, [1]), false);
+      room.closeQuestion();
+      t.mock.timers.tick(5000);
+      assert.strictEqual(ended.length, 1);
+      assert.strictEqual(room.questionStats.length, 1);
+      assert.strictEqual(alice.score, 100);
+    });
+
+    it('refuses arrivals at or beyond the cutoff even before the callback runs', t => {
+      const { room, alice, ended } = start(t, 125);
+      room.closeQuestion();
+      t.mock.timers.setTime(10125);
+      assert.strictEqual(room.submitAnswer(alice.id, [0]), false);
+      t.mock.timers.setTime(10126);
+      assert.strictEqual(room.validateAnswer([0], alice.id).code, 'no_open_question');
+      assert.strictEqual(ended.length, 0);
+      t.mock.timers.tick(1);
+      assert.strictEqual(ended.length, 1);
+      assert.strictEqual(room.currentAnswers.size, 0);
+    });
+
+    it('lets a revision cross the last answer and cancels the original timer', t => {
+      const { room, alice, ended } = start(t);
+      t.mock.timers.tick(4900);
+      room.submitAnswer(alice.id, [1]);
+      t.mock.timers.tick(749);
+      assert.strictEqual(room.submitAnswer(alice.id, [0]), 'replaced');
+      assert.strictEqual(ended.length, 0);
+      t.mock.timers.tick(1);
+      assert.strictEqual(ended.length, 1);
+      assert.strictEqual(alice.score, 100);
+    });
+
+    it('cancels pending scoring on teardown', t => {
+      const { room, ended } = start(t);
+      room.closeQuestion();
+      room.clearQuestionTimer();
+      t.mock.timers.tick(6000);
+      assert.strictEqual(room.answerCutoff, null);
+      assert.strictEqual(ended.length, 0);
+    });
+
+    it('scores immediately without a closing message when set to zero', t => {
+      const { room, messages, ended } = start(t, 0);
+      room.closeQuestion();
+      assert.deepStrictEqual(messages, []);
+      assert.strictEqual(ended.length, 1);
+    });
+  });
+
   describe('resubmission while others are still answering', () => {
     const QUIZ = { title: 'Test', questions: [{ type: 'multiple-choice', text: 'Q1', options: ['A', 'B', 'C'], correctIndices: [0] }] };
 
@@ -2540,7 +2621,7 @@ describe('Room: defensive guards', () => {
     const errors = t.mock.method(console, 'error', () => {});
     const room = new Room('ABC123', 'token', { title: 'Test', questions: [mcQuestion] });
     room.onAutoEnd = () => {};
-    room.autoEndQuestion = () => { throw new Error('half-updated room'); };
+    room.closeQuestion = () => { throw new Error('half-updated room'); };
     room.startGame();
     assert.doesNotThrow(() => t.mock.timers.tick(5000));
     assert.match(String(errors.mock.calls[0].arguments[0]), /auto-ending a question in room ABC123 failed/);

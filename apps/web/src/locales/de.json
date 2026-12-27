@@ -10,6 +10,7 @@
   "status.startingPractice": "Das Übungsquiz wird gestartet …",
   "status.starting": "Wird gestartet …",
   "status.waitingForStart": "Warten auf den Start des Quiz …",
+  "status.roundClosed": "Runde beendet",
   "status.answerSubmitted": "Antwort abgeschickt!",
   "status.answerSubmittedWaiting": "Antwort abgeschickt! Warten auf die Ergebnisse …",
 

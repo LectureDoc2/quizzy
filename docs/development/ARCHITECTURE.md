@@ -307,7 +307,12 @@ sequenceDiagram
     A-->>P: answer_accepted { replaced }
     end
 
-    Note over A: ends on the time limit, once every<br/>present participant has answered, or when<br/>the presenter selects End Question (end_question)
+    Note over A: closes on the time limit, once every<br/>present participant has answered, or when<br/>the presenter selects End Question (end_question)
+    opt live answer grace period (default 750 ms)
+    A-->>P: question_closing { questionIndex }
+    Note over P: Disable Submit and Resubmit
+    Note over A: Accept first answers and revisions until<br/>the fixed cutoff, then score once
+    end
     A-->>D: question_results
     A-->>K: question_results
     A-->>P: results

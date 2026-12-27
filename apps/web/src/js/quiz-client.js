@@ -740,6 +740,23 @@ class QuizClient {
         break;
       }
 
+      case 'question_closing':
+        // No more taps or Enter presses. A late answer_accepted must not
+        // bring Resubmit back. A reload has no question on screen to lock.
+        // Rejoin history only includes scored questions. Results will tell
+        // the student whether the current answer made it in time.
+        if (this.rejoinContext) {
+          this.showNotice(null);
+          this.noteMissedQuestions(msg.questionIndex, true);
+        }
+        this.state = 'closing';
+        if (this.questionIndex === msg.questionIndex && this.questionView?.isOnScreen()) {
+          this.questionView.close();
+        } else {
+          this.renderWaiting(t('status.roundClosed'));
+        }
+        break;
+
       case 'results':
         if (this.rejoinContext) {
           this.showNotice(null);
@@ -1025,7 +1042,7 @@ class QuizClient {
      * it did.
      */
     const refresh = () => {
-      if (!submitBtn.isConnected) return;
+      if (!submitBtn.isConnected || this.state !== 'question') return;
       const submission = this.submission;
       if (submission === null) {
         submitBtn.disabled = blocked();
@@ -1054,6 +1071,7 @@ class QuizClient {
     const { readAnswer, setAnswer, blocked } = fields.bind(refresh);
 
     const submit = () => {
+      if (this.state !== 'question') return;
       const answer = readAnswer();
       if (answer === null || blocked()) return;
       const submission = this.submission;
@@ -1075,6 +1093,13 @@ class QuizClient {
 
     this.questionView = {
       isOnScreen: () => submitBtn.isConnected,
+      close() {
+        note.hidden = true;
+        submitBtn.disabled = true;
+        submitBtn.classList.remove('submit--urgent', 'submit--answered', 'submit--resubmit', 'submit--done');
+        submitBtn.classList.add('submit--closed');
+        submitBtn.textContent = t('status.roundClosed');
+      },
       refresh,
       setAnswer
     };
@@ -1372,7 +1397,7 @@ class QuizClient {
    * button saying "Sending…" until the server confirms (see answer_accepted).
    */
   submitAnswer(answer) {
-    if (send(this.ws, { type: 'submit_answer', answer })) {
+    if (send(this.ws, { type: 'submit_answer', questionIndex: this.questionIndex, answer })) {
       // Provisional: a socket can look open and already be dead. If the
       // answer never arrived, the rejoin's `alreadyAnswered: false` says so
       // and the question is offered again; a changed answer that never
